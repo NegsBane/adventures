@@ -27,3 +27,6 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Desktop app installers (npm run dist:win)
+release/

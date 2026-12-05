@@ -1,8 +1,12 @@
 {
   "name": "adventures",
+  "productName": "Adventures",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "An open-world, party-based RPG: build a character, explore a seeded world, gather a party.",
+  "author": "NegsBane",
   "type": "module",
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
@@ -16,7 +20,9 @@
     "test:coverage": "jest --coverage",
     "test:ci": "jest --ci --coverage --watchAll=false",
     "test:update": "jest --updateSnapshot",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "app": "vite build && electron .",
+    "dist:win": "npm run build && electron-builder --win"
   },
   "dependencies": {
     "react": "^18.2.0",
@@ -34,6 +40,8 @@
     "@typescript-eslint/parser": "^7.18.0",
     "@typescript-eslint/typescript-estree": "^8.35.0",
     "@vitejs/plugin-react": "^4.2.1",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "eslint": "^8.57.1",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^4.6.2",
@@ -46,5 +54,41 @@
     "tsx": "^4.23.15",
     "typescript": "^5.2.2",
     "vite": "^5.2.0"
+  },
+  "build": {
+    "appId": "io.github.negsbane.adventures",
+    "productName": "Adventures",
+    "directories": {
+      "output": "release",
+      "buildResources": "electron"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/main.cjs",
+      "electron/icon.png",
+      "package.json",
+      "!node_modules/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "electron/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Adventures",
+      "artifactName": "Adventures-Setup-${version}.exe",
+      "deleteAppDataOnUninstall": false
+    }
   }
 }

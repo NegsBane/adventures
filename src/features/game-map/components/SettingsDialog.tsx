@@ -20,6 +20,7 @@ import { Modal } from '../../../shared/components';
 import { EnemyPace } from './PlayView';
 import { ThemeChoice } from '../../../shared/utils/Theme';
 import { DefeatRule } from '../types/GameSession';
+import { APP_VERSION } from '../../../shared/config/version';
 
 interface SettingsDialogProps {
     isOpen: boolean;
@@ -176,6 +177,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                     </div>
                 )}
             </fieldset>
+            <p className="settings-version">Adventures v{APP_VERSION}</p>
         </div>
     </Modal>
 );

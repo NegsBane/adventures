@@ -15,6 +15,19 @@ const nodeScriptGlobals = {
     exports: 'writable',
     __dirname: 'readonly',
     __filename: 'readonly',
+    URL: 'readonly',
+    Response: 'readonly',
+    setTimeout: 'readonly',
+};
+
+// The playtest driver hands functions to the game page to run there (`page.evaluate`), so
+// those use the page's own globals.
+const pageGlobals = {
+    document: 'readonly',
+    window: 'readonly',
+    Event: 'readonly',
+    HTMLSelectElement: 'readonly',
+    indexedDB: 'readonly',
 };
 
 export default [
@@ -101,9 +114,17 @@ export default [
         },
     },
     {
+        files: ['tools/playtest/**/*.cjs'],
+        languageOptions: {
+            globals: { ...nodeScriptGlobals, ...pageGlobals },
+        },
+    },
+    {
         ignores: [
             'dist/**',
+            'release/**',
             'node_modules/**',
+            'tools/playtest/node_modules/**',
             'build/**',
             '*.config.js',
             '*.config.ts',
