@@ -1,0 +1,1524 @@
+/**
+ * The game.
+ *
+ * Two views, chosen by where the party is:
+ *   - **Overworld** — an unbounded, chunk-generated world with a scrolling viewport (ADR-010)
+ *   - **Location** — the zoom-in tactical map, with movement, turns and combat
+ *
+ * `session.currentLocationId` decides which. Null means out travelling.
+ *
+ * ## Layout
+ *
+ * The map is the game, so it has the whole window in every context — overworld, town and
+ * dungeon alike. There are no sidebars. The map's title bar carries the game's own
+ * controls (the games menu on the left; the minimap switch and help on the right), and
+ * everything else is laid over the map's corners by `MapHud`: the date and the party's
+ * portraits top left, the minimap and the menu of cards top right, the actions bottom left
+ * and the map's readout bottom right.
+ *
+ * It was three columns — the party left, the cards right — and before that the guild and
+ * quest cards rendered *above* the map in a town, which pushed the map off-screen at
+ * exactly the moment there was most to do. Each move has been towards the same thing: the
+ * map never gives up space to what is drawn around it.
+ */
+
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useGameSession, ENCOUNTER_LOCATION_ID, CAMP_LOCATION_ID } from './hooks/useGameSession';
+import { useOverworld, OVERWORLD_VIEW_WIDTH, OVERWORLD_VIEW_HEIGHT } from './hooks/useOverworld';
+import { NewGameSetup } from './components/NewGameSetup';
+import { GamesPanel } from './components/GamesPanel';
+import { StoryOverlay } from './components/StoryOverlay';
+import { PROLOGUE_OBJECTIVE } from './data/Prologue';
+import { PartyPanel } from './components/PartyPanel';
+import { PartyStrip } from './components/PartyStrip';
+import { GamesMenu } from './components/GamesMenu';
+import { SettingsDialog } from './components/SettingsDialog';
+import { GameOverDialog } from './components/GameOverDialog';
+import { HallOfFame } from './components/HallOfFame';
+import { founderOf, tallyRun, fellAt } from '../party/utils/HallOfFame';
+import { MapHud, MapHudRenderer } from './components/MapHud';
+import { MemberSheet } from './components/MemberSheet';
+import { PlayView, type EnemyPace } from './components/PlayView';
+import { PlayLogEntry } from './hooks/usePlaySession';
+import { OverworldView } from './components/OverworldView';
+import { PanelMenu, ContextTab } from './components/PanelMenu';
+import { LogCard } from './components/LogCard';
+import { TownMapDialog } from './components/TownMapDialog';
+import { FastTravelPanel } from './components/FastTravelPanel';
+import { isOnOverworld, getCurrentMap } from './types/GameSession';
+import { Button, useRemembered, useTheme } from '../../shared';
+import { isTypingTarget } from '../../shared/utils/KeyTargets';
+import { formatDate } from '../world/types/Calendar';
+import { seasonEffect, seasonForDay } from '../world/types/Weather';
+import { isNightInTown, isUnderground } from './utils/Light';
+import { findPlacements, createCompanion } from './utils/Spawning';
+import { createRng } from '../../shared/utils/Rng';
+import { visitorSpots, VISITOR_NAMES } from '../bases/utils/Visitors';
+import { QuestPanel } from '../quests/components/QuestPanel';
+import { FactionPanel } from '../factions/components/FactionPanel';
+import { FactionId } from '../factions/types/Faction';
+import { baseFactionAt } from '../factions/utils/Territory';
+import { MarketPanel } from '../trade/components/MarketPanel';
+import { ArchivePanel } from '../lore/components/ArchivePanel';
+import { Biome } from '../world/types/Biome';
+import { campChance, dangerAt } from '../world/utils/Danger';
+import { focusAfterStep } from '../magic/utils/Casting';
+import { locationById } from '../world/utils/ChunkGeneration';
+import { tileDistance } from './utils/FastTravel';
+import { bearingFrom } from './utils/Portals';
+import { bestGatherer, gatherChance } from '../gathering/utils/Harvest';
+import { bestTamer, tameChance, tameableKind } from '../bases/utils/Taming';
+import { setCrest, setSeasonLook } from './utils/TerrainPictures';
+import { harvestsLeft } from '../gathering/utils/Nodes';
+import { BASE_CHARTER, charterHolder, foundingRefusal } from '../bases/utils/Founding';
+import { capacityOf } from '../bases/utils/Goods';
+import { cargoCapacity } from '../trade/utils/Cargo';
+import { BaseStoragePanel } from '../bases/components/BaseStoragePanel';
+import { BuildPanel } from '../bases/components/BuildPanel';
+import { PeoplePanel } from '../bases/components/PeoplePanel';
+import { hazardHints } from '../bases/utils/Hazards';
+import { ProductionPanel } from '../bases/components/ProductionPanel';
+import { BaseMapDialog } from '../bases/components/BaseMapDialog';
+import { BaseOverview } from '../bases/components/BaseOverview';
+import { startedBuilds } from '../bases/utils/CatchUp';
+import { brokenTiles, tileCellsAt } from '../bases/utils/Breaking';
+import { isDefender } from '../bases/utils/Defenders';
+import { footprintOf } from '../bases/utils/Construction';
+import { tileRecipe, materialChoice } from '../bases/data/TileRecipes';
+import { CellType } from '../room-editor/types/Room';
+import { StationedFigure } from './components/DungeonView';
+import type { Tracked } from '../gathering/utils/Tracking';
+import { partyCamp } from '../items/utils/CampGear';
+import { partyStealth, stealthAvoidance } from '../items/utils/StealthGear';
+import { partyEscape } from '../items/utils/ExplorationGear';
+import './GameMap.css';
+import { toCopper } from '../trade/utils/Pricing';
+import { PARTY_LIMITS } from '../party/types/Party';
+
+interface GameMapProps {
+    /**
+     * Open the help panel. Owned by `App`, because F1 has to work on every screen; the
+     * button for it is on the map's title bar, which is here.
+     */
+    onOpenHelp?: () => void;
+}
+
+export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
+    const {
+        party, session, world, members, charactersById, availableCharacters, noteNewCharacter,
+        items, templates, loading, error, startNewGame, saveSession, saveCharacter,
+        recruitCompanion, discoverLocation, enterLocation, leaveLocation, startEncounter,
+        partyDefeated, recoverFromDefeat, defeatRule, setDefeatRule, endRun,
+        woundedMembers, takeDowntime, hireCompanion,
+        reserveMembers, benchPartyMember, swapPartyMember,
+        purse, setPurse, addCoin, cargo, commitTrade, restParty,
+        recordBossPlaced, recordLocationCleared, clearedLocationIds, mintItem,
+        recordCaptain, recordQuarterCleared, clearedQuarters,
+        quests, dispositions, acceptQuest, completeQuest, abandonQuest,
+        captured, escapeCaptivity, recordQuestDefeat, recordQuestDepth, refreshCollectedProgress,
+        fastTravelDestinations, canFastTravel, fastTravelTo,
+        essences, salvageItem, salvageKnowledge, forgeItem,
+        archive, recordFragmentFound, claimable, claimSettlement, holderAt, lamp, holderNews,
+        awards, openCamp, restAtCamp, campTerms,
+        attemptSkill, recordConversation, recallPartyMember,
+        games, switchGame, removeGame, renameCurrentGame, foundingGame, setFoundingGame,
+        finishPrologue,
+        movePartyMember,
+        conveyances, buyConveyance, gainConveyance,
+        harvestNode,
+        bases, foundBase, workBaseTile, clearingRouteHere, baseHere, moveBaseGoods, craftingStore, workBuildTile, takeDownBaseTile, setBuildingPurpose, restAtBase,
+        stationAtBase, rejoinFromBase, stationedHere, stationedMembers, setStationRole,
+        planBaseTile, plannedAt, cancelBasePlan, moveBasePlan, saveBlueprint, forgetBlueprint, stampBlueprintAt,
+        gatherableAt, gatherAtBase, setBaseKeep, stairsLabelAt, takeBaseStairs, renameBase,
+        siegeHere, brokenHere, repairBaseTile, waypointChoicesAt, travelByWaypoint, addCourierRoute, removeCourierRoute, basesByWaypoint,
+        assignBaseVehicle, releaseBaseVehicle, tameNode, buyAnimal, penPartyAnimal, setPartyCrest, dealWithVisitor, deliverContract, newRunId
+    } = useGameSession();
+
+    /* The party's colours, for its banners (`utils/TerrainPictures.setCrest`): set as the map is drawn, so the first render is right. */
+    setCrest(party?.crest);
+
+    /**
+     * Viewport size in tiles, reported by the map once it has measured its own space.
+     *
+     * Held here because the chunk generator needs the tile count (it decides which chunks
+     * to build) while only the rendered grid knows how many tiles fit.
+     */
+    const [viewport, setViewport] = useState({
+        cols: OVERWORLD_VIEW_WIDTH,
+        rows: OVERWORLD_VIEW_HEIGHT
+    });
+
+    /**
+     * The node the Actions card is portalled into — the lower-left corner of the HUD.
+     *
+     * Up here with the other view state rather than beside the sidebar that renders it,
+     * because everything between is conditional and a hook cannot be: this file returns
+     * early several times before the layout, and a `useState` after one of those is called
+     * on some renders and not others.
+     *
+     * State rather than a ref, because the child has to re-render once the node exists. A
+     * ref assignment tells React nothing, so the card would be drawn a commit late or — on
+     * a first mount with nothing else changing — not at all.
+     */
+    const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null);
+
+    const handleViewportChange = useCallback((cols: number, rows: number) => {
+        setViewport(previous =>
+            previous.cols === cols && previous.rows === rows ? previous : { cols, rows }
+        );
+    }, []);
+
+    /** The member whose full sheet is open, if any. Held by id so it tracks edits. */
+    const [openMemberId, setOpenMemberId] = useState<string | null>(null);
+
+    /**
+     * Whose character is acting on the map, as `PlayView.onActorChange` reports it — null on the
+     * overworld, where the party's leader is the one walking.
+     */
+    const actingId = useRef<string | null>(null);
+    const onActorChange = useCallback((characterId: string | null) => { actingId.current = characterId; }, []);
+    const leaderId = useRef<string | null>(null);
+    leaderId.current = members[0]?.id ?? null;
+
+    /*
+     * `Tab` or `I` opens the acting character's sheet; `I` closes it again. Tab only opens:
+     * inside the open sheet it goes back to moving between its controls, which is what a
+     * keyboard user needs it for there. Not while somebody is typing, not with a modifier held,
+     * and not over another dialog — the town map, the settings, a conversation — whose keys
+     * these are not to take.
+     */
+    useEffect(() => {
+        const onKey = (event: KeyboardEvent) => {
+            const key = event.key.toLowerCase();
+            if (key !== 'tab' && key !== 'i') return;
+            if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+            if (isTypingTarget(event.target)) return;
+            const sheetOpen = document.querySelector('.member-sheet') !== null;
+            if (!sheetOpen && document.querySelector('[role="dialog"], .town-map-dialog')) return;
+            if (sheetOpen && key === 'tab') return;
+
+            const who = actingId.current ?? leaderId.current;
+            if (!who && !sheetOpen) return;
+            event.preventDefault();
+            setOpenMemberId(open => (open ? null : who));
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, []);
+
+    /** Whether the list of saves is open. See `party/utils/Games.ts` — a party is a save. */
+    const [gamesOpen, setGamesOpen] = useState(false);
+    /** The settings, opened from the Games menu. See `SettingsDialog`. */
+    const [settingsOpen, setSettingsOpen] = useState(false);
+    /** The hall of fame, opened from the Games menu. See `HallOfFame`. */
+    const [hallOpen, setHallOpen] = useState(false);
+    /** The whole-town map, over the play area. Towns only — see `TownMapDialog`. */
+    const [townMapOpen, setTownMapOpen] = useState(false);
+    /* The base's store, opened at its chest — see `bases/components/BaseStoragePanel`. */
+    const [storeOpen, setStoreOpen] = useState(false);
+    /* The build screen, and the tile chosen there while the map is in building. */
+    const [buildOpen, setBuildOpen] = useState(false);
+    /*
+     * Who stays and who goes on at a base (`bases/components/PeoplePanel`): all of them from the
+     * People button, or one stationed member, walked up to (the id).
+     */
+    const [peopleOpen, setPeopleOpen] = useState<{ only: string | null } | null>(null);
+    /* The base's production screen — see `bases/components/ProductionPanel`. */
+    const [productionOpen, setProductionOpen] = useState(false);
+    /* The whole base, layer by layer — see `bases/components/BaseMapDialog`. At a base only. */
+    const [baseMapOpen, setBaseMapOpen] = useState(false);
+    /* Every base, from anywhere — see `bases/components/BaseOverview`. */
+    const [overviewOpen, setOverviewOpen] = useState(false);
+    /* A base marked on the overland minimap, from the overview. */
+    const [beacon, setBeacon] = useState<{ at: { x: number; y: number }; label: string; baseId: string } | null>(null);
+    /* Gone once the party is there. */
+    useEffect(() => {
+        if (beacon && session?.currentLocationId === beacon.baseId) setBeacon(null);
+    }, [beacon, session?.currentLocationId]);
+    /*
+     * What a click on the map does while it is set: build a tile, take one down, plan a ghost, or
+     * stamp a template (`blueprintId`) — see `bases/utils/Blueprints.ts`.
+     */
+    const [placing, setPlacing] = useState<{
+        mode: 'build' | 'remove' | 'plan' | 'stamp'; recipeId: string; choiceId: string; name: string; blueprintId?: string
+    } | null>(null);
+
+    /*
+     * `M` opens the town map, and closes it again — in a town only (`townMapHere` is set where
+     * that is known, further down, past the early returns a hook may not follow). Not while
+     * somebody is typing into a field, not with a modifier held, so it never takes a browser
+     * shortcut or a letter of a character's name, and not while another dialog is open.
+     */
+    const townMapHere = useRef(false);
+    /* And at a base, the base map — set beside `townMapHere`. */
+    const baseMapHere = useRef(false);
+    useEffect(() => {
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key !== 'm' && event.key !== 'M') return;
+            if (event.ctrlKey || event.metaKey || event.altKey) return;
+            const target = event.target as HTMLElement | null;
+            if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+            /* Not over another dialog (the Production screen, a conversation): the map would open behind it. */
+            if (document.querySelector('.modal-overlay, [role="dialog"]:not(.town-map-dialog)')) return;
+            if (baseMapHere.current) {
+                event.preventDefault();
+                setBaseMapOpen(open => !open);
+                return;
+            }
+            if (!townMapHere.current) return;
+            event.preventDefault();
+            setTownMapOpen(open => !open);
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, []);
+
+    /**
+     * Whether the minimap is drawn. Remembered, because it is a preference about how the
+     * game is shown rather than anything to do with the run — see `useRemembered`.
+     */
+    const [miniMapShown, setMiniMapShown] = useRemembered<boolean>('adventures.minimap.shown', true);
+    /** The movement-range rings. Off by default — a setting, in `SettingsDialog`. */
+    const [rangeShown, setRangeShown] = useRemembered<boolean>('adventures.range.shown', false);
+    /** How fast the enemy's turns play out — a setting, in `SettingsDialog`. */
+    const [enemyPace, setEnemyPace] = useRemembered<EnemyPace>('adventures.combat.pace', 'normal');
+    /*
+     * The resource marked on the overworld minimap — picked under it, or from a recipe's
+     * *Gathered* badge while on the road. Remembered like the minimap itself: a player hunting
+     * iron for a week of game days should not have to pick it again after a reload.
+     */
+    const [trackedResource, setTrackedResource] = useRemembered<Tracked | null>('adventures.minimap.tracked', null);
+    /** Light or dark — a setting, in `SettingsDialog`; put on the page by `useTheme`. */
+    const [theme, setTheme] = useTheme();
+
+    /*
+     * The play log, lifted out of the map view so the Log card can show it.
+     *
+     * Held here rather than in `usePlaySession` because that hook lives inside `PlayView`
+     * and the card menu is rendered outside it — see `PlayView.onLog`.
+     */
+    const [playLog, setPlayLog] = useState<PlayLogEntry[]>([]);
+
+    /*
+     * Which run the log belongs to, so it is carried from place to place within a game and
+     * never into another one. Read when a map view mounts, which is during render and before
+     * any effect could clear a stale log — hence a check on the way in rather than a reset.
+     */
+    const logOwner = useRef<string | null>(null);
+    const receiveLog = useCallback((lines: PlayLogEntry[]) => {
+        logOwner.current = party?.id ?? null;
+        setPlayLog(lines);
+    }, [party?.id]);
+
+    /** Whether the map view has a fight on — the member sheet asks. See `PlayView.onCombatChange`. */
+    const [inCombat, setInCombat] = useState(false);
+
+    /* A tile walked on the overworld: a point of focus back for everybody standing. */
+    const regainFocusOnStep = useCallback(() => {
+        members.forEach(member => {
+            const regained = focusAfterStep(member);
+            if (regained !== null) saveCharacter({ ...member, focus: regained });
+        });
+    }, [members, saveCharacter]);
+
+    const overworld = useOverworld({
+        world,
+        session,
+        onSessionChange: saveSession,
+        onDiscover: discoverLocation,
+        onEncounter: startEncounter,
+        viewWidth: viewport.cols,
+        viewHeight: viewport.rows,
+        followerCount: Math.max(0, members.length - 1),
+        /* Boats and mounts belong to the party, not to anybody in it. */
+        conveyances: party?.conveyances,
+        /* Focus comes back a point a tile, as it does a step in a location. */
+        onStep: regainFocusOnStep,
+        /* The party's own bases, shown on the overland as places — see `features/bases`. */
+        bases
+    });
+
+    if (loading) {
+        return (
+            <div className="game-container">
+                <div className="game-status">Loading your journey…</div>
+            </div>
+        );
+    }
+
+    /*
+     * The new-game screen, either because there is nothing to resume or because the
+     * player asked for it.
+     *
+     * It used to appear only when there was no party at all, which is why there was no
+     * way to begin a second journey without deleting the first. With saves being a
+     * list, *begin another one* is intent rather than a consequence of empty storage.
+     */
+    /*
+     * Help, on the title bar's right-hand end. It was a round button floating in the corner
+     * of the window, which sat over whatever happened to be drawn there.
+     */
+    const helpButton = onOpenHelp && (
+        <button
+            type="button"
+            className="hud-button app-help-button"
+            title="Help (F1)"
+            aria-label="Help"
+            onClick={onOpenHelp}
+        >
+            ?
+        </button>
+    );
+
+    if (party === null || foundingGame) {
+        return (
+            <div className="game-container">
+                {error && <div className="game-error" role="alert">{error}</div>}
+
+                {(party !== null || onOpenHelp) && (
+                    <div className="game-founding-bar">
+                        {party !== null && (
+                            <Button variant="secondary" size="small" onClick={() => setFoundingGame(false)}>
+                                Back to {party.name}
+                            </Button>
+                        )}
+                        {helpButton}
+                    </div>
+                )}
+
+                <NewGameSetup
+                    characters={availableCharacters}
+                    onBegin={startNewGame}
+                    onCharacterCreated={noteNewCharacter}
+                />
+            </div>
+        );
+    }
+
+    /*
+     * A run that has ended opens on the hall of fame, and only there.
+     *
+     * The party in it is down and will not get up, so the map would be a picture of the end
+     * with nothing on it to do. The way on is a new game — or another save, when there is one
+     * still going.
+     */
+    if (session?.ended) {
+        return (
+            <div className="game-container">
+                {error && <div className="game-error" role="alert">{error}</div>}
+
+                {/* One at a time: the hall is drawn over everything, the games list included. */}
+                {!gamesOpen && (
+                    <HallOfFame
+                        latestId={party.id}
+                        onNewGame={() => setFoundingGame(true)}
+                        onOpenGames={games.length > 1 ? () => setGamesOpen(true) : undefined}
+                    />
+                )}
+
+                {gamesOpen && (
+                    <GamesPanel
+                        games={games}
+                        currentPartyId={party.id}
+                        onSwitch={switchGame}
+                        onDelete={removeGame}
+                        onRename={renameCurrentGame}
+                        onNew={() => { setGamesOpen(false); setFoundingGame(true); }}
+                        onClose={() => setGamesOpen(false)}
+                    />
+                )}
+            </div>
+        );
+    }
+
+    const onOverworld = session !== null && isOnOverworld(session);
+    const inCity = session?.currentLocation?.kind === 'city';
+
+    /* Whether there is sky overhead, and whether it is a town's night. See the date label. */
+    const mapHere = session && !onOverworld ? getCurrentMap(session) : null;
+    /*
+     * The season's look on a base's surface (`utils/TerrainPictures.setSeasonLook`): the day's
+     * season and the base's land, while the party stands on its surface, and nothing anywhere
+     * else, where tiles draw as they always did.
+     */
+    setSeasonLook(session && mapHere && session.currentLocation?.kind === 'base' && mapHere.level === 0
+        ? { season: seasonForDay(session.dayNumber), biome: bases.find(one => one.id === session.currentLocation?.id)?.biome ?? '' }
+        : null);
+    const townStreet = inCity && mapHere !== null && !isUnderground(mapHere);
+    /* A base's surface is under the sky too, with the town's day and night (`Light.TOWN_WATCH`). */
+    const baseYard = session?.currentLocation?.kind === 'base' && mapHere !== null && !isUnderground(mapHere);
+    const underSky = onOverworld || townStreet || baseYard;
+    const nightInTown = (townStreet || baseYard) && isNightInTown(session?.townClock);
+    townMapHere.current = townStreet;
+    baseMapHere.current = Boolean(baseHere);
+    /*
+     * Visitors waiting at the base, standing in from the way out along the road
+     * (`bases/utils/Visitors.visitorSpots`), each in a likeness of their own.
+     */
+    const visitorFigures = ((): Array<[string, StationedFigure]> => {
+        const waiting = baseHere?.visitors ?? [];
+        if (!baseHere || waiting.length === 0) return [];
+        /* Off the tiles anybody on the map stands on. */
+        const spots = visitorSpots(baseHere, waiting.length, new Set((mapHere?.entities ?? []).map(one => `${one.position.x},${one.position.y}`)));
+        return waiting.flatMap((visitor, index): Array<[string, StationedFigure]> => {
+            const at = spots[index];
+            if (!at) return [];
+            const character = createCompanion(createRng(baseHere.seed).derive(visitor.id), 1);
+            const name = visitor.kind === 'envoy' && visitor.faction
+                ? `Envoy of the ${visitor.faction.charAt(0).toUpperCase()}${visitor.faction.slice(1)}`
+                : VISITOR_NAMES[visitor.kind];
+            /* Short on the Speak button: the full name squeezed the bar (the Phase 4 playtest). */
+            const speakAs = `the ${{ trader: 'trader', specialist: 'merchant', envoy: 'envoy', wanderer: 'wanderer', recruit: 'recruit' }[visitor.kind]}`;
+            return [[`${at.x},${at.y}`, { characterId: visitor.id, name, title: 'visiting', speakAs, character: { ...character, id: visitor.id, name } }]];
+        });
+    })();
+
+    /**
+     * Who holds the ground the party is standing on.
+     *
+     * Inside a location the answer was settled when its map was built, so the stored
+     * snapshot is authoritative — recomputing could disagree if territory has since changed
+     * hands. Out on the road it is derived from the region, like everything else (ADR-010).
+     */
+    const holderHere: FactionId =
+        (session?.currentLocation?.factionId as FactionId | undefined)
+        ?? (world ? baseFactionAt(world.seed, overworld.partyPosition) : FactionId.Crown);
+
+    /**
+     * Local prices, wherever the party is standing.
+     *
+     * The same context feeds the Market card and every shopkeeper in the town, so the
+     * spread the panel quotes is the spread the trader actually deals at — a card that
+     * advertised one price while the stall charged another would be worse than no card.
+     */
+    const pricing = {
+        biome: overworld.currentTile?.biome ?? Biome.Grassland,
+        faction: holderHere,
+        standings: session?.standings ?? {}
+    };
+
+    /**
+     * Everything a conversation in a town needs.
+     *
+     * Rebuilt each render rather than memoised: every field it reads is already derived
+     * state, and the one expensive thing downstream (a shop's stock) is seeded, so
+     * recomputing it produces the identical shelf.
+     */
+    /*
+     * What now, with somewhere to go.
+     *
+     * The prologue's last line asks the player to find out where they are, and the starting
+     * square has two townspeople and no work. A new game now starts beside a known town (see
+     * `findStart`), so the Work card says which one and which way, until there is work in hand.
+     */
+    const nearestTown = world && session
+        ? world.discoveredLocationIds
+            .map(id => locationById(world.seed, id))
+            .filter((place): place is NonNullable<typeof place> => place?.kind === 'city')
+            .sort((a, b) => tileDistance(session.worldPosition, a.position)
+                - tileDistance(session.worldPosition, b.position))[0]
+        : undefined;
+    const towardTown = nearestTown && session
+        ? bearingFrom(session.worldPosition, nearestTown.position)
+        : null;
+    const standingObjective = nearestTown && towardTown
+        ? `${PROLOGUE_OBJECTIVE} ${nearestTown.name} lies `
+            + `${tileDistance(session!.worldPosition, nearestTown.position)} tiles ${towardTown}; `
+            + 'people there have work.'
+        : PROLOGUE_OBJECTIVE;
+
+    /*
+     * Which way a job's place lies, for the Work card — see `QuestPanel.wayTo`. From the
+     * party's tile on the road, which inside a location is that location's own.
+     */
+    const wayTo = (locationId: string): string | null => {
+        if (!world || !session || locationId === session.currentLocationId) return null;
+        const place = locationById(world.seed, locationId);
+        if (!place) return null;
+        const tiles = tileDistance(session.worldPosition, place.position);
+        return tiles === 0
+            ? null
+            : `${tiles} ${tiles === 1 ? 'tile' : 'tiles'} ${bearingFrom(session.worldPosition, place.position)}`;
+    };
+
+    /*
+     * Whether this settlement has a guildhall, in any of its quarters. Without one the host
+     * keeps word of who is looking for work — see `GuildPanel.hireOnly`. False rather than
+     * absent once known, which is what tells the conversation to offer it.
+     */
+    const guildhallHere = session && inCity
+        ? session.mapInstances
+            .filter(map => map.locationId === session.currentLocationId)
+            .flatMap(map => findPlacements(map, templates))
+            .some(marker => marker.properties?.role === 'guildmaster')
+        : undefined;
+
+    const townContext = session ? {
+        guildhallHere,
+        members,
+        items,
+        purse,
+        setPurse,
+        cargo,
+        commitTrade,
+        onCharacterChange: saveCharacter,
+        restParty,
+        pricing,
+        day: session.dayNumber,
+        difficulty: session.currentLocation?.difficulty ?? 1,
+        /* Boats and mounts hang off the party, so the stable reads and writes them there. */
+        conveyances,
+        shore: session.currentLocation?.shore,
+        buyConveyance,
+        /* Farm animals from a drover or a shepherd (`bases/data/Animals.ts`). */
+        buyAnimal,
+        /* Work is offered, taken and settled across a table. */
+        locationId: session.currentLocationId,
+        quests,
+        acceptQuest,
+        completeQuest,
+        recordConversation,
+        /*
+         * The guild’s and the smith’s own business, handed over whole.
+         *
+         * Assembled here because this is where the party, the roster and the purse all
+         * already are, and passed as the panels’ own props because that is what they
+         * are — the two tabs that used to render them are gone.
+         */
+        guild: party && !partyDefeated && session.currentLocation ? {
+            locationSeed: session.currentLocation.seed,
+            locationName: session.currentLocation.name,
+            day: session.dayNumber,
+            party,
+            members,
+            wounded: woundedMembers,
+            reserve: reserveMembers,
+            onDowntime: takeDowntime,
+            onHire: hireCompanion,
+            hired: session.hiredOffers ?? [],
+            onBench: benchPartyMember,
+            onSwap: swapPartyMember,
+            onRecall: recallPartyMember
+        } : undefined,
+        crafting: {
+            members,
+            items,
+            essences,
+            onSalvage: salvageItem,
+            onForge: forgeItem,
+            knowledge: salvageKnowledge
+        }
+    } : undefined;
+
+    /**
+     * Which part of the current location the party is standing in, if it has parts.
+     *
+     * A settlement is several maps since Step 8 of the town plan, and the quarter's name lives
+     * on the `MapInstance` — `Bleakmoor, the North Quarter`. The *location* keeps the plain
+     * name, which is what every list of places should show; the instance name is what answers
+     * "whereabouts", and nothing was asking it.
+     *
+     * Null when the two agree, which is every settlement small enough to be one map and every
+     * dungeon entrance floor. There is no quarter to name then, and "You are here — Millbrook"
+     * says less than "You are here".
+     */
+    const quarterHere = (() => {
+        const here = session ? getCurrentMap(session) : null;
+        const place = session?.currentLocation?.name;
+        if (!here || !place || here.name === place) return null;
+
+        // `Bleakmoor, the North Quarter` reads better in a list as just the quarter.
+        return here.name.startsWith(`${place}, `)
+            ? here.name.slice(place.length + 2)
+            : here.name;
+    })();
+
+    const openMember = members.find(member => member.id === openMemberId) ?? null;
+
+    /**
+     * Whose face the end of the run is shown with — the founder, see `founderOf` — and its tally:
+     * everybody, stationed at a base too, as the hall of fame's entry counts them (`endRun`).
+     */
+    const everybody = [...members, ...reserveMembers, ...stationedMembers];
+    const gameOverHero = founderOf(everybody);
+
+    /** Members named in the marching order that storage could not produce. */
+    const lostMembers = party.marchingOrder.length - members.length;
+
+    /**
+     * Which cards the panel menu offers, in the order they matter. See `PanelMenu`.
+     *
+     * Availability is contextual rather than everything-always-on: a guild is a building in
+     * a town, and setting off down a road is something you do from the road.
+     */
+    const contextTabs: ContextTab[] = [];
+
+    /*
+     * The log is written from two places, and merged here.
+     *
+     * `usePlaySession` writes what happens on a map; `useGameSession` writes what the
+     * **party** is given — experience for a dungeon finished, a place found, a job handed
+     * in. Neither hook can reach into the other's state, so they share a counter and the
+     * two lists are ordered by it at the point of drawing.
+     *
+     * Derived rather than accumulated, which is the part that matters: nothing here writes
+     * state, so there is no way for merging to feed itself.
+     */
+    const logOrder = (line: PlayLogEntry) => Number(line.id.replace('log_', '')) || 0;
+    const fullLog = [...awards, ...playLog].sort((a, b) => logOrder(a) - logOrder(b));
+
+    /*
+     * Drawn in the corner of the map rather than behind the menu — see `LogCard`. It was the
+     * first card here, the one relevant everywhere, and the one most often pinned open.
+     */
+
+    if (session) {
+        contextTabs.push({
+            id: 'work',
+            label: 'Work',
+            /*
+             * Counted on what is *in hand* rather than on what is offered.
+             *
+             * Nothing is offered here any more — work is taken in conversation — so a
+             * badge counting offers would have sat at zero forever. What a player wants
+             * to see at a glance is how much they have promised.
+             */
+            count: quests.filter(quest => quest.status === 'active').length,
+            render: () => (
+                <QuestPanel
+                    quests={quests}
+                    dispositions={dispositions}
+                    currentLocationId={session.currentLocationId}
+                    onAbandon={abandonQuest}
+                    standing={standingObjective}
+                    wayTo={wayTo}
+                    onAttempt={attemptSkill}
+                />
+            )
+        });
+    }
+
+    /*
+     * There is no Guild tab and no Forge tab.
+     *
+     * Both were sidebar panels available from anywhere in the world, including the
+     * middle of a field — so the guild was a screen rather than a building and the
+     * guildmaster standing in front of you had nothing to do with it. They are in the
+     * conversation with the person who runs them now; see `townContext` below, which is
+     * where their props are assembled.
+     */
+
+    if (session && world) {
+        contextTabs.push({
+            id: 'archive',
+            label: 'Archive',
+            count: archive.length,
+            render: () => <ArchivePanel archive={archive} lamp={lamp} />
+        });
+
+
+        contextTabs.push({
+            id: 'market',
+            label: 'Market',
+            render: () => (
+                <MarketPanel
+                    biome={pricing.biome}
+                    faction={holderHere}
+                    standings={pricing.standings}
+                    placeName={session.currentLocation?.name ?? world.name}
+                    cargo={cargo}
+                    conveyances={conveyances}
+                    // Where the goods can actually change hands: a market trader or a
+                    // warehouse factor, and both of those are inside a town.
+                    dealerHere={inCity}
+                />
+            )
+        });
+
+        contextTabs.push({
+            id: 'factions',
+            label: 'Powers',
+            render: () => (
+                <FactionPanel
+                    standings={session.standings ?? {}}
+                    here={holderHere}
+                    placeName={session.currentLocation?.name}
+                    claimable={claimable}
+                    onClaim={claimSettlement}
+                    changedHands={Boolean(
+                        session.currentLocation &&
+                        (world.territoryOverrides ?? {})[session.currentLocation.id]
+                    )}
+                />
+            )
+        });
+
+        /*
+         * Camping is not a card any more: it is the ⛺ action at the foot of the map on the road
+         * (`campAction`, below), which opens a camp's own map — and what the party can do for
+         * each other there is that map's Try row.
+         */
+
+        contextTabs.push({
+            id: 'travel',
+            label: 'Travel',
+            count: fastTravelDestinations.length,
+            render: () => (
+                <FastTravelPanel
+                    destinations={fastTravelDestinations}
+                    enabled={canFastTravel}
+                    onTravel={fastTravelTo}
+                    hereLabel={quarterHere}
+                    cleared={clearedLocationIds}
+                />
+            )
+        });
+
+    }
+
+    /*
+     * The whole roster, as a card.
+     *
+     * The map's portraits say who is in the party and how they are; this says everything
+     * the old left-hand column did that a portrait cannot — the marching order with its
+     * arrows, what the party is travelling by, and whether there is room for another.
+     */
+    contextTabs.push({
+        id: 'party',
+        label: 'Party',
+        render: () => (
+            <PartyPanel
+                members={members}
+                items={items}
+                onOpenMember={member => setOpenMemberId(member.id)}
+                conveyances={conveyances}
+                lostMembers={lostMembers}
+                onMove={movePartyMember}
+            />
+        )
+    });
+
+    /*
+     * The title bar's two ends, handed to whichever view is drawn — each has its own
+     * header, and the header is the title bar.
+     */
+    const titleStart = (
+        <GamesMenu
+            gameName={party.name}
+            onOpenGames={() => setGamesOpen(true)}
+            onNewGame={() => setFoundingGame(true)}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onOpenHallOfFame={() => setHallOpen(true)}
+        />
+    );
+
+    const titleEnd = (
+        <>
+            {/*
+              * The whole town on one map, every quarter of it. In a town only: a dungeon is
+              * found out by walking it, and a map of every floor would undo its fog.
+              */}
+            {/* Every base the party has, from anywhere, once it has one. */}
+            {bases.length > 0 && (
+                <button
+                    type="button"
+                    className={`hud-button bases-toggle ${overviewOpen ? 'active' : ''}`}
+                    aria-pressed={overviewOpen}
+                    aria-label="Show your bases"
+                    title="Your bases: what each needs, holds and makes, and who is where"
+                    onClick={() => setOverviewOpen(true)}
+                >
+                    🏰
+                </button>
+            )}
+            {/* The whole base, layer by layer: at a base only. */}
+            {baseHere && (
+                <button
+                    type="button"
+                    className={`hud-button base-map-toggle ${baseMapOpen ? 'active' : ''}`}
+                    aria-pressed={baseMapOpen}
+                    aria-label="Show the base map"
+                    title="Base map: the whole base, every layer, and what is where (M)"
+                    onClick={() => setBaseMapOpen(true)}
+                >
+                    🧭
+                </button>
+            )}
+            {townStreet && (
+                <button
+                    type="button"
+                    className={`hud-button town-map-toggle ${townMapOpen ? 'active' : ''}`}
+                    aria-pressed={townMapOpen}
+                    aria-label="Show the town map"
+                    title="Town map: the whole town, every quarter, and who is in it (M)"
+                    onClick={() => setTownMapOpen(true)}
+                >
+                    🏘
+                </button>
+            )}
+            <button
+                type="button"
+                className={`hud-button minimap-toggle ${miniMapShown ? 'active' : ''}`}
+                aria-pressed={miniMapShown}
+                aria-label={miniMapShown ? 'Hide the minimap' : 'Show the minimap'}
+                title={miniMapShown ? 'Hide the minimap' : 'Show the minimap'}
+                onClick={() => setMiniMapShown(!miniMapShown)}
+            >
+                🗺
+            </button>
+            {helpButton}
+        </>
+    );
+
+    /** The layer over the map. See `MapHud` for what goes in which corner, and why. */
+    const renderHud: MapHudRenderer = ({ minimap, readout }) => (
+        <MapHud
+            topLeft={
+                <>
+                    {/*
+                      * The date, where it is visible from everywhere. Derived from
+                      * `dayNumber` on every render, so it cannot go stale — see
+                      * `Calendar.ts`. The class is the one the playtest reads.
+                      */}
+                    {/*
+                      * And the season, the weather and the hour, on the one label.
+                      *
+                      * The weather was a second chip in the overworld's title bar reading
+                      * *Autumn · Clear* beside this one reading *Autumn*; asked to be one.
+                      * Under a sky only — on the road and in a town — since a dungeon has
+                      * none, and *Night* only in a town, the one place that has it.
+                      */}
+                    {session && (
+                        <p className="party-date hud-date" title={`Day ${Math.floor(session.dayNumber) + 1} of this run`}>
+                            {formatDate(session.dayNumber)}
+                            <span
+                                className="party-season"
+                                /*
+                                  * What the season does and what the weather does, said where
+                                  * they are named — the charter asks that neither need a wiki.
+                                  */
+                                title={[
+                                    seasonEffect(seasonForDay(session.dayNumber)).description,
+                                    underSky ? overworld.weather.description : null
+                                ].filter(Boolean).join(' ')}
+                            >
+                                {underSky ? overworld.conditions : seasonForDay(session.dayNumber)}
+                                {nightInTown ? ' · Night' : ''}
+                            </span>
+                        </p>
+                    )}
+
+                    {lostMembers > 0 && (
+                        <p className="party-lost hud-alert" role="alert">
+                            {lostMembers} member(s) of this party could not be read from storage.
+                            Try <strong>Games &rarr; Switch games…</strong>
+                        </p>
+                    )}
+
+                    <PartyStrip
+                        members={members}
+                        items={items}
+                        onOpenMember={member => setOpenMemberId(member.id)}
+                        onMove={movePartyMember}
+                    />
+                </>
+            }
+            topRight={<PanelMenu tabs={contextTabs} />}
+            bottomLeft={<LogCard lines={fullLog} />}
+            minimap={!miniMapShown ? null : townStreet ? (
+                /*
+                 * In a town the minimap is a way into the whole-town map: the corner shows
+                 * the quarter, and a click shows every quarter. The 🏘 button and `M` do the
+                 * same; this is where a player reaching for *more map* actually clicks.
+                 */
+                <div
+                    className="minimap-opens-town"
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Open the town map"
+                    title="Town map: the whole town, every quarter (M)"
+                    onClick={() => setTownMapOpen(true)}
+                    onKeyDown={event => {
+                        if (event.key !== 'Enter' && event.key !== ' ') return;
+                        event.preventDefault();
+                        setTownMapOpen(true);
+                    }}
+                >
+                    {minimap}
+                </div>
+            ) : baseHere ? (
+                /* At a base, the minimap opens the base map, as a town's opens the town map. */
+                <div
+                    className="minimap-opens-town"
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Open the base map"
+                    title="Base map: the whole base, every layer (M)"
+                    onClick={() => setBaseMapOpen(true)}
+                    onKeyDown={event => {
+                        if (event.key !== 'Enter' && event.key !== ' ') return;
+                        event.preventDefault();
+                        setBaseMapOpen(true);
+                    }}
+                >
+                    {minimap}
+                </div>
+            ) : minimap}
+            readout={readout}
+            actionsRef={setActionsSlot}
+        />
+    );
+
+    /*
+     * Something to harvest underfoot, and who in the party would do it best — see
+     * `features/gathering`. Said on the button before it is pressed.
+     */
+    const nodeHere = onOverworld ? overworld.nodeHere : null;
+    const gatherer = nodeHere ? bestGatherer(members, nodeHere.kind, items) : null;
+    /* A wild animal underfoot, and who would best tame it (`bases/utils/Taming.ts`). */
+    const tameKind = tameableKind(nodeHere);
+    const tamer = tameKind ? bestTamer(members, tameKind, items) : null;
+    const tameHere = nodeHere && tameKind && tamer
+        ? { node: nodeHere, who: tamer.name, chance: tameChance(tamer, tameKind, items) }
+        : null;
+    const harvestHere = nodeHere && gatherer && session
+        ? {
+            node: nodeHere,
+            who: gatherer.name,
+            chance: gatherChance(gatherer, nodeHere.kind, items),
+            left: harvestsLeft(nodeHere, session.harvests)
+        }
+        : null;
+
+    /*
+     * ⛺ Make camp, at the foot of the map on the road — in the HUD's actions slot, where a
+     * location's actions go. It opens a camp's map (`openCamp`); camp is made there, by the
+     * tent or the fire, and that is where the night's odds are rolled.
+     */
+    const campRisk = session
+        ? campChance(dangerAt(session.worldPosition))
+            * (1 - partyCamp(members, items).watch)
+            * (1 - stealthAvoidance(partyStealth(members, items)))
+        : 0;
+    /*
+     * 🏕 Found a base, beside Make camp — offered only while somebody carries a Base Charter,
+     * and said in full when the ground will not do (`bases/utils/Founding.ts`).
+     */
+    const foundingGround = { biomeAt: overworld.biomeAt, locationsInBounds: overworld.locationsInBounds };
+    const charterCarrier = onOverworld ? charterHolder(members, items) : null;
+    const foundingBlocked = charterCarrier && session && world
+        ? foundingRefusal({
+            position: session.worldPosition,
+            ground: foundingGround,
+            worldSeed: world.seed,
+            harvests: session.harvests,
+            discovered: world.discoveredLocationIds,
+            bases
+        })
+        : null;
+
+    const campAction = onOverworld && actionsSlot && members.length > 0 ? createPortal(
+        <section className="panel actions-card" aria-label="Actions">
+            <h3>Actions</h3>
+            <div className="action-group">
+                <Button
+                    variant="secondary"
+                    size="small"
+                    onClick={openCamp}
+                    title={`Stop here for the night: a day, some health, all of your focus. Pitch the tent and make camp by it. About ${Math.max(1, Math.round(campRisk * 100))} in 100 that something finds you.`}
+                >
+                    ⛺ Make camp
+                </Button>
+                {charterCarrier && (
+                    /*
+                     * Never disabled: pressed on ground that will not do, it says why in the
+                     * log, so the button is never a control that silently does nothing.
+                     */
+                    <Button
+                        variant="secondary"
+                        size="small"
+                        onClick={() => foundBase(foundingGround)}
+                        title={foundingBlocked
+                            ?? `Found a base on this tile. ${charterCarrier.name} gives up a ${BASE_CHARTER}.`}
+                    >
+                        🏕 Found a base
+                    </Button>
+                )}
+            </div>
+        </section>,
+        actionsSlot
+    ) : null;
+
+    const stage = session && world && onOverworld ? (
+        <OverworldView
+            world={world}
+            rows={overworld.rows}
+            partyPosition={overworld.partyPosition}
+            leader={members[0] ?? null}
+            // Marching order maps straight onto the line: members[1] walks directly behind.
+            followers={overworld.followers.map((position, index) => ({
+                position,
+                character: members[index + 1] ?? null
+            }))}
+            travellingAs={overworld.travellingAs}
+            currentTile={
+                overworld.rows
+                    .flat()
+                    .find(tile =>
+                        tile.position.x === overworld.partyPosition.x &&
+                        tile.position.y === overworld.partyPosition.y) ?? null
+            }
+            locationHere={overworld.locationHere}
+            residentChunks={overworld.residentChunks}
+            conditions={overworld.conditions}
+            weatherDescription={overworld.weather.description}
+            visibility={overworld.visibility}
+            onTravel={overworld.travelToward}
+            onTravelBy={overworld.travelBy}
+            onEnterLocation={enterLocation}
+            harvestHere={harvestHere}
+            partyStealth={partyStealth(members, items)}
+            partyEscape={partyEscape(members, items)}
+            onHarvest={harvestNode}
+            tameHere={tameHere}
+            onTame={tameNode}
+            miniMap={overworld.miniMap}
+            tracked={trackedResource}
+            beacon={beacon}
+            onTrack={setTrackedResource}
+            stranded={overworld.stranded}
+            onRescue={overworld.rescue}
+            onViewportChange={handleViewportChange}
+            holderAt={holderAt}
+            titleStart={titleStart}
+            titleEnd={titleEnd}
+            renderHud={renderHud}
+        />
+    ) : session ? (
+        <div className="location-view">
+            {/*
+              * Only the exceptional states get their own bar. The ordinary "leave here"
+              * control lives in the map's own header row, so nothing is stacked above the
+              * map in the normal case.
+              */}
+            {/*
+              * Three states, not two, and the third is the one that was missing.
+              *
+              * This read `partyDefeated && !captured ? <button> : <status>`, which is
+              * exhaustive over the wrong pair. **Falling while already in the gaol** is
+              * `partyDefeated && captured`, and it landed in the else — a status line with
+              * no control on it, while `onLeave` below is withheld from a defeated party.
+              * Everyone at nought health, in a cell, and nothing on screen that does
+              * anything. Reported as: *dying in the gaol puts the game in a non-playable
+              * state.* It did.
+              *
+              * ADR-009 is soft-setback death and it does not stop applying the second time.
+              * Being put down in the gaol costs what being put down anywhere costs — an
+              * injury each, and the escape to start again — and never the run.
+              *
+              * All of that is the `'gaol'` rule now, which a player chooses in Settings. Under
+              * the default `'end'` rule a wipe is the end of the run, and `GameOverDialog`
+              * below says so in place of this bar — in the gaol as anywhere else.
+              */}
+            {(partyDefeated ? defeatRule === 'gaol' : captured) && (
+                <div className="location-bar">
+                    {partyDefeated ? (
+                        <div className="defeat-panel" role="alert">
+                            <span className="defeat-text">
+                                {captured
+                                    ? 'Put down again, and dragged back to the same cell. '
+                                        + 'Nothing is taken from you this time either.'
+                                    : 'Your party has fallen. You are taken — but nothing '
+                                        + 'is taken from you.'}
+                            </span>
+                            <Button variant="primary" onClick={recoverFromDefeat}>
+                                {captured ? 'Come round again' : 'Wake in the gaol'}
+                            </Button>
+                        </div>
+                    ) : (
+                        <div className="defeat-panel" role="status">
+                            <span className="defeat-text">
+                                You wake in a cell with your gear piled carelessly beside
+                                you. Find the way out — nothing between you and it is locked.
+                            </span>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            <PlayView
+                siege={siegeHere}
+                actionsSlot={actionsSlot}
+                titleStart={titleStart}
+                titleEnd={titleEnd}
+                renderHud={renderHud}
+                arrivalNote={holderNews}
+                session={session}
+                templates={templates}
+                charactersById={charactersById}
+                items={items}
+                onSessionChange={saveSession}
+                onCharacterChange={saveCharacter}
+                onRecruit={recruitCompanion}
+                onEnemyDefeated={recordQuestDefeat}
+                onInventoryChanged={refreshCollectedProgress}
+                onCoinFound={addCoin}
+                onBossPlaced={recordBossPlaced}
+                onLocationCleared={recordLocationCleared}
+                onItemMinted={mintItem}
+                onCaptainPlaced={recordCaptain}
+                onQuarterCleared={recordQuarterCleared}
+                clearedQuarters={clearedQuarters}
+                onLog={receiveLog}
+                initialLog={logOwner.current === (party?.id ?? null) ? playLog : newRunId !== null && newRunId === party?.id ? undefined : []}
+                onCombatChange={setInCombat}
+                onActorChange={onActorChange}
+                showRange={rangeShown}
+                enemyPace={enemyPace}
+                onDescend={recordQuestDepth}
+                onFragmentFound={recordFragmentFound}
+                // A wiped party has to be recovered before it can go anywhere; an escaping
+                // one leaves through the gaol's own exit rather than back to the overworld.
+                onLeave={partyDefeated ? undefined : (captured ? escapeCaptivity : leaveLocation)}
+                /* At a base, its ground can be cleared — see `bases/utils/Clearing.ts`. */
+                clearing={session.currentLocation?.kind === 'base' && !partyDefeated
+                    ? {
+                        /* Out past the edge, across open ground, too: that ground is cleared first (`Clearing.clearingRoute`). */
+                        canClear: position => clearingRouteHere(position)?.kind.name ?? null,
+                        nextTile: position => clearingRouteHere(position)?.route[0] ?? null,
+                        work: position => {
+                            const step = workBaseTile(position);
+                            return 'interrupted' in step && step.interrupted ? 'halted' : step.status;
+                        }
+                    }
+                    : undefined}
+                /*
+                 * Breaking away from an ambush, on the road only — see `ExplorationGear.ts`. The
+                 * way out is the same as walking off the edge: back to the road.
+                 */
+                escape={(session.currentLocationId === ENCOUNTER_LOCATION_ID
+                    || session.currentLocationId === CAMP_LOCATION_ID) && !partyDefeated
+                    ? { chance: partyEscape(members, items), onEscaped: leaveLocation }
+                    : undefined}
+                banner={session.currentLocationId === ENCOUNTER_LOCATION_ID
+                    ? 'Ambushed while travelling'
+                    : session.currentLocationId === CAMP_LOCATION_ID
+                        ? 'Camped by the road'
+                        : baseHere && capacityOf(baseHere, items, charactersById).over
+                            ? `${baseHere.name} is over capacity: production slows`
+                            /* Why the Builders have stopped, while they have (`bases/utils/CatchUp.ts`). */
+                            : baseHere?.workNote ?? null}
+                onOpenStore={baseHere && !partyDefeated ? () => setStoreOpen(true) : undefined}
+                onRest={baseHere && !partyDefeated ? () => { restAtBase(); } : undefined}
+                onOpenBuild={baseHere && !partyDefeated ? () => setBuildOpen(true) : undefined}
+                onOpenPeople={baseHere && !partyDefeated ? () => setPeopleOpen({ only: null }) : undefined}
+                onOpenProduction={baseHere && !partyDefeated ? () => setProductionOpen(true) : undefined}
+                gather={baseHere && !partyDefeated ? { at: gatherableAt, take: position => { gatherAtBase(position); } } : undefined}
+                stairs={baseHere && !partyDefeated ? { at: stairsLabelAt, take: position => { takeBaseStairs(position); } } : undefined}
+                waypoint={baseHere && !partyDefeated ? { at: waypointChoicesAt, go: choice => { travelByWaypoint(choice); } } : undefined}
+                hazardHints={baseHere && mapHere ? hazardHints(baseHere, mapHere.level) : undefined}
+                stationed={baseHere && mapHere?.level === 0 ? {
+                    /* Not while they defend: then they are on the map as fighters (`bases/utils/Defenders.ts`). */
+                    people: new Map([
+                        /* Visitors first: where one stands on a stationed member's tile, the member is drawn. */
+                        ...visitorFigures.filter(([key]) => !mapHere.entities.some(one => `${one.position.x},${one.position.y}` === key)),
+                        ...stationedHere.filter(({ character }) => !mapHere.entities.some(one => one.characterId === character.id && isDefender(one.id)))
+                            .flatMap(({ character, at }): Array<[string, StationedFigure]> => at
+                            ? [[`${at.x},${at.y}`, { characterId: character.id, name: character.name, title: 'stationed here', character }]]
+                            : [])
+                    ]),
+                    /* A visitor is seen in the base overview's Visitors & events. */
+                    onSpeak: characterId => characterId.startsWith('visitor_') ? setOverviewOpen(true) : setPeopleOpen({ only: characterId })
+                } : undefined}
+                planned={baseHere && mapHere ? {
+                    ghosts: new Map(startedBuilds(baseHere).filter(job => job.depth === mapHere.level && !job.repair).flatMap(job => {
+                        const done = Math.round((100 * job.progress) / job.needed);
+                        const nextRecipe = job.next ? tileRecipe(job.next.recipe) : undefined;
+                        const then = nextRecipe && job.next ? materialChoice(nextRecipe, job.next.variant)?.name : undefined;
+                        const title = `Planned: ${job.choice.name.toLowerCase()}${then ? `, then a ${then.toLowerCase()}` : ''}`
+                            + `${done > 0 ? ` (${done}% built)` : ''}. Click to work on it.`;
+                        return footprintOf(job.recipe, job.position)
+                            .map((at): [string, { cell: CellType; title: string }] => [`${at.x},${at.y}`, { cell: job.choice.cell, title }]);
+                    })),
+                    /* And what raiders broke: drawn cracked, and mended by working it (`bases/utils/Breaking.ts`). */
+                    broken: new Map(brokenTiles(baseHere).filter(one => one.depth === mapHere.level).flatMap(one => {
+                        const mend = brokenHere(one.position);
+                        const title = `Broken: ${one.choice.name.toLowerCase()}. It does nothing until it is mended. Click to mend it`
+                            + `${mend ? ` (${mend.cost})` : ''}.`;
+                        return tileCellsAt(baseHere, one.depth, one.position).map((at): [string, string] => [`${at.x},${at.y}`, title]);
+                    })),
+                    at: position => plannedAt(position)?.name ?? (brokenHere(position) ? `mending the ${brokenHere(position)!.name.toLowerCase()}` : null),
+                    work: position => {
+                        const plan = plannedAt(position);
+                        if (plan) return workBuildTile(position, plan.recipe, plan.variant).status;
+                        return brokenHere(position) ? repairBaseTile(position) : 'refused';
+                    }
+                } : undefined}
+                placing={baseHere && placing ? {
+                    name: placing.name,
+                    mode: placing.mode,
+                    work: position => (placing.mode === 'remove'
+                        ? (takeDownBaseTile(position).ok ? 'removed' : 'refused')
+                        : placing.mode === 'plan'
+                            ? (planBaseTile(position, placing.recipeId, placing.choiceId) === 'planned' ? 'built' : 'refused')
+                            : placing.mode === 'stamp'
+                                ? (stampBlueprintAt(placing.blueprintId ?? '', position) === 'placed' ? 'built' : 'refused')
+                                : workBuildTile(position, placing.recipeId, placing.choiceId).status),
+                    onStop: () => setPlacing(null)
+                } : null}
+                camp={session.currentLocationId === CAMP_LOCATION_ID && campTerms
+                    ? { terms: campTerms, onRested: restAtCamp }
+                    : undefined}
+                town={townContext}
+            />
+        </div>
+    ) : (
+        <div className="game-status">This run has no world loaded.</div>
+    );
+
+    return (
+        <div className="game-container game-container--map">
+            {error && <div className="game-error" role="alert">{error}</div>}
+
+            {/*
+              * Why you are here, before anything else.
+              *
+              * Shown once a run, and the run remembers — see `prologueRead`. It is the
+              * answer to the first thing playing the game from a cold start showed:
+              * no quest, no destination and no line of narration, so the whole first
+              * move was *pick a direction*.
+              */}
+            {session && !session.prologueRead && (
+                <StoryOverlay onClose={finishPrologue} />
+            )}
+
+            {/*
+              * The end of the run, under the default rule. Closing it ends the run for good
+              * (`endRun`), which turns this view into the hall of fame — see `session.ended`.
+              */}
+            {session && partyDefeated && defeatRule === 'end' && gameOverHero && (
+                <GameOverDialog
+                    partyName={party.name}
+                    hero={gameOverHero}
+                    fellAt={fellAt(session)}
+                    stats={tallyRun({
+                        session,
+                        world,
+                        party,
+                        people: everybody
+                    })}
+                    onContinue={() => { void endRun(); }}
+                />
+            )}
+
+            {hallOpen && <HallOfFame onClose={() => setHallOpen(false)} />}
+
+            {gamesOpen && (
+                <GamesPanel
+                    games={games}
+                    currentPartyId={party.id}
+                    onSwitch={switchGame}
+                    onDelete={removeGame}
+                    onRename={renameCurrentGame}
+                    onNew={() => { setGamesOpen(false); setFoundingGame(true); }}
+                    onClose={() => setGamesOpen(false)}
+                />
+            )}
+
+            <main className="game-stage" aria-label="Map">
+                {stage}
+                {campAction}
+            </main>
+
+            {townMapOpen && townStreet && session && (
+                <TownMapDialog
+                    townName={session.currentLocation?.name ?? 'Town'}
+                    quarters={session.mapInstances
+                        .filter(map => map.locationId === session.currentLocationId)
+                        .sort((a, b) => a.level - b.level)}
+                    templates={templates}
+                    currentMapId={session.currentMapInstanceId}
+                    seed={session.seed}
+                    onClose={() => setTownMapOpen(false)}
+                />
+            )}
+
+            {openMember && (
+                <MemberSheet
+                    member={openMember}
+                    party={members}
+                    items={items}
+                    purse={party.gold}
+                    onCharacterChange={saveCharacter}
+                    onCoinFound={addCoin}
+                    inCombat={inCombat}
+                    conveyances={conveyances}
+                    onConveyance={gainConveyance}
+                    trackedResource={onOverworld ? trackedResource : undefined}
+                    onTrackResource={onOverworld ? setTrackedResource : undefined}
+                    craftingStore={craftingStore ?? undefined}
+                    onClose={() => setOpenMemberId(null)}
+                />
+            )}
+
+            {buildOpen && baseHere && (
+                <BuildPanel
+                    isOpen
+                    onClose={() => setBuildOpen(false)}
+                    base={baseHere}
+                    members={members}
+                    items={items}
+                    standings={session?.standings ?? {}}
+                    knownRecipes={party?.knownRecipes ?? []}
+                    onChoose={(recipe, choice) => {
+                        setPlacing({ mode: 'build', recipeId: recipe.id, choiceId: choice.id, name: choice.name });
+                        setBuildOpen(false);
+                    }}
+                    onPlan={(recipe, choice) => {
+                        setPlacing({ mode: 'plan', recipeId: recipe.id, choiceId: choice.id, name: choice.name });
+                        setBuildOpen(false);
+                    }}
+                    onAssign={setBuildingPurpose}
+                    onTakeDown={() => {
+                        setPlacing({ mode: 'remove', recipeId: '', choiceId: '', name: 'Take down' });
+                        setBuildOpen(false);
+                    }}
+                    blueprints={party?.blueprints ?? []}
+                    onSaveBlueprint={saveBlueprint}
+                    onStamp={blueprint => {
+                        setPlacing({ mode: 'stamp', recipeId: '', choiceId: '', name: blueprint.name, blueprintId: blueprint.id });
+                        setBuildOpen(false);
+                    }}
+                    onForgetBlueprint={forgetBlueprint}
+                    onMovePlan={moveBasePlan}
+                    onCancelPlan={cancelBasePlan}
+                />
+            )}
+
+            {baseMapOpen && baseHere && session && (
+                <BaseMapDialog
+                    base={baseHere}
+                    depth={mapHere?.level ?? 0}
+                    entities={mapHere?.entities ?? []}
+                    people={charactersById}
+                    onClose={() => setBaseMapOpen(false)}
+                />
+            )}
+
+            {overviewOpen && session && (
+                <BaseOverview
+                    isOpen
+                    onClose={() => setOverviewOpen(false)}
+                    bases={bases}
+                    people={charactersById}
+                    items={items}
+                    day={session.dayNumber}
+                    encountersOff={session.encountersOff === true}
+                    partyPosition={session.worldPosition}
+                    hereId={baseHere?.id ?? null}
+                    canFastTravel={canFastTravel}
+                    daysTo={one => fastTravelDestinations.find(dest => dest.location.id === one.id)?.days ?? null}
+                    onRename={renameBase}
+                    onSetRole={(characterId, role, baseId) => setStationRole(characterId, role, baseId)}
+                    onMovePlan={(key, by, baseId) => moveBasePlan(key, by, baseId)}
+                    onCancelPlan={(key, baseId) => cancelBasePlan(key, baseId)}
+                    onFastTravel={one => {
+                        const destination = fastTravelDestinations.find(dest => dest.location.id === one.id);
+                        if (!destination) return;
+                        setOverviewOpen(false);
+                        fastTravelTo(destination.location);
+                    }}
+                    onShowOnOverland={one => {
+                        setBeacon({ at: one.position, label: one.name, baseId: one.id });
+                        setOverviewOpen(false);
+                    }}
+                    /* Couriers' routes, from anywhere; and a linked base, from beside a base waypoint (`bases/utils/Couriers.ts`, `Waypoints.ts`). */
+                    onAddRoute={addCourierRoute}
+                    onRemoveRoute={removeCourierRoute}
+                    byWaypoint={basesByWaypoint()}
+                    onWaypointTravel={one => {
+                        setOverviewOpen(false);
+                        travelByWaypoint({ kind: 'base', baseId: one.id, label: one.name });
+                    }}
+                    /* Horses and carts given to a base's tasks, at the base (`bases/utils/Vehicles.ts`). */
+                    owned={party?.conveyances ?? []}
+                    onAssignVehicle={assignBaseVehicle}
+                    onReleaseVehicle={releaseBaseVehicle}
+                    /* Farm animals the party has, penned at a base it is in (`bases/utils/Animals.ts`). */
+                    partyAnimals={party?.animals ?? []}
+                    onPenAnimal={penPartyAnimal}
+                    /* The party's colours, picked once (`party/types/Party.ts`). */
+                    crest={party?.crest ?? null}
+                    onSetCrest={setPartyCrest}
+                    knownRecipes={party?.knownRecipes ?? []}
+                    purse={party ? toCopper(party.gold) : 0}
+                    onDealWithVisitor={dealWithVisitor}
+                    standings={session?.standings ?? {}}
+                    quests={quests}
+                    onAcceptContract={acceptQuest}
+                    onDeliverContract={deliverContract}
+                    partyFull={(party?.memberIds.length ?? 0) >= PARTY_LIMITS.MAX_ACTIVE_MEMBERS}
+                />
+            )}
+
+            {productionOpen && baseHere && session && (
+                <ProductionPanel
+                    isOpen
+                    onClose={() => setProductionOpen(false)}
+                    base={baseHere}
+                    people={charactersById}
+                    items={items}
+                    day={session.dayNumber}
+                    onKeep={setBaseKeep}
+                />
+            )}
+
+            {peopleOpen && baseHere && party && session && (
+                <PeoplePanel
+                    isOpen
+                    onClose={() => setPeopleOpen(null)}
+                    base={baseHere}
+                    party={party}
+                    members={members}
+                    stationed={stationedHere}
+                    day={session.dayNumber}
+                    only={peopleOpen.only}
+                    onStation={stationAtBase}
+                    onRejoin={rejoinFromBase}
+                    onSetRole={(characterId, role) => setStationRole(characterId, role)}
+                    onRename={name => renameBase(baseHere.id, name)}
+                />
+            )}
+
+            {storeOpen && baseHere && (
+                <BaseStoragePanel
+                    isOpen
+                    onClose={() => setStoreOpen(false)}
+                    base={baseHere}
+                    members={members}
+                    items={items}
+                    cargo={cargo}
+                    cargoCapacity={cargoCapacity(conveyances)}
+                    onMove={moveBaseGoods}
+                    people={charactersById}
+                />
+            )}
+
+            <SettingsDialog
+                isOpen={settingsOpen}
+                onClose={() => setSettingsOpen(false)}
+                encountersOn={session ? overworld.encountersOn : undefined}
+                onToggleEncounters={overworld.toggleEncounters}
+                defeatRule={session ? defeatRule : undefined}
+                onDefeatRule={setDefeatRule}
+                showRange={rangeShown}
+                onShowRange={setRangeShown}
+                enemyPace={enemyPace}
+                onEnemyPace={setEnemyPace}
+                theme={theme}
+                onTheme={setTheme}
+            />
+        </div>
+    );
+};

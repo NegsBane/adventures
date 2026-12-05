@@ -1,0 +1,1992 @@
+/*
+ * The tactical map: tiles, tokens, hazards and the bars under it.
+ *
+ * Everything that only exists while the party is standing somewhere — the cell
+ * grid, the movement overlay, impacts and tracers, and the action bars.
+ *
+ * One of four stretches of what was a single 3,258-line stylesheet. They are imported
+ * by `GameMap.css` **in their original order**, because the cascade is the order — a
+ * split that shuffled them would change the page.
+ */
+/*
+ * PlayView is nested inside the location view, so it has to flex as well as fill.
+ *
+ * The `border-radius: 0` is the one that is not obvious, and it is a bug fix rather than
+ * tidiness. `.play-view` carries a 10px radius for when it stands alone as a panel, and
+ * `.play-view` elsewhere carries `overflow: hidden` so the map crops rather than scrolls.
+ * This rule strips the border, the padding and the background — so the header's first and
+ * last buttons now sit flush against the *edge* of a box that is still rounded and still
+ * clipping. The result was the **top-left corner shaved off `← Leave` and the top-right
+ * corner shaved off `Walking`**, reported exactly that way, and the two causes live in two
+ * different stylesheets so neither looks wrong on its own.
+ *
+ * Nothing here is drawn any more, so there is no curve left to keep — only a clip that had
+ * outlived the box it was rounding.
+ */
+.location-view > .play-view {
+  flex: 1;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  background: none;
+}
+
+/*
+ * The grids themselves: centred in whatever room is left, and clipped rather than
+ * scrolled. Their tile size is computed from this element's measured size, so anything
+ * that does not fit has already been cropped out of the viewport window by `Viewport.ts`.
+ */
+.overworld-grid-wrap,
+.dungeon-view {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.overworld-grid,
+.dungeon-grid {
+  /* Symbols scale with the tile size, which the components set inline. */
+  line-height: 1;
+}
+
+/* ---- The party's single file ------------------------------------------- */
+
+/*
+ * Followers read as the same party as the leader but plainly subordinate to them: same
+ * shape, muted fill, no outline on the tile. The leader must stay the obvious "you".
+ */
+.overworld-tile.follower-here {
+  z-index: 1;
+}
+
+.overworld-follower {
+  width: 58%;
+  height: 58%;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-primary-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85em;
+  font-weight: 700;
+  border: 2px solid var(--color-primary);
+  opacity: 0.85;
+}
+
+/* ---- Factions ----------------------------------------------------------- */
+
+.faction-here {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+  margin: 0 0 0.75rem;
+  line-height: 1.5;
+}
+
+.faction-taken {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.faction-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 0.4rem;
+  vertical-align: baseline;
+}
+
+.faction-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+}
+
+.faction-entry {
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background-alt);
+}
+
+.faction-entry.here {
+  border-color: var(--color-primary);
+}
+
+.faction-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.faction-standing {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.faction-standing.hostile { color: var(--color-error); }
+.faction-standing.cold    { color: var(--color-warning, #e0af68); }
+.faction-standing.neutral { color: var(--color-text-muted); }
+.faction-standing.warm    { color: var(--color-primary); }
+.faction-standing.trusted { color: var(--color-success); }
+
+/* A bar growing from the centre, so favour and disfavour read as opposites. */
+.faction-meter {
+  position: relative;
+  height: 4px;
+  margin: 0.4rem 0;
+  border-radius: 2px;
+  background: var(--color-border);
+}
+
+.faction-meter-centre {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  width: 1px;
+  height: 8px;
+  background: var(--color-text-muted);
+}
+
+.faction-meter-fill {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: 2px;
+}
+
+.faction-meter-fill.positive {
+  left: 50%;
+  background: var(--color-success);
+}
+
+.faction-meter-fill.negative {
+  right: 50%;
+  background: var(--color-error);
+}
+
+.faction-blurb,
+.faction-rival {
+  margin: 0.2rem 0 0;
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+  line-height: 1.45;
+}
+
+/* ---- Market ------------------------------------------------------------- */
+
+.market-head {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+  margin: 0 0 0.7rem;
+}
+
+.market-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+}
+
+.market-entry {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background-alt);
+}
+
+.market-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  text-transform: capitalize;
+}
+
+.market-delta {
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.market-delta.cheap { color: var(--color-success); }
+.market-delta.dear  { color: var(--color-error); }
+
+.market-note {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+/* ---- Compact party roster ------------------------------------------------ */
+
+/*
+ * Six members have to fit a 1080p viewport without the list scrolling.
+ *
+ * The sidebar gets roughly 900px of height once the app bar and padding are taken, so each
+ * card has about 145px to work in. The savings are all in whitespace — padding, gaps and
+ * line-height — rather than in dropping information: ADR-001 requires the load state to
+ * stay visible, so nothing here may hide encumbrance to save room.
+ */
+.party-panel {
+  padding: 0.6rem;
+}
+
+.party-panel-header {
+  margin-bottom: 0.4rem;
+}
+
+.party-panel-header h3 {
+  font-size: 0.95rem;
+}
+
+.party-members {
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+}
+
+.party-member {
+  gap: 0.5rem;
+  padding: 0.4rem 0.5rem;
+  line-height: 1.25;
+}
+
+.member-avatar {
+  width: 34px;
+  height: 34px;
+}
+
+.member-name {
+  font-size: 0.88rem;
+}
+
+.member-meta {
+  font-size: 0.72rem;
+  margin-bottom: 0.25rem;
+}
+
+.health-bar {
+  height: 5px;
+  margin-bottom: 0.15rem;
+}
+
+.health-text {
+  font-size: 0.7rem;
+}
+
+.member-load {
+  margin-top: 0.2rem;
+  font-size: 0.7rem;
+  gap: 0.3rem;
+}
+
+.party-hint {
+  margin-top: 0.4rem;
+  font-size: 0.72rem;
+}
+
+/*
+ * The map header, on one row.
+ *
+ * `flex-wrap` is deliberately off: wrapping is what would silently restore the second row
+ * this consolidation exists to remove. The map name takes the slack and ellipsises instead.
+ */
+.play-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  min-height: 0;
+}
+
+.play-header h3 {
+  margin: 0;
+  font-size: 1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Pushed right, so the map name and the way out stay together on the left. */
+.play-header .turn-bar {
+  margin-left: auto;
+}
+
+.play-header > .btn:last-child:not(:first-child) {
+  margin-left: auto;
+}
+
+/* ---- Blow feedback ------------------------------------------------------ */
+
+/*
+ * A brief ring around whoever swung and whoever was swung at.
+ *
+ * Combat was legible only in the log, so the map gave no sign that anything had happened.
+ * `inset` so the ring sits inside the cell and cannot shift the grid, and the animation is
+ * cleared from state on a timer — a miss changes nothing else that could clear it.
+ */
+@keyframes impact-pulse {
+  from { opacity: 1; }
+  to   { opacity: 0.25; }
+}
+
+.dungeon-cell.impact-hit,
+.dungeon-cell.impact-miss,
+.dungeon-cell.impact-strike {
+  position: relative;
+  z-index: 2;
+}
+
+.dungeon-cell.impact-hit::after,
+.dungeon-cell.impact-miss::after,
+.dungeon-cell.impact-strike::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 2px;
+  animation: impact-pulse 0.45s ease-out;
+}
+
+.dungeon-cell.impact-hit::after {
+  box-shadow: inset 0 0 0 3px var(--color-error);
+  background: rgba(220, 20, 60, 0.28);
+}
+
+.dungeon-cell.impact-miss::after {
+  box-shadow: inset 0 0 0 3px var(--color-text-muted);
+}
+
+.dungeon-cell.impact-strike::after {
+  box-shadow: inset 0 0 0 3px var(--color-warning, #e0af68);
+}
+
+/*
+ * The blow itself, drawn on the tile that took it.
+ *
+ * The ring above says *something happened here*; it does not say what, and at a glance a hit
+ * and a miss are two shades of the same flash. A swing is a legible thing and should look like
+ * one — so the target’s tile gets a stroke across it, `/` then `\`.
+ *
+ * ## Why one glyph and a rotation rather than two
+ *
+ * Animating `content` between two strings works in most browsers and is not something the
+ * specification promises. Rotating a `/` ninety degrees *is* a `\`, exactly, so the same
+ * effect falls out of a transform — which is animatable everywhere and composited rather than
+ * re-laid-out. `steps` keeps it as two distinct strokes instead of a rotating line.
+ *
+ * Only on `hit` and `miss`, which are the **target’s** tile. `strike` is the attacker’s own,
+ * and a swipe drawn there would read as them being hit.
+ */
+@keyframes melee-swipe {
+  0%   { opacity: 0; transform: rotate(0deg) scale(0.7); }
+  15%  { opacity: 1; transform: rotate(0deg) scale(1.15); }
+  45%  { opacity: 1; transform: rotate(0deg) scale(1.15); }
+  55%  { opacity: 1; transform: rotate(90deg) scale(1.15); }
+  85%  { opacity: 1; transform: rotate(90deg) scale(1.15); }
+  100% { opacity: 0; transform: rotate(90deg) scale(0.7); }
+}
+
+.dungeon-cell.impact-hit::before,
+.dungeon-cell.impact-miss::before {
+  content: '/';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 3;
+  font-weight: 700;
+  font-size: 1.5em;
+  line-height: 1;
+  animation: melee-swipe 0.45s steps(1, end);
+}
+
+/* Red for a landed blow, pale for one that went wide. */
+.dungeon-cell.impact-hit::before {
+  color: #ff5c5c;
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.95);
+}
+
+.dungeon-cell.impact-miss::before {
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.95);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The stroke still appears; it simply does not sweep. */
+  .dungeon-cell.impact-hit::before,
+  .dungeon-cell.impact-miss::before {
+    animation: none;
+    opacity: 1;
+  }
+
+  .dungeon-cell.impact-hit::after,
+  .dungeon-cell.impact-miss::after,
+  .dungeon-cell.impact-strike::after {
+    animation: none;
+  }
+}
+
+/* ---- The flight of a shot ----------------------------------------------- */
+
+/*
+ * An arrow drawn on the ground it crosses.
+ *
+ * A ranged attack is the one event in a fight with nothing to see: the log says a goblin
+ * shot you, and the goblin is nine tiles away in the dark with no line between you. So the
+ * cells the shot passed over each flash their piece of it — `-`, `|`, `/` or `\`, whichever
+ * the angle calls for — and the line draws itself out of the pieces.
+ *
+ * ## Why every cell at once rather than one after another
+ *
+ * A travelling dot would need a timer per cell and would take longer than the flash it is
+ * part of; at these distances an arrow is instant anyway. Lighting the whole path at once
+ * reads as a streak, which is what a fast-moving thing actually looks like, and it costs one
+ * state update instead of nine.
+ */
+@keyframes tracer-flight {
+  0%   { opacity: 0; }
+  20%  { opacity: 1; }
+  70%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.dungeon-cell .tracer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 4;
+  font-weight: 700;
+  font-size: 1.35em;
+  line-height: 1;
+  color: #ffe9a8;
+  text-shadow: 0 0 5px rgba(0, 0, 0, 0.95);
+  animation: tracer-flight 0.42s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The line still appears — it is information, not decoration. */
+  .dungeon-cell .tracer {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+.quest-faction {
+  margin: 0.15rem 0 0;
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+
+/* ---- The forge ---------------------------------------------------------- */
+
+.essence-list,
+.craft-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+}
+
+.essence-entry,
+.craft-entry {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background-alt);
+}
+
+.essence-head,
+.craft-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+}
+
+.essence-held {
+  font-weight: 700;
+  color: var(--color-primary-text);
+}
+
+.craft-owner,
+.essence-note {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+
+.essence-note {
+  margin: 0.15rem 0 0.35rem;
+  line-height: 1.4;
+}
+
+.essence-bind,
+.craft-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.essence-chosen {
+  min-width: 1.5rem;
+  text-align: center;
+  font-weight: 700;
+}
+
+.craft-actions {
+  margin-top: 0.4rem;
+}
+
+.craft-message {
+  margin: 0.5rem 0 0;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  background: var(--color-primary-bg);
+  color: var(--color-text);
+  font-size: 0.8rem;
+}
+
+/* ---- Tactical options --------------------------------------------------- */
+
+/*
+ * Shove and any available Dual Tech, shown only when something is in reach. Sits between
+ * the header and the map so it reads as "what you can do right now" rather than as chrome.
+ */
+.tactics-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  flex: none;
+  margin-bottom: 0.4rem;
+}
+
+/*
+ * Everything the party can do, under the map.
+ *
+ * These rows used to sit between the header and the renderer, so arming a spell or
+ * picking up a second wand pushed the map down — the cell you were about to click moved
+ * while you were reaching for it. Below the map they can grow and shrink freely.
+ *
+ * `flex: none` and a scroll ceiling rather than an unbounded column: a caster with
+ * twenty spells should get a scrollbar in the bar rather than a map squeezed to nothing.
+ */
+.action-bar {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 0.15rem;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-border);
+  max-height: 32vh;
+  overflow-y: auto;
+}
+
+.action-bar .tactics-bar:last-child { margin-bottom: 0; }
+
+/* The word at the head of a row, so a bar of names says what kind of names they are. */
+.bar-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+  margin-right: 0.1rem;
+}
+
+/*
+ * Where the party is standing, in the header beside the map name.
+ *
+ * Monospaced, because a number that changes as you walk should not make the line beside
+ * it jump about — proportional digits are different widths and the whole header shifts
+ * on every step.
+ */
+.play-coords {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 999px;
+  background: var(--color-background-alt);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+/*
+ * Ground the party has taken.
+ *
+ * A floor is carved into quarters with their own residents, and killing the captain of
+ * one is now a real event — this is the only thing that makes it a **visible** one. The
+ * point of quarters is that a floor reads as a place with parts; a part you have taken
+ * has to stop looking like a part you have not.
+ *
+ * Deliberately faint. It marks a large area — a quarter can be a third of the map — and
+ * anything stronger would fight the walls, the party, and everything the cell is
+ * actually for. A tint at the edge of noticing is right for *background* information,
+ * which is what this is: you look at it when you are deciding where to go next.
+ */
+.dungeon-cell.taken {
+  box-shadow: inset 0 0 0 1px var(--color-success-light, rgba(5, 150, 105, 0.15));
+}
+
+/* Hazard cells: visible before they are useful, never a gotcha. */
+.dungeon-cell.hazard::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 1px dashed var(--color-error);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+/*
+ * Ground a spell left burning.
+ *
+ * The only terrain in the game that is written during play rather than authored, and the
+ * only one that goes away on its own. It has to be **unmissable**: a fire the player
+ * walks into because they did not notice it is the game taking damage off them at
+ * random, and the charter rules out terrain that cannot be read.
+ *
+ * A filled tint rather than the dashed outline a trap gets — a trap is a thing that
+ * might happen, and this is a thing that is happening. One colour per element, matching
+ * `.spell-mark`, so the fire is the colour the fireball was.
+ */
+.dungeon-cell.burning {
+  position: relative;
+}
+
+.dungeon-cell.burning::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: currentColor;
+  opacity: 0.28;
+  animation: ground-flicker 1.6s ease-in-out infinite;
+}
+
+.dungeon-cell.burning.fire      { color: #ff7a18; }
+.dungeon-cell.burning.frost     { color: #6ec8ff; }
+.dungeon-cell.burning.lightning { color: #ffd83c; }
+.dungeon-cell.burning.acid      { color: #8fd13a; }
+.dungeon-cell.burning.poison    { color: #7fc24a; }
+.dungeon-cell.burning.force     { color: #c39cff; }
+.dungeon-cell.burning.radiant   { color: #ffe9a8; }
+.dungeon-cell.burning.shadow    { color: #7d66b5; }
+.dungeon-cell.burning.arcane    { color: #5fc4ff; }
+
+/*
+ * A puddle that has not caught.
+ *
+ * Dark, still and unmistakably *not on fire* — it must not read as a weaker flame, or a
+ * player will avoid it for the wrong reason and never throw a torch at it. No flicker,
+ * because nothing is happening yet.
+ */
+.dungeon-cell.burning.unlit::after {
+  animation: none;
+  background: #2b2118;
+  opacity: 0.45;
+}
+
+/*
+ * And a wall, which is not a floor you would rather not cross — it is not a floor.
+ *
+ * An inset border says *edge* where the tint says *surface*, and it is the only ground
+ * state that stops movement, so it gets the one visual nothing else uses.
+ */
+.dungeon-cell.burning.blocking::after {
+  opacity: 0.5;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+@keyframes ground-flicker {
+  0%, 100% { opacity: 0.22; }
+  50%      { opacity: 0.38; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /*
+   * The tint stays; only the flicker goes. Which cells are burning is information the
+   * player needs to move, so it is never the thing that is hidden.
+   */
+  .dungeon-cell.burning::after {
+    animation: none;
+    opacity: 0.3;
+  }
+}
+
+/*
+ * The way into the next quarter.
+ *
+ * A stairway is drawn into its room and so has always been visible. A district street is
+ * generated onto ordinary paving, so without this the boundary between two quarters of a
+ * city was a cell indistinguishable from the road either side of it — and the only way to
+ * find one was to step on it by accident.
+ *
+ * Deliberately the loudest thing on a town map after the red exit, and deliberately not the
+ * same colour as it: leaving the settlement and crossing inside it are different moves.
+ */
+.dungeon-cell.leads-away.district {
+  box-shadow: inset 0 0 0 2px var(--color-primary, #7aa2f7);
+  background-image: linear-gradient(
+    135deg,
+    rgba(122, 162, 247, 0.35) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgba(122, 162, 247, 0.35) 50%,
+    rgba(122, 162, 247, 0.35) 75%,
+    transparent 75%
+  ),
+    var(--terrain, none);
+  background-size: 8px 8px, auto;
+}
+
+/* Why the Leave button is greyed out, said out loud rather than in a tooltip. */
+.way-out-hint {
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+  font-style: italic;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.street-mark {
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.9);
+}
+
+/*
+ * And every other way off the map, which had nothing.
+ *
+ * The rule above was written with the note that "a stairway is drawn into its room and so
+ * has always been visible". That was the assumption, and testing disproved it: a stairway is
+ * a grey glyph on tan floor at twenty-odd pixels, and a player reported walking onto one
+ * without ever having seen it — "invisible transition to second floor".
+ *
+ * Amber rather than the district blue, and a ring rather than a replaced symbol. Leaving the
+ * map, crossing inside a settlement, and going down a floor are three different moves and
+ * should not look alike; and unlike a district street, the glyph underneath a stairway is
+ * worth keeping, because stairs, a shaft and a tunnel across go to different places.
+ */
+.dungeon-cell.leads-away.level {
+  box-shadow: inset 0 0 0 2px #e8a33d;
+  background-image: radial-gradient(
+    circle at 50% 50%,
+    rgba(232, 163, 61, 0.38) 0%,
+    rgba(232, 163, 61, 0.12) 55%,
+    transparent 70%
+  ),
+    var(--terrain, none);
+}
+
+.way-mark {
+  color: #fff;
+  font-weight: 700;
+  opacity: 1;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.9);
+}
+
+/*
+ * And the way out of the map, which is the loudest of the three because it is the one a
+ * player looks for deliberately. Green, because it is the only good news among them: amber
+ * leads deeper, blue crosses a city, green goes home.
+ */
+.dungeon-cell.leads-out {
+  box-shadow: inset 0 0 0 2px #3fbf6f;
+  background-image: radial-gradient(
+    circle at 50% 50%,
+    rgba(63, 191, 111, 0.45) 0%,
+    rgba(63, 191, 111, 0.15) 55%,
+    transparent 72%
+  ),
+    var(--terrain, none);
+}
+
+/*
+ * The edge of an open place, which is a border rather than a gate (`openEdge` in
+ * `DungeonView`): its own ground, darkening toward the outside, and a thin green line along
+ * each outer side. No ring and no glow — forty of those side by side were the column of
+ * doorways this replaced.
+ */
+.dungeon-cell.leads-out.edge {
+  box-shadow: var(--edge-line, none);
+  background-image: var(--edge-fade), var(--terrain, none);
+}
+
+/* ---- Ghosts: tiles planned at a base and not yet built ------------------ */
+
+/*
+ * The planned tile's own picture, faint, with a dashed edge so it reads as a plan and not as the
+ * thing itself. Over the ground, under anyone standing on it. See `bases/utils/Blueprints.ts`.
+ */
+.dungeon-cell .ghost-tile {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-size: cover;
+  opacity: 0.45;
+  outline: 1px dashed rgba(170, 210, 255, 0.9);
+  outline-offset: -2px;
+  pointer-events: none;
+}
+
+/*
+ * A tile raiders broke (`bases/utils/Breaking.ts`): a jagged crack across it, darkened, until it
+ * is mended. Over the tile, under anyone standing on it.
+ */
+/*
+ * Base ground not yet cleared, where its picture could pass for cleared ground
+ * (`BaseMap.Uncleared`). Diagonal hatching says *not yet the base's*; how heavy says whether it
+ * can be crossed. Open ground, walked on: light hatching and a dashed edge. Ground in the way
+ * until it is cleared: heavier hatching and a solid amber edge, a dune beside cleared sand no
+ * longer looking like the sand. Over the ground, under anyone standing on it.
+ */
+.dungeon-cell .uncleared-mark {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.dungeon-cell .uncleared-mark.open {
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.16) 0 2px,
+    transparent 2px 9px
+  );
+  outline: 1px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -3px;
+}
+
+.dungeon-cell .uncleared-mark.blocked {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      rgba(70, 40, 15, 0.32) 0 3px,
+      transparent 3px 8px
+    ),
+    rgba(70, 40, 15, 0.12);
+  outline: 2px solid rgba(214, 140, 60, 0.7);
+  outline-offset: -2px;
+}
+
+.dungeon-cell .broken-tile {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, transparent 44%, rgba(25, 18, 12, 0.85) 46%, rgba(25, 18, 12, 0.85) 50%, transparent 52%),
+    linear-gradient(60deg, transparent 58%, rgba(25, 18, 12, 0.7) 60%, rgba(25, 18, 12, 0.7) 62%, transparent 64%),
+    rgba(40, 28, 18, 0.25);
+  outline: 1px solid rgba(214, 120, 60, 0.75);
+  outline-offset: -2px;
+}
+
+/* A hazard lies in this rock (`bases/utils/Hazards.ts`): a small warning in its corner. */
+.dungeon-cell .hazard-hint {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  font-weight: 700;
+  font-size: 0.7em;
+  line-height: 1;
+  color: #ffb04a;
+  text-shadow: 0 0 2px #000;
+  pointer-events: none;
+}
+
+/*
+ * A tile being cleared or built (`PlayView` → `worked`): a shake and a puff of dust, started
+ * again with each action of work, so a long clear is seen to be going on.
+ */
+.dungeon-cell .work-dust {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 60%, rgba(220, 205, 170, 0.75) 0 18%, rgba(200, 185, 150, 0.35) 30%, transparent 55%);
+  animation: work-dust 0.45s ease-out forwards;
+}
+
+@keyframes work-dust {
+  0% { opacity: 0.9; transform: scale(0.6) translate(0, 0); }
+  30% { transform: scale(1) translate(-2px, 1px); }
+  60% { transform: scale(1.15) translate(2px, -1px); }
+  100% { opacity: 0; transform: scale(1.35) translate(0, -3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dungeon-cell .work-dust { animation-duration: 0.01s; }
+}
+
+/* A base marked on the overland minimap from the overview: a gold ring, at the edge if past it. */
+.minimap-beacon {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid #f0c040;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 8px #f0c040;
+  pointer-events: none;
+}
+
+.minimap-beacon.past {
+  border-style: dashed;
+}
+
+/* ---- Town lamps and the night ------------------------------------------- */
+
+/* A lamp over its cell's ground, the whole tile so its drawing can sit to one side. */
+.dungeon-cell .lamp-picture {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/*
+ * Night in a town: moonlight over everything, laid on the whole grid at once. Under the lamps'
+ * glow (`.torchlight`, z-index 2), which warms the pools back up, and under the black past the
+ * map's edge. `multiply`, so it darkens and cools what is there rather than painting over it.
+ */
+.dungeon-grid.night::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgba(24, 34, 84, 0.28);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+/* And the streets between the lamps darker than a dungeon's unlit stone: it is night. */
+.dungeon-grid.night .dungeon-cell.unlit {
+  filter: brightness(0.45) saturate(0.55);
+}
+
+/* ---- The Archive -------------------------------------------------------- */
+
+.archive-progress {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+  margin: 0 0 0.6rem;
+}
+
+.archive-chapter {
+  margin-bottom: 0.75rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background-alt);
+}
+
+.archive-chapter.complete {
+  border-color: var(--color-primary);
+}
+
+.archive-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.archive-count {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.archive-blank {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+.archive-list {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.fragment-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.fragment-text {
+  margin: 0.1rem 0 0;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--color-text);
+  font-style: italic;
+}
+
+/*
+ * ---- A portal, which is the one mark that does not take you off the map ------
+ *
+ * Amber leads deeper, blue crosses a city, green goes home — and violet stays put. A portal
+ * joins two cells of one floor, so drawing it like the other three would be telling the
+ * player it leads somewhere else, which was the state of it: both ends drew as an amber
+ * "leads off this floor" ring because the connection called itself a door.
+ */
+.dungeon-cell.portal-here {
+  box-shadow: inset 0 0 0 2px #a96fd8;
+  background-image: radial-gradient(
+    circle at 50% 50%,
+    rgba(169, 111, 216, 0.45) 0%,
+    rgba(169, 111, 216, 0.14) 55%,
+    transparent 72%
+  ),
+    var(--terrain, none);
+}
+
+/*
+ * And the pair, while the pointer is on either of them.
+ *
+ * The tooltip says "31 paces north-east"; this says *there*. Both ends share a connection
+ * id, so hovering one lights both and the player can see the shape the portal makes of the
+ * floor without stepping into it.
+ */
+.dungeon-cell.portal-traced {
+  box-shadow:
+    inset 0 0 0 3px #d7a8ff,
+    0 0 10px 2px rgba(215, 168, 255, 0.75);
+  z-index: 3;
+}
+
+.portal-mark {
+  color: #f0dcff;
+  font-weight: 700;
+  text-shadow: 0 0 4px rgba(88, 26, 140, 0.95);
+}
+
+/*
+ * ---- A gate, and the thing that lifts it -------------------------------------
+ *
+ * The first two markers in the game that are about *each other*. Everything else on a map
+ * is self-contained — a chest holds what a chest holds — so these are the first that have
+ * to read as a pair from across the screen, which is the whole reason a player goes looking
+ * for the lever instead of walking into the bars twice.
+ */
+.dungeon-cell.gate.shut {
+  box-shadow: inset 0 0 0 2px #6b7280;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(180, 190, 205, 0.85) 0px,
+    rgba(180, 190, 205, 0.85) 2px,
+    transparent 2px,
+    transparent 6px
+  ),
+    var(--terrain, none);
+}
+
+/* Raised, and it stays raised. Bars pushed up into the lintel rather than gone. */
+.dungeon-cell.gate.open {
+  background-image: linear-gradient(
+    180deg,
+    rgba(180, 190, 205, 0.7) 0%,
+    rgba(180, 190, 205, 0.7) 22%,
+    transparent 22%
+  ),
+    var(--terrain, none);
+}
+
+.dungeon-cell.gate.open .cell-symbol {
+  opacity: 0.35;
+}
+
+/*
+ * The lever, which is the loudest unimportant thing on the floor.
+ *
+ * Deliberately so: it is in plain sight, it is nowhere near what it does, and a player who
+ * walks past one has missed the part of the floor it was holding shut.
+ */
+.dungeon-cell.lever {
+  box-shadow: inset 0 0 0 2px #c89b3c;
+  background-image: radial-gradient(
+    circle at 50% 50%,
+    rgba(200, 155, 60, 0.5) 0%,
+    rgba(200, 155, 60, 0.15) 55%,
+    transparent 72%
+  ),
+    var(--terrain, none);
+}
+
+/* Pulled. Still drawn, because it is the map's only record of what the party did to it. */
+.dungeon-cell.lever.worked {
+  box-shadow: inset 0 0 0 2px rgba(200, 155, 60, 0.35);
+  background-image: var(--terrain, none);
+}
+
+.dungeon-cell.lever.worked .cell-symbol {
+  opacity: 0.45;
+}
+
+/*
+ * ---- Trying a skill on something ---------------------------------------------
+ *
+ * The one row on this bar whose buttons name two things: what you are trying and what you
+ * are trying it with. Most uses can be attempted by more than one skill — a trap yields to
+ * steady hands or to understanding how it was built — and which one a character reaches for
+ * is a decision, so both are on the button rather than the better one being chosen for them.
+ */
+.skill-by {
+  opacity: 0.7;
+  font-size: 0.85em;
+}
+
+/*
+ * And an attempt that is taking more than a round.
+ *
+ * A gate that took three tries and said nothing until it opened would be indistinguishable
+ * from three failures, which is the whole reason a contest is worth having over one roll.
+ */
+.attempt-gauge {
+  display: inline-block;
+  width: 8rem;
+  height: 0.6rem;
+  border-radius: 0.3rem;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.attempt-made {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #c89b3c, #e8c874);
+  transition: width 180ms ease-out;
+}
+
+.attempt-left {
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+  font-style: italic;
+}
+
+/*
+ * Ground nobody can see by.
+ *
+ * Underground and outside every light the party is carrying. Dimmed rather than hidden,
+ * because hiding it would be fog of war and this is not that — the party knows the corridor
+ * is there, they just cannot work by it. It is what the dark modifier on a check looks like.
+ */
+.dungeon-cell.unlit {
+  filter: brightness(0.55) saturate(0.7);
+}
+
+/*
+ * Ground the party remembers but cannot see from where they stand.
+ *
+ * Darker than `unlit`, and after it so it wins on a cell that is both: out of sight is the
+ * stronger fact. Still drawn, unlike `unseen`. The party has been there and knows the way
+ * back, which is the point of a map.
+ */
+/*
+ * A door or a way off the floor, drawn (`utils/CellPictures.ts`).
+ *
+ * Nearly the whole tile, so it reads from across the screen, inside the ring the cell
+ * already has. The glyph it replaced stays in the cell as hidden text for the playtest
+ * readers, which read the map from text.
+ */
+.cell-picture {
+  width: 92%;
+  height: 92%;
+}
+
+/*
+ * The glyph's wrapper steps aside so the drawing sizes against the tile. That also drops
+ * the wrapper's fade, which is right: an opened gate or lock is drawn open, and the fade
+ * was how a glyph with one face showed a door with two.
+ */
+.cell-symbol:has(> .cell-picture) {
+  display: contents;
+}
+
+.glyph-text { display: none; }
+
+.dungeon-cell.remembered {
+  filter: brightness(0.4) saturate(0.5);
+}
+
+/*
+ * Light coming and going over a step rather than at once. The edge of the party's light moves a
+ * cell with every step, and cells snapping between lit and dark at a walking pace read as
+ * flicker; faded over the length of a step (`WALK_STEP_MS`), they move with the light.
+ */
+.dungeon-cell {
+  transition: filter 240ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dungeon-cell { transition: none; }
+}
+
+/*
+ * The light the party carries: one warm pool per lamp, wavering.
+ *
+ * Over the cells and through to them (`pointer-events: none`), with `screen` so it warms
+ * what is underneath rather than painting over it. The flicker is uneven on purpose. A
+ * flame that pulses on a sine reads as an alarm.
+ */
+/*
+ * Its own stacking context, so the layering inside the map (the glow over the cells, the
+ * unseen ground over the glow) stays inside the map. Without it the black ground rose over
+ * the date, the portraits and the Actions card, which float over the map from outside it.
+ */
+.dungeon-grid {
+  position: relative;
+}
+
+/*
+ * The map's world (`useCamera`) is now that stacking context, rather than the grid: the glow is
+ * a sibling of the grid in the world, placed in world coordinates so a carried light glides with
+ * the party, and still has to sit between the cells and the black of unseen ground.
+ */
+.map-world {
+  isolation: isolate;
+}
+
+.torchlight {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/*
+ * Ground never seen, and the nothing past the map's edge, sit above the glow. A pool of
+ * light is round and the floor is not, so without this the glow spilled over the black and
+ * lit what the party has never laid eyes on.
+ */
+.dungeon-cell.unseen,
+.dungeon-cell.void {
+  z-index: 3;
+}
+
+/*
+ * Everybody standing on the map, over the light rather than under it.
+ *
+ * The glow is laid over the cells (z-index 2, `screen`), and a token is inside its cell, so the
+ * glow washed every face in the pool to the same yellow — reported with a screenshot of a party
+ * whose portraits had all gone pale. Lifted above the glow and the night's wash, a token keeps its
+ * own colours. Still under the black of unseen ground (3) in the only way that matters: nobody is
+ * drawn on a cell the party has not seen. A cell dimmed by `unlit` or `remembered` is its own
+ * stacking context (a `filter` makes one), so a token there stays dimmed with its ground.
+ */
+.dungeon-cell .entity-token,
+.dungeon-cell .person-token {
+  z-index: 4;
+}
+
+.dungeon-cell .person-token {
+  position: relative;
+}
+
+.torch-glow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: translate;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 180, 80, 0.26) 0%,
+    rgba(255, 150, 50, 0.13) 45%,
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+  animation: torch-flicker 2.6s ease-in-out infinite;
+}
+
+/*
+ * A flame's slow breathing, not a flicker. It was a flicker — dips from full to 0.7 in a sixth of
+ * a second, three of them a cycle — and the light the party carries is centred on them, so it
+ * read as the figures themselves flickering, which is hard on anyone sensitive to flashing.
+ */
+@keyframes torch-flicker {
+  0%   { opacity: 0.9;  transform: scale(1); }
+  35%  { opacity: 1;    transform: scale(1.01); }
+  65%  { opacity: 0.86; transform: scale(0.995); }
+  100% { opacity: 0.9;  transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .torch-glow { animation: none; }
+}
+
+/*
+ * Terrain that moves: water, lava and a hearth's fire (`TERRAIN_MOTION` in
+ * `data/terrain/index.ts`, step 10 of the tile plan).
+ *
+ * An overlay above the cell's picture, never the picture itself, and only its opacity animates,
+ * which the browser can do without repainting the cell. It is the cell's `::before`, which is
+ * free on these three: none of them can be walked on, so the hazard ring and the impact flash
+ * that use `::before` never land here. The dimming filters (`.remembered`, `.unlit`) are on the
+ * cell, so they dim the overlay with everything else.
+ *
+ * `--phase` (0 to 1, from `terrainMotionAt`) sets where in the cycle each cell starts.
+ */
+.dungeon-cell.moves-drift::before,
+.dungeon-cell.moves-pulse::before,
+.dungeon-cell.moves-flicker::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* A sheen that rises and falls, in a wave across the water rather than cell by cell. */
+.dungeon-cell.moves-drift::before {
+  background: linear-gradient(120deg, transparent 30%, rgba(225, 240, 255, 0.16) 50%, transparent 70%);
+  animation: terrain-drift 6s ease-in-out infinite;
+  animation-delay: calc(var(--phase, 0) * -6s);
+}
+
+@keyframes terrain-drift {
+  0%, 100% { opacity: 0; }
+  50%      { opacity: 1; }
+}
+
+/* Lava's glow swelling and fading. Slow, because it is heavy. */
+.dungeon-cell.moves-pulse::before {
+  background: radial-gradient(circle, rgba(255, 190, 80, 0.5) 0%, rgba(255, 140, 40, 0.2) 45%, transparent 75%);
+  animation: terrain-pulse 3.4s ease-in-out infinite;
+  animation-delay: calc(var(--phase, 0) * -3.4s);
+}
+
+@keyframes terrain-pulse {
+  0%, 100% { opacity: 0.15; }
+  50%      { opacity: 0.85; }
+}
+
+/* A fire's light on its hearth: uneven, like the torch, and quicker. */
+.dungeon-cell.moves-flicker::before {
+  background: radial-gradient(circle at 50% 55%, rgba(255, 170, 60, 0.55) 0%, rgba(255, 120, 30, 0.15) 40%, transparent 65%);
+  animation: terrain-flicker 1.9s infinite;
+  animation-delay: calc(var(--phase, 0) * -1.9s);
+}
+
+@keyframes terrain-flicker {
+  0%   { opacity: 0.6; }
+  9%   { opacity: 1; }
+  17%  { opacity: 0.45; }
+  28%  { opacity: 0.85; }
+  41%  { opacity: 0.55; }
+  58%  { opacity: 0.95; }
+  72%  { opacity: 0.5; }
+  86%  { opacity: 0.9; }
+  100% { opacity: 0.6; }
+}
+
+/* Still for anybody who has asked for less motion: the glow stays, the movement goes. */
+@media (prefers-reduced-motion: reduce) {
+  .dungeon-cell.moves-drift::before { animation: none; opacity: 0; }
+  .dungeon-cell.moves-pulse::before,
+  .dungeon-cell.moves-flicker::before { animation: none; opacity: 0.5; }
+}
+
+/*
+ * ---- Games, which are parties -----------------------------------------------
+ *
+ * A party is a save: it has one session, that session names one world, and the world is
+ * seeded from the party's own id. So this is a list of parties, and the card has to answer
+ * *which run is this* without being opened — a list of six rows saying "Party" is a list
+ * nobody can use. Who is in it, what day it is, and where they are standing are the three
+ * things a player remembers a run by.
+ */
+
+.party-games {
+  display: block;
+  width: calc(100% - 1.5rem);
+  margin: 0 0.75rem 0.5rem;
+  padding: 0.3rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 0.3rem;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--color-text-secondary, #98a0b3);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.party-games:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--color-text, #e6e9ef);
+}
+
+.games-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  margin: auto;
+  width: min(44rem, calc(100% - 2rem));
+  max-height: calc(100% - 4rem);
+  overflow-y: auto;
+  background: var(--color-surface, #1f2430);
+  border-radius: 0.6rem;
+  box-shadow: 0 1.5rem 3rem rgba(0, 0, 0, 0.6);
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.games-header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.games-header h3 { margin: 0; }
+.games-header .games-hint { flex: 1; }
+
+.games-hint {
+  font-size: 0.78rem;
+  color: var(--color-text-secondary, #98a0b3);
+  font-style: italic;
+}
+
+.games-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.game-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* The one you are in, marked rather than hidden: switching back to it is a no-op worth seeing. */
+.game-card.current {
+  border-color: rgba(122, 162, 247, 0.6);
+  background: rgba(122, 162, 247, 0.1);
+}
+
+.game-what {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.game-name {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: text;
+}
+
+.game-name:hover { text-decoration: underline dotted; }
+
+.game-rename input {
+  width: 100%;
+  font-size: 1rem;
+  font-weight: 600;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 0.25rem;
+  color: inherit;
+  padding: 0.1rem 0.3rem;
+}
+
+.game-where { font-size: 0.85rem; }
+
+.game-who,
+.game-when {
+  font-size: 0.78rem;
+  color: var(--color-text-secondary, #98a0b3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-actions {
+  display: flex;
+  gap: 0.4rem;
+  flex: none;
+}
+
+.games-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Getting back out of the new-game screen without starting one. */
+.game-founding-bar {
+  padding: 0.5rem 0.75rem 0;
+}
+
+.party-games-name {
+  display: block;
+  font-weight: 600;
+  color: var(--color-text, #e6e9ef);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.party-games-more {
+  display: block;
+  font-size: 0.7rem;
+  opacity: 0.75;
+}
+
+/* A roster that could not be read is not an empty roster, and must not look like one. */
+.game-who.lost {
+  color: #e8874a;
+  font-style: italic;
+}
+
+.party-lost {
+  margin: 0 0.75rem 0.5rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.3rem;
+  background: rgba(232, 135, 74, 0.15);
+  border: 1px solid rgba(232, 135, 74, 0.4);
+  color: #e8874a;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+/*
+ * ---- The marching order -----------------------------------------------------
+ *
+ * Not cosmetic: the first name in this list walks at the head of the file and everybody
+ * stands where the order puts them when a fight begins, so it decides who is in reach of
+ * what. `setMarchingOrder` has existed since the party landed and nothing ever called it.
+ *
+ * Arrows rather than dragging. A drag needs a pointer, a library and a lot of care about
+ * touch; two buttons need none of those and can be reached with a keyboard.
+ */
+.member-order {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  flex: none;
+  margin-right: 0.2rem;
+}
+
+.order-move {
+  background: none;
+  border: none;
+  color: var(--color-text-secondary, #98a0b3);
+  cursor: pointer;
+  font-size: 0.6rem;
+  line-height: 1;
+  padding: 0.1rem 0.2rem;
+  border-radius: 0.2rem;
+}
+
+.order-move:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--color-text, #e6e9ef);
+}
+
+.order-move:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.order-place {
+  font-size: 0.65rem;
+  color: var(--color-text-secondary, #98a0b3);
+  font-variant-numeric: tabular-nums;
+}
+
+.party-order-hint {
+  margin: 0 0.75rem 0.35rem;
+  font-size: 0.7rem;
+  color: var(--color-text-secondary, #98a0b3);
+  font-style: italic;
+}
+
+/*
+ * How far off the next level is, on the card.
+ *
+ * A count rather than a bar: a bar says *nearly*, and what a player wants before deciding
+ * whether a fight is worth taking is whether it is forty experience or four hundred.
+ */
+.member-xp {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.7rem;
+  color: var(--color-text-secondary, #64748b);
+  margin-top: 0.1rem;
+}
+
+.xp-left {
+  opacity: 0.75;
+  font-style: italic;
+}
+
+/*
+ * Ground the party has never seen.
+ *
+ * Darker than a `void` cell and deliberately so: a void is the edge of the drawn world and
+ * reads as *there is nothing here*, where this reads as *there might be*. The two sit next
+ * to each other on the edge of a floor and telling them apart is most of what makes a
+ * partly-explored map legible.
+ *
+ * No border, no glyph, no hover state. Anything drawn here would be a thing the party has
+ * not learnt yet — see the note in `DungeonView`, which returns before it can draw one.
+ */
+.dungeon-cell.unseen {
+  background: #0b0c10;
+}
+
+/*
+ * ---- The Actions card ------------------------------------------------------
+ *
+ * What used to be the bar under the map. The move is explained at the render site in
+ * `PlayView`; the short version is that a footer that grows upward costs the map its height
+ * and a column that grows downward costs nothing.
+ *
+ * A grid of square icon buttons rather than a row of named ones. The names are not gone —
+ * they are the `title` and the accessible name of every button — but a sidebar is 260 px
+ * wide and *Bastard Sword* is most of that on its own.
+ */
+.actions-card {
+  margin-top: 0.75rem;
+}
+
+.actions-card h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.action-group {
+  margin-bottom: 0.6rem;
+}
+
+.action-group .bar-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+}
+
+/*
+ * `auto-fill` rather than a fixed count, so the card reflows if the sidebar is ever made
+ * narrower or wider. The minimum is the button, so a row never holds a squashed one.
+ */
+.action-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  gap: 0.3rem;
+}
+
+.action-icon {
+  position: relative;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.action-icon:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  background: var(--color-background-light);
+}
+
+/* Armed reads as *this is what the next click does*, which is the loudest thing here. */
+.action-icon.armed {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.action-icon:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.action-glyph {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.action-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 5px;
+}
+
+/*
+ * The corner number: charges left on a wand, focus a spell will cost.
+ *
+ * Two different quantities sharing one corner, which is defensible because they are both
+ * *the number that decides whether you can press this* — and the tooltip says which.
+ */
+.action-badge {
+  position: absolute;
+  right: 1px;
+  bottom: 0;
+  font-size: 0.55rem;
+  line-height: 1;
+  padding: 1px 2px;
+  border-radius: 3px;
+  background: var(--color-background-alt);
+  color: var(--color-text-secondary);
+}
+
+.action-icon.armed .action-badge {
+  background: rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+}
+
+/* Focus, now that it sits beside the health rather than on a bar of its own. */
+.member-health .focus-gauge {
+  margin-left: 0.5rem;
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+}
+
+/*
+ * The date, on the party card.
+ *
+ * Quiet on purpose: it is a thing to glance at rather than read, and it sits directly under
+ * the game's own name where a header already is. The season is beside it in the muted
+ * colour, because *which season* is the half that changes what the weather does and *which
+ * day* is the half that changes what has expired.
+ */
+.party-date {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0.35rem 0 0.15rem;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.party-season {
+  font-size: 0.68rem;
+  text-transform: capitalize;
+  color: var(--color-text-muted);
+}
+
+/*
+ * The skill's initial, in the upper right of a Try button.
+ *
+ * Opposite corner from `.action-badge`, which holds charges and focus at the bottom — two
+ * different facts about a button should not be able to land on each other, and no button
+ * ever carries both.
+ */
+.action-corner {
+  position: absolute;
+  right: 1px;
+  top: 0;
+  font-size: 0.58rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 1px 2px;
+  border-radius: 3px;
+  background: var(--color-background-alt);
+  color: var(--color-text-secondary);
+}
+
+.action-icon.armed .action-corner {
+  background: rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+}
+
+/*
+ * ---- A locked door, and having opened it -------------------------------------
+ *
+ * Deliberately not the portcullis's bars. What is in the way is a **lock**, not iron across
+ * a corridor, and the right move differs: a gate wants a lever somewhere else on the floor,
+ * a lock wants the pins or a shoulder where you are standing. Two things that look alike
+ * teach the player to try the wrong one.
+ */
+.dungeon-cell.locked.shut {
+  box-shadow: inset 0 0 0 2px #b08d57;
+  background-image: linear-gradient(
+    135deg,
+    rgba(176, 141, 87, 0.28) 0%,
+    rgba(176, 141, 87, 0.28) 50%,
+    transparent 50%
+  ),
+    var(--terrain, none);
+}
+
+/*
+ * Opened, and it stays opened — the same argument the raised gate and the pulled lever make.
+ * Rubbing the marker out would take away the only record on the map of what the party did to
+ * get through, and a corridor of doors you have already picked would look untouched.
+ */
+.dungeon-cell.locked.open {
+  box-shadow: inset 0 0 0 1px rgba(176, 141, 87, 0.45);
+}
+
+.dungeon-cell.locked.open .cell-symbol {
+  opacity: 0.4;
+}
+
+/* ---- A night in camp ---------------------------------------------------------------- */
+
+/*
+ * The night, played out over everything once camp is made and nothing came (`PlayView`,
+ * `CAMP_NIGHT_MS`): dusk falls, the stars come out over a fire, somebody sleeps, and the sky
+ * goes to dawn and away — then the party is back on the road. Over the whole window rather
+ * than the map, because a night is the whole of what is happening.
+ */
+.camp-night {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: camp-sky 3.2s ease-in-out forwards;
+}
+
+@keyframes camp-sky {
+  0%   { background: rgba(12, 16, 40, 0); }
+  22%  { background: rgba(12, 16, 40, 0.9); }
+  70%  { background: rgba(12, 16, 40, 0.92); }
+  88%  { background: rgba(230, 150, 90, 0.55); }
+  100% { background: rgba(255, 220, 160, 0); }
+}
+
+/* Stars: a scatter of dots that comes out with the dark and goes with the dawn. */
+.camp-night-stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 28% 32%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 44% 12%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 61% 26%, #fff 50%, transparent 51%),
+    radial-gradient(2px 2px at 76% 15%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 88% 36%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 18% 44%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 69% 48%, #fff 50%, transparent 51%);
+  opacity: 0;
+  animation: camp-stars 3.2s ease-in-out forwards;
+}
+
+@keyframes camp-stars {
+  0%, 15% { opacity: 0; }
+  30%, 70% { opacity: 1; }
+  85%, 100% { opacity: 0; }
+}
+
+/* The fire, glowing and flickering in the middle of the dark. */
+.camp-night-fire {
+  width: 7rem;
+  height: 7rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 210, 90, 0.95) 0%, rgba(255, 130, 40, 0.55) 35%, transparent 70%);
+  animation: camp-fire 3.2s ease-in-out forwards, terrain-flicker 0.9s infinite;
+}
+
+@keyframes camp-fire {
+  0%, 12% { transform: scale(0.6); }
+  30%, 75% { transform: scale(1); }
+  100% { transform: scale(0.7); }
+}
+
+/* Somebody asleep: letters drifting up out of the dark. */
+.camp-night-sleep {
+  position: absolute;
+  top: calc(50% - 6rem);
+  left: calc(50% + 3rem);
+  font: 700 1.6rem/1 Georgia, serif;
+  letter-spacing: 0.4em;
+  color: #e8eef8;
+  opacity: 0;
+  animation: camp-sleep 3.2s ease-out forwards;
+}
+
+@keyframes camp-sleep {
+  0%, 30% { opacity: 0; transform: translate(0, 0.6rem); }
+  45%     { opacity: 0.9; }
+  70%     { opacity: 0.9; transform: translate(1rem, -1.6rem); }
+  85%, 100% { opacity: 0; transform: translate(1.4rem, -2.4rem); }
+}
+
+.camp-night-words {
+  position: absolute;
+  top: calc(50% + 4.5rem);
+  margin: 0;
+  font: italic 1.1rem Georgia, serif;
+  color: #f2ead2;
+  opacity: 0;
+  animation: camp-words 3.2s ease-in-out forwards;
+}
+
+@keyframes camp-words {
+  0%, 20% { opacity: 0; }
+  35%, 72% { opacity: 1; }
+  88%, 100% { opacity: 0; }
+}
+
+/* Still for anybody who has asked for less motion: the night falls and lifts, nothing moves. */
+@media (prefers-reduced-motion: reduce) {
+  .camp-night-fire { animation: camp-fire 3.2s ease-in-out forwards; opacity: 1; }
+  .camp-night-sleep { animation: none; opacity: 0.9; }
+}

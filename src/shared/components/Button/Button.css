@@ -1,0 +1,83 @@
+/*
+ * The one definition of what a button looks like.
+ *
+ * `index.css` used to style the bare `button` element as a filled indigo button, which
+ * meant the project had two answers to that question and every transparent button in it
+ * had to argue with one of them. That rule is gone; this is what replaced it.
+ *
+ * The colours were `#4CAF50` green, `#2196F3` blue and `#f44336` red — Material defaults
+ * from whenever this component was written, and nothing to do with the rest of the
+ * palette. They are the theme variables now, so changing `--color-primary` changes every
+ * button, which is what a variable is for.
+ */
+.btn {
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 1em;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+  font-family: inherit;
+  font-weight: 500;
+}
+
+/* Variants */
+.btn--primary {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-text-on-primary);
+}
+
+.btn--primary:hover {
+  background-color: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+/*
+ * Outlined rather than a second fill.
+ *
+ * Secondary is the **most** used variant in the application — 49 of the 92 `Button`s —
+ * and a screen where the commonest control is the loudest one reads as a wall of
+ * buttons. An outline says *available* where a fill says *do this*.
+ */
+.btn--secondary {
+  background-color: transparent;
+  border-color: var(--color-border-light);
+  color: var(--color-text);
+}
+
+.btn--secondary:hover {
+  background-color: var(--color-primary-bg);
+  border-color: var(--color-primary);
+  color: var(--color-primary-text);
+}
+
+.btn--danger {
+  background-color: var(--color-error);
+  border-color: var(--color-error);
+  color: #fff;
+}
+
+.btn--danger:hover {
+  background-color: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Sizes */
+.btn--small {
+  padding: 0.25em 0.75em;
+  font-size: 0.9em;
+}
+
+.btn--medium {
+  padding: 0.5em 1em;
+}
+
+.btn--large {
+  padding: 0.75em 1.5em;
+  font-size: 1.1em;
+}

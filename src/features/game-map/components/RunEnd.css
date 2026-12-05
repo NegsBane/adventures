@@ -1,0 +1,263 @@
+/*
+ * The end of a run, and the hall of fame after it.
+ *
+ * Dark in either theme, as the prologue is (`StoryOverlay.css`): the first and last things a
+ * run shows are the two moments that are told rather than played, and they are composed to
+ * match each other rather than the interface around them.
+ */
+
+.run-end-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(4, 5, 10, 0.86);
+  backdrop-filter: blur(3px);
+}
+
+.run-end-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(44rem, 100%);
+  max-height: 96vh;
+  background: #171a22;
+  color: #e6e9ef;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0.75rem;
+  box-shadow: 0 2rem 4rem rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+  outline: none;
+}
+
+.run-end-head {
+  padding: 1.1rem 1.25rem 0.5rem;
+  text-align: center;
+}
+
+.run-end-kicker {
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #e38b8b;
+}
+
+.run-end-head h2 {
+  margin: 0.2rem 0 0;
+  font-size: 1.45rem;
+  color: #f3e7c9;
+}
+
+.run-end-body {
+  padding: 0.5rem 1.25rem 1rem;
+  overflow-y: auto;
+}
+
+.run-end-hero {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.run-end-portrait {
+  flex: none;
+  display: block;
+  width: 84px;
+  height: 84px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid rgba(243, 231, 201, 0.5);
+  background: #2a2f3b;
+  filter: grayscale(0.6);
+}
+
+.run-end-portrait svg,
+.run-end-portrait img,
+.hall-portrait svg,
+.hall-portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.run-end-who strong {
+  display: block;
+  font-size: 1.1rem;
+}
+
+.run-end-who span {
+  display: block;
+  font-size: 0.85rem;
+  color: #98a0b3;
+}
+
+.run-end-epitaph {
+  margin: 0.35rem 0 0;
+  font-style: italic;
+  color: #d9cfb6;
+  font-size: 0.92rem;
+}
+
+.run-end-stats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.5rem;
+}
+
+.run-end-stat {
+  display: flex;
+  flex-direction: column;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.45rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.run-end-stat strong {
+  font-size: 1.35rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: #f3e7c9;
+}
+
+.run-end-stat span {
+  font-size: 0.78rem;
+  color: #98a0b3;
+}
+
+/* The score itself, set apart from the rest of the tally. */
+.run-end-stat.headline {
+  border-color: rgba(243, 231, 201, 0.4);
+  background: rgba(243, 231, 201, 0.08);
+}
+
+.run-end-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.run-end-foot .run-end-hint {
+  flex: 1;
+  min-width: 12rem;
+  font-size: 0.8rem;
+  color: #98a0b3;
+}
+
+/* ---- The hall of fame ---------------------------------------------------- */
+
+.hall-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.hall-entry {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.45rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* The run that has just ended, so the player can find themselves on the list. */
+.hall-entry.latest {
+  border-color: rgba(243, 231, 201, 0.55);
+  background: rgba(243, 231, 201, 0.09);
+}
+
+.hall-rank {
+  flex: none;
+  width: 2rem;
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #98a0b3;
+  font-variant-numeric: tabular-nums;
+}
+
+.hall-entry:nth-child(1) .hall-rank { color: #e8c45a; }
+.hall-entry:nth-child(2) .hall-rank { color: #c9d1dc; }
+.hall-entry:nth-child(3) .hall-rank { color: #d39a62; }
+
+.hall-portrait {
+  flex: none;
+  display: block;
+  width: 52px;
+  height: 52px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #2a2f3b;
+}
+
+.hall-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.hall-who strong {
+  font-size: 1rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hall-who span {
+  font-size: 0.78rem;
+  color: #98a0b3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hall-days {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.hall-days strong {
+  font-size: 1.35rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: #f3e7c9;
+}
+
+.hall-days span {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #98a0b3;
+}
+
+.hall-empty {
+  margin: 1rem 0;
+  text-align: center;
+  color: #98a0b3;
+  font-style: italic;
+}
+
+@media (max-width: 480px) {
+  .run-end-hero { flex-direction: column; text-align: center; }
+  .hall-entry { gap: 0.5rem; padding: 0.45rem 0.5rem; }
+  .hall-portrait { width: 40px; height: 40px; }
+  .hall-rank { width: 1.4rem; }
+}

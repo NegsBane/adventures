@@ -1,0 +1,121 @@
+/**
+ * The overworld minimap, as an overlay in the corner of the map.
+ *
+ * A canvas and nothing else. Every rule about what colour a tile is lives in
+ * `utils/MiniMap.ts`, which is a pure function; this pushes the bytes it returns into an
+ * `ImageData` and gets out of the way.
+ *
+ * ## Why a canvas rather than the grid of divs the main view uses
+ *
+ * Arithmetic. The main view draws about six hundred tiles, each an element with a class, a
+ * tooltip and a click handler. This draws sixteen thousand, one pixel each. Six hundred
+ * elements is a map; sixteen thousand is a stalled browser.
+ *
+ * ## Why it sits on the map rather than in the sidebar
+ *
+ * It began as a sidebar card, which was wrong for a reason that only shows up in play: a
+ * minimap answers "where am I in all this", and that question is asked *while looking at the
+ * map*. In a tab it was a thing you went and consulted. In the corner it is peripheral vision.
+ */
+
+import React, { useEffect, useMemo, useRef } from 'react';
+import { Position } from '../../room-editor/types/Room';
+import {
+    MiniMapSource, renderMiniMap, trackedNodesIn, windowAround, MINIMAP_WIDTH, MINIMAP_HEIGHT, MINIMAP_SCALE
+} from '../utils/MiniMap';
+
+interface MiniMapProps {
+    source: MiniMapSource;
+    partyPosition: Position;
+    /**
+     * Kinds of resource node to mark, by id — the resource picked under the minimap, or from a
+     * recipe's *Gathered* badge. Marked as rings over the pixels, the way a town's quarter
+     * crossings are: one pixel among sixteen thousand is not something anybody finds.
+     */
+    tracked?: Set<string>;
+    /**
+     * A place to mark — a base, picked on the overview's *Show on the overland map*. A gold ring on
+     * it, or at the edge of the minimap the way it lies when it is past it.
+     */
+    beacon?: { at: Position; label: string } | null;
+}
+
+export const MiniMap: React.FC<MiniMapProps> = ({ source, partyPosition, tracked, beacon }) => {
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+
+    const marks = useMemo(
+        () => (tracked ? trackedNodesIn(source, partyPosition, tracked) : []),
+        [source, partyPosition, tracked]
+    );
+    const corner = windowAround(partyPosition);
+
+    useEffect(() => {
+        const canvas = canvasRef.current;
+        const context = canvas?.getContext('2d');
+
+        /*
+         * Both are absent under jsdom, which has no 2D context at all. Bailing rather than
+         * throwing keeps the component renderable anywhere — the colour rules are exercised
+         * against `renderMiniMap` directly, so a no-op canvas costs nothing.
+         */
+        if (!canvas || !context) return;
+
+        const pixels = renderMiniMap(source, partyPosition);
+        context.putImageData(new ImageData(pixels, MINIMAP_WIDTH, MINIMAP_HEIGHT), 0, 0);
+    }, [source, partyPosition]);
+
+    return (
+        <div className="minimap-figure">
+            <canvas
+                ref={canvasRef}
+                className="minimap-canvas"
+                /*
+                 * Two sizes, and the distinction is the whole trick. The `width`/`height`
+                 * attributes are the canvas's own resolution — one pixel per tile, always. The
+                 * style is how large it is drawn on screen. Enlarging the second without touching
+                 * the first is what keeps this a pixel map rather than a blurry photograph of one.
+                 */
+                width={MINIMAP_WIDTH}
+                height={MINIMAP_HEIGHT}
+                style={{
+                    width: MINIMAP_WIDTH * MINIMAP_SCALE,
+                    height: MINIMAP_HEIGHT * MINIMAP_SCALE
+                }}
+                role="img"
+                aria-label={
+                    `Overworld minimap, ${MINIMAP_WIDTH} by ${MINIMAP_HEIGHT} tiles, `
+                    + `centred on ${partyPosition.x}, ${partyPosition.y}. `
+                    + 'Towns magenta, roads pale tan, rivers light blue, dungeons and unexplored country black, your party white.'
+                }
+                title={
+                    `${MINIMAP_WIDTH} x ${MINIMAP_HEIGHT} tiles, one pixel each. `
+                    + 'Magenta: town. Pale tan: road. Light blue: river. Black: dungeon, or country you have not had on screen.'
+                    + (tracked && tracked.size > 0 ? ` Yellow rings: the marked resource, ${marks.length} in sight.` : '')
+                }
+            />
+            {beacon && (() => {
+                const x = Math.max(corner.minX, Math.min(corner.maxX, beacon.at.x));
+                const y = Math.max(corner.minY, Math.min(corner.maxY, beacon.at.y));
+                const past = x !== beacon.at.x || y !== beacon.at.y;
+                return (
+                    <span
+                        className={`minimap-beacon${past ? ' past' : ''}`}
+                        title={past ? `${beacon.label}: further that way` : beacon.label}
+                        aria-label={past ? `${beacon.label}, past the edge of the minimap` : beacon.label}
+                        style={{ left: (x - corner.minX + 0.5) * MINIMAP_SCALE, top: (y - corner.minY + 0.5) * MINIMAP_SCALE }}
+                    />
+                );
+            })()}
+            {marks.map(at => (
+                <span
+                    key={`${at.x},${at.y}`}
+                    className="minimap-resource"
+                    style={{
+                        left: (at.x - corner.minX + 0.5) * MINIMAP_SCALE,
+                        top: (at.y - corner.minY + 0.5) * MINIMAP_SCALE
+                    }}
+                />
+            ))}
+        </div>
+    );
+};

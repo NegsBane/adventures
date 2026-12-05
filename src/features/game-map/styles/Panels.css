@@ -1,0 +1,1451 @@
+/*
+ * Conversations, the member sheet, shops and quests.
+ *
+ * The boxes that open over the map rather than beside it.
+ *
+ * One of four stretches of what was a single 3,258-line stylesheet. They are imported
+ * by `GameMap.css` **in their original order**, because the cascade is the order — a
+ * split that shuffled them would change the page.
+ */
+/* The payoff for a whole chapter. Set apart, because it is the thing being worked toward. */
+.archive-revelation {
+  margin-top: 0.5rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.archive-revelation p { margin: 0 0 0.3rem; }
+
+.archive-reveals {
+  color: var(--color-primary-text);
+  font-weight: 600;
+}
+
+/*
+ * What the chapter actually changed, as opposed to what it told you.
+ *
+ * Quieter than `.archive-reveals` and indented off it, because it is the footnote to that
+ * line rather than a second headline — the revelation is the story, this is the receipt.
+ */
+.archive-boon {
+  padding-left: 0.6rem;
+  border-left: 2px solid var(--color-primary);
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+/*
+ * Where the lamp is lit.
+ *
+ * The only line in the Archive that asks the player to go somewhere, so it is the only one
+ * drawn as a call rather than as a record.
+ */
+.archive-lamp {
+  margin: 0 0 0.6rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--color-primary);
+  border-radius: 8px;
+  background: var(--color-primary-bg);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+/* ---- Taking a town ------------------------------------------------------ */
+
+.faction-claim {
+  margin-bottom: 0.75rem;
+  padding: 0.6rem;
+  border: 1px solid var(--color-primary);
+  border-radius: 8px;
+  background: var(--color-primary-bg);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.faction-claim p { margin: 0 0 0.4rem; }
+
+.faction-claim-warning {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+/* ---- Conversations and the member sheet --------------------------------- */
+
+/*
+ * Both overlays share one shell.
+ *
+ * Rendered over the map rather than beside it: a conversation with a shopkeeper and a look
+ * at somebody's pack are both things you finish and step away from, and giving either one a
+ * column would cost the map width in every other context.
+ */
+.npc-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Less inset, so the panel above can use the height it has been given. */
+  padding: 0.75rem;
+  background: rgba(9, 11, 20, 0.62);
+  backdrop-filter: blur(2px);
+}
+
+/*
+ * As tall as the window will sensibly allow.
+ *
+ * This was 78vh, which on an ordinary laptop is about 580 pixels — and a guildmaster is the
+ * longest conversation in the game: a greeting, the work on the board, downtime, a roster of
+ * six, the bench, the hiring list and a closing note. It scrolled every time, so the roster
+ * the panel exists to show was below the fold on arrival.
+ *
+ * 92vh rather than 100 so the overlay still reads as a panel over a map rather than as a new
+ * screen; the ceiling is raised with it so a tall monitor gets the benefit too.
+ */
+.npc-panel,
+.member-sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: min(92vh, 1100px);
+  padding: 1rem 1.15rem 1.15rem;
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+/*
+ * But inside a dialog, the dialog is the frame: it scrolls, so the panel does not, and the panel
+ * takes the dialog's width. A base's screens (Build, the store, People, Production) are panels
+ * in a dialog, and drew a scrollbar inside a scrollbar, in a narrow column of a wide box.
+ */
+.modal-body .npc-panel {
+  width: 100%;
+  max-height: none;
+  overflow: visible;
+  box-shadow: none;
+}
+
+/* A base's name, to change: in the overview's Summary and in the People panel. */
+.base-overview input,
+.base-people input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.35rem 0.55rem;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+
+.base-overview form.npc-service,
+.base-people form.npc-service {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* The base overview: the bases down the left, the one picked on the right. */
+.base-overview-columns {
+  display: grid;
+  grid-template-columns: minmax(170px, 1fr) 3fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+.base-overview-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  position: sticky;
+  top: 0;
+}
+
+@media (max-width: 640px) {
+  .base-overview-columns { grid-template-columns: 1fr; }
+  .base-overview-list { position: static; }
+}
+
+.npc-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.npc-head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+/* The name and title take the slack; the purse and the close button sit at the end. */
+.npc-head > div:first-of-type,
+.npc-head > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.npc-title {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.npc-purse {
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-background-alt);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.npc-line {
+  margin: 0 0 0.5rem;
+  font-style: italic;
+  color: var(--color-text);
+}
+
+.npc-note {
+  margin: 0 0 0.75rem;
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+}
+
+.npc-holder {
+  display: block;
+  margin-bottom: 0.65rem;
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+}
+
+.npc-service {
+  margin-bottom: 0.5rem;
+}
+
+.npc-shop h4 {
+  margin: 0.85rem 0 0.35rem;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.shop-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.shop-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.shop-row:last-child {
+  border-bottom: none;
+}
+
+.shop-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 0.88rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shop-meta {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+/*
+ * A stable sells four things and says a sentence about each. So does a teacher.
+ *
+ * Everything else on a shop shelf is a name and a two-word tag, so `.shop-name` clips
+ * to one line and `.shop-meta` refuses to wrap. A conveyance is a paragraph, and those
+ * two rules between them put it on top of itself. Here the name stacks over its
+ * description and the pair take the slack in the row, which leaves the price where
+ * every other price in the panel is.
+ *
+ * A lesson row shares the rule rather than copying it: a spell's reading is the same
+ * shape of thing as a mount's — a sentence somebody has to read before they spend. So does a
+ * base's row: what a tile costs to build, or what a building holds, under its name.
+ */
+.conveyance-row,
+.lesson-row,
+.base-row {
+  align-items: flex-start;
+}
+
+.conveyance-row .shop-name,
+.lesson-row .shop-name,
+.base-row .shop-name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  white-space: normal;
+  overflow: visible;
+}
+
+.conveyance-row .shop-note,
+.lesson-row .shop-note,
+.base-row .shop-note {
+  font-weight: 400;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+
+/* And the price stays against the right edge however short the sentence is. */
+.conveyance-row button,
+.lesson-row button,
+.base-row button {
+  margin-left: auto;
+  flex: none;
+}
+
+/* Buy and sell sit together, so the spread is readable at a glance. */
+.commodity-row button {
+  min-width: 5.5rem;
+}
+
+.npc-notice {
+  margin: 0.75rem 0 0;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  background: var(--color-background-alt);
+  font-size: 0.82rem;
+}
+
+/*
+ * The member sheet scrolls its *contents*, not itself.
+ *
+ * It shares the panel rules above, and those put `overflow-y: auto` on the whole box —
+ * right for an NPC panel, which is one column of text, and wrong here. This box has a
+ * head (avatar, name, Close) and a tab strip, and scrolling to the Equipped section took
+ * both off the top of the screen: the player lost the name of the person they were
+ * dressing and the way back out at the same time.
+ *
+ * `min-height: 0` on the body is the part that is easy to miss — a flex child refuses to
+ * shrink below its content without it, so the body would grow and the whole box would
+ * scroll again, which is exactly what was being fixed.
+ */
+/*
+ * Twice the width, and it is the tabs that earned it.
+ *
+ * At 620px every section on this sheet was a column of full-width rows one after another,
+ * so reading a character meant scrolling past their attributes to find out what they were
+ * wearing. The panel is a *reference* — the player opens it to compare two things — and a
+ * reference that cannot show two things at once is a list.
+ */
+.member-sheet {
+  width: min(1120px, 100%);
+  overflow: hidden;
+}
+
+/*
+ * Two columns, and one on a narrow window.
+ *
+ * `auto-fit` with a floor rather than a fixed pair, so the sheet folds back into a single
+ * column on a laptop in a split view instead of producing two unreadably thin ones. The
+ * breakpoint is therefore a property of the content rather than a guess at a device.
+ */
+.sheet-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+  gap: 0 1.5rem;
+  align-items: start;
+}
+
+/* The first heading in a column sits level with the first heading in the other. */
+.sheet-column > h4:first-child { margin-top: 0; }
+
+/*
+ * A column is its own stacking context for the sticky reading line below the paperdoll.
+ * Without it the line follows the *page* rather than its own column and drifts away from
+ * the thing it is describing.
+ */
+.sheet-column {
+  min-width: 0;
+}
+
+.member-sheet > .npc-head,
+.member-sheet > .context-tabs,
+.member-sheet > .npc-notice {
+  flex: none;
+}
+
+/* A line under the pinned part, so it reads as a header rather than as content. */
+.member-sheet > .context-tabs {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.member-avatar.large {
+  width: 56px;
+  height: 56px;
+  flex: none;
+}
+
+.member-sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 0.75rem;
+}
+
+.member-sheet-body h4 {
+  margin: 0.9rem 0 0.35rem;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.sheet-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3rem 0;
+  font-size: 0.88rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.attribute-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.35rem 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/*
+ * Each pair in its own box.
+ *
+ * Label left, number right, in a grid of three columns: with nothing between them, the
+ * eye pairs a number with whichever label is nearest, which across a row is the *next*
+ * one. Reported as not being able to tell which number went with which label, and it was
+ * worst in "In a fight", where the three numbers mean entirely different things.
+ */
+.attribute-grid li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-background-alt);
+  font-size: 0.85rem;
+}
+
+/*
+ * Three spells a level opened up.
+ *
+ * Bordered in the primary colour like the level-up strip below it, because they are the
+ * same event seen twice — what a level gave you. The rows reuse `.chooser-row` from the
+ * paperdoll: picking one of three spells and picking one of three boots are the same
+ * gesture, and giving them two looks would be two things to learn.
+ */
+.spell-offer {
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--color-primary);
+  border-radius: 8px;
+  background: var(--color-primary-bg);
+}
+
+.spell-offer h4 {
+  margin: 0 0 0.2rem;
+}
+
+/* Spending a level’s point, without leaving the map. */
+.level-up {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--color-primary, var(--color-border));
+  border-radius: 8px;
+  background: var(--color-background-alt);
+  font-size: 0.82rem;
+}
+
+.spend-point {
+  margin-left: 0.4rem;
+  padding: 0 0.35rem;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.8rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.spend-point:hover {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+.sheet-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sheet-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.85rem;
+}
+
+.sheet-list li:last-child {
+  border-bottom: none;
+}
+
+/* ---- The skills list, in three columns ---------------------------------- */
+
+/*
+ * Name, level, and what moves it.
+ *
+ * A grid rather than the flex row the other sheet lists use, because three columns have to
+ * **line up down the list** and flex gives each row its own widths — the numbers would
+ * wander left and right as the names changed length, which is precisely what a column of
+ * figures exists to prevent.
+ */
+.skill-list li {
+  display: grid;
+  grid-template-columns: minmax(6rem, 1fr) 4.5rem minmax(0, 1.4fr);
+  align-items: baseline;
+}
+
+.skill-list .shop-meta {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Not a table header, so it is styled as a caption and hidden from a screen reader. */
+.skill-head {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+/*
+ * The reasons, wrapped rather than clipped.
+ *
+ * A skill can pick up three of these at once — two neighbouring skills and the tool on the
+ * belt — and ellipsising them would leave the player with the first and a guess. The column
+ * takes the height instead.
+ */
+.skill-mods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-content: flex-end;
+  font-size: 0.75rem;
+}
+
+.skill-mod {
+  padding: 0.05rem 0.35rem;
+  border-radius: 999px;
+  background: var(--color-primary-bg);
+  color: var(--color-primary-text);
+  white-space: nowrap;
+}
+
+/* Nothing moves it, said with a mark rather than left blank — blank reads as unfinished. */
+.skill-mod-none {
+  color: var(--color-text-muted);
+}
+
+.pack-row select {
+  font-size: 0.78rem;
+  padding: 0.15rem 0.3rem;
+}
+
+/*
+ * The pack as a table: the item, where it is worn, and what can be done with it. One grid for
+ * the whole list, every row sharing its columns, so the slots line up down the list however many
+ * buttons each row has after them.
+ */
+.pack-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: 0.75rem;
+}
+
+.pack-list > li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.pack-slot {
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.pack-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.pack-list > li.pack-head {
+  padding: 0 0 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.pack-head .shop-name,
+.pack-head .pack-slot {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+
+/* Throwing away, as a bin rather than a word. */
+.pack-drop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 0.45rem;
+  padding-right: 0.45rem;
+}
+
+.pack-drop .trash-icon {
+  display: block;
+}
+
+.sheet-injury {
+  margin: 0 0 0.4rem;
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+}
+
+/* The party card is a way in, so it has to look like one. */
+.party-member.openable {
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background-color 0.12s ease;
+}
+
+.party-member.openable:hover,
+.party-member.openable:focus-visible {
+  background: var(--color-background-alt);
+}
+
+/* ---- What the party is hauling ------------------------------------------ */
+
+.market-cargo {
+  margin: 0 0 0.65rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 8px;
+  background: var(--color-background-alt);
+}
+
+.market-cargo-head {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.market-cargo-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+/* ---- Casting ------------------------------------------------------------ */
+
+/*
+ * The spell bar sits above the tactics bar and is offered whenever the caster knows anything,
+ * rather than only when something is adjacent — most spells exist precisely to work at a
+ * distance, and a heal is wanted most when nothing is next to you.
+ */
+.spell-bar {
+  align-items: center;
+}
+
+/*
+ * Focus, said plainly and always.
+ *
+ * It is the one number that decides whether a spell is an option this turn, and the charter
+ * asks that a decision never be made blind. A gauge that only appeared when it was low would
+ * be teaching the player to ignore it the rest of the time.
+ */
+.focus-gauge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary, var(--color-text-muted));
+  white-space: nowrap;
+}
+
+/* Said rather than implied: an armed spell has changed what the next click means. */
+.aiming-hint {
+  font-size: 0.72rem;
+  color: var(--color-warning, #e0af68);
+}
+
+/*
+ * Ground a spell is about to cover.
+ *
+ * Deliberately unlike `.reachable`, which is where you may walk: that is an invitation and this
+ * is a warning. Amber rather than the movement blue, and an inset ring rather than a dot, so
+ * the two never read as the same thing on a tile that happens to be both.
+ *
+ * Neither `::before` nor `::after`, which are both spoken for on this cell: `.hazard` draws a
+ * trap marker with one and `.reachable` and the impact flashes use the other. A second rule
+ * for either would not merge — it would **replace** — so aiming a fireball across a trap
+ * would have rubbed the trap marker out, at the exact moment the player most needs to see it.
+ * `outline` and `filter` are untouched by anything else here, and `filter` tints the token
+ * standing on the tile too, which answers the question an area preview exists to answer:
+ * *who is in this.*
+ */
+.dungeon-cell.covered {
+  outline: 2px solid rgba(224, 175, 104, 0.9);
+  outline-offset: -2px;
+  filter: brightness(1.4) saturate(1.15);
+  z-index: 1;
+}
+
+/* ---- Conditions --------------------------------------------------------- */
+
+/*
+ * What is currently true about a party member, with how long it lasts.
+ *
+ * The number is the point. "Burning" is flavour; "burning 2" is a decision about whether to
+ * spend a turn doing something about it — and a timer the player cannot see is exactly the
+ * hidden stat the charter rules out.
+ */
+.member-conditions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  margin: 0.25rem 0 0;
+}
+
+.condition-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  line-height: 1.5;
+  border: 1px solid transparent;
+}
+
+.condition-chip b { font-variant-numeric: tabular-nums; }
+
+.condition-chip.bane {
+  background: rgba(220, 20, 60, 0.16);
+  border-color: rgba(220, 20, 60, 0.5);
+  color: #ff9c9c;
+}
+
+.condition-chip.boon {
+  background: rgba(120, 200, 140, 0.14);
+  border-color: rgba(120, 200, 140, 0.45);
+  color: #a8e6bd;
+}
+
+/*
+ * And a dot on the map, which has one cell to say it in.
+ *
+ * The cards carry the detail; what the map has to answer, from across the screen, is *is
+ * something wrong with that one*. Top-left so it cannot collide with the movement-cost dot
+ * `.reachable` draws, and small enough not to obscure the token underneath.
+ */
+.dungeon-cell.afflicted > .entity-token::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.9);
+}
+
+.dungeon-cell.afflicted.bane > .entity-token::after { background: #ff5c5c; }
+.dungeon-cell.afflicted.boon > .entity-token::after { background: #7fd89a; }
+
+.dungeon-cell .entity-token { position: relative; }
+
+/* ---- Spells, on the ground they cover ----------------------------------- */
+
+/*
+ * What a spell looks like when it lands.
+ *
+ * Three rules, and the first two are inherited from the arrow tracer because they were right
+ * there too:
+ *
+ *   1. **Over the tile, never instead of it.** A blast that hid its own targets would answer
+ *      the wrong question — the one thing a player wants to see when a fireball lands is who
+ *      was standing in it.
+ *   2. **Brief.** A flash, not a cutscene. Nothing waits on it and the next click is already
+ *      accepted while it plays.
+ *   3. **Element is colour, shape is motion.** Two independent dimensions of the spell, drawn
+ *      as two independent dimensions of the animation, so a player reads "fire" and "cone"
+ *      separately rather than memorising eleven combined appearances.
+ *
+ * `--ring` is the distance from wherever the effect started. Turning it into a delay is what
+ * makes a burst bloom outward rather than arrive as a flat rectangle of colour — the one place
+ * a spell must *not* behave like the arrow tracer, which lights its whole path at once because
+ * an arrow is instant and a streak is what fast movement looks like.
+ */
+.dungeon-cell .spell-mark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 5;
+  font-weight: 700;
+  font-size: 1.3em;
+  line-height: 1;
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.95);
+  animation: spell-land 0.5s ease-out both;
+  animation-delay: calc(var(--ring, 0) * 45ms);
+}
+
+@keyframes spell-land {
+  0%   { opacity: 0; transform: scale(0.4); }
+  25%  { opacity: 1; transform: scale(1.25); }
+  70%  { opacity: 1; transform: scale(1.1); }
+  100% { opacity: 0; transform: scale(0.9); }
+}
+
+/*
+ * A cone sweeps and a line snaps, which are the two shapes with a direction in them. A circle
+ * and a burst use the default bloom, and `single` — one cell, nothing to spread — simply pops.
+ */
+.dungeon-cell .spell-mark.cone { animation-name: spell-sweep; }
+.dungeon-cell .spell-mark.line { animation-name: spell-snap; animation-delay: 0ms; }
+.dungeon-cell .spell-mark.single { animation-delay: 0ms; }
+
+@keyframes spell-sweep {
+  0%   { opacity: 0; transform: scale(0.5) rotate(-25deg); }
+  30%  { opacity: 1; transform: scale(1.2) rotate(0deg); }
+  75%  { opacity: 1; transform: scale(1.1) rotate(0deg); }
+  100% { opacity: 0; transform: scale(1) rotate(15deg); }
+}
+
+/* No stagger and no growth: a line arrives along its whole length at once. */
+@keyframes spell-snap {
+  0%   { opacity: 0; }
+  10%  { opacity: 1; }
+  65%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/*
+ * One colour per element, and they have to be told apart from the combat flashes: red is a
+ * landed blow and pale grey is a miss, so fire is orange rather than red and nothing here is
+ * grey.
+ */
+.spell-mark.fire      { color: #ff9a3c; }
+.spell-mark.frost     { color: #86d8ff; }
+.spell-mark.lightning { color: #ffe066; }
+.spell-mark.acid      { color: #a4e05a; }
+.spell-mark.poison    { color: #9fd86b; }
+.spell-mark.force     { color: #d3b4ff; }
+.spell-mark.radiant   { color: #fff3c4; }
+.spell-mark.shadow    { color: #9a86c9; }
+.spell-mark.arcane    { color: #7fd1ff; }
+
+@media (prefers-reduced-motion: reduce) {
+  /*
+   * The mark still appears, everywhere, at once. It is information — *this cell was in the
+   * blast* — and hiding it would cost a player the only record of what a spell covered.
+   * What goes is the movement and the stagger.
+   */
+  .dungeon-cell .spell-mark {
+    animation: none;
+    animation-delay: 0ms;
+    opacity: 1;
+  }
+}
+
+/* What a worn ring is adding, shown beside the base rather than folded into it. */
+.attribute-grid .from-gear {
+  font-style: normal;
+  font-size: 0.75em;
+  color: var(--color-warning, #e0af68);
+}
+
+/* What the last meal and drink add, in a colour of its own so it is not read as gear. */
+.attribute-grid .from-food {
+  font-style: normal;
+  font-size: 0.75em;
+  color: var(--color-success, #9ece6a);
+}
+
+/* ---- The paperdoll ------------------------------------------------------ */
+
+/*
+ * Equipped gear, laid out roughly like a person.
+ *
+ * A list only shows the slots that are **full**, which leaves the interesting question — what
+ * could I still be wearing — unanswerable without knowing the slot list by heart. Eleven boxes
+ * in the shape of a body answer it at a glance, and an empty box reads as an invitation rather
+ * than as an absence.
+ *
+ * Named grid areas rather than order-in-the-markup, so the arrangement lives here and the
+ * component stays a list of slots. Rearranging a body is then a stylesheet change.
+ */
+.paperdoll {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    'head   neck   back'
+    'main   chest  off'
+    'hands  ring1  ring2'
+    'legs   feet   .'
+    'ammo   util   pack'
+    'gather camp   social'
+    'explore .     .';
+  gap: 0.3rem;
+  margin: 0.4rem 0 0.6rem;
+}
+
+.slot-head      { grid-area: head; }
+.slot-neck      { grid-area: neck; }
+.slot-back      { grid-area: back; }
+.slot-main_hand { grid-area: main; }
+.slot-chest     { grid-area: chest; }
+.slot-off_hand  { grid-area: off; }
+.slot-hands     { grid-area: hands; }
+.slot-ring_1    { grid-area: ring1; }
+.slot-ring_2    { grid-area: ring2; }
+.slot-legs      { grid-area: legs; }
+.slot-feet      { grid-area: feet; }
+
+/*
+ * The belt, which is the row that is not part of a body.
+ *
+ * Things a character *carries* rather than wears on a part of the body: a quiver that does
+ * nothing until the right bow is strung, a tool that does nothing until the right door is
+ * shut, and the container everything else goes in. None of them belongs anywhere in
+ * particular on a figure, so they get their own row underneath.
+ *
+ * Ammunition used to fall into the gap beside the boots by auto-flow, which read as an
+ * afterthought because it was one.
+ */
+.slot-ammunition { grid-area: ammo; }
+.slot-utility    { grid-area: util; }
+.slot-container  { grid-area: pack; }
+.slot-gathering  { grid-area: gather; }
+.slot-camping    { grid-area: camp; }
+.slot-social     { grid-area: social; }
+.slot-exploration { grid-area: explore; }
+
+/*
+ * `background` is restated on both the base and the hover, which is not optional in this
+ * project: `index.css` styles every bare `button` as a filled primary button, and a rule that
+ * sets only a colour lets the dark hover background through underneath. That is exactly what
+ * made the Character Builder tabs unreadable.
+ */
+.doll-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-height: 3rem;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-background);
+  color: var(--color-text);
+  text-align: left;
+  font-size: 0.75rem;
+  cursor: default;
+}
+
+.doll-slot.filled {
+  border-color: var(--color-primary);
+  background: var(--color-primary-bg);
+  cursor: pointer;
+}
+
+.doll-slot.filled:hover {
+  background: var(--color-background-light);
+  border-color: var(--color-primary-hover);
+}
+
+/*
+ * An empty slot is quiet, and says so without shouting about it — but it is not dead.
+ * Every slot is clickable now, because every slot can answer "what fits here".
+ */
+.doll-slot.empty {
+  background: var(--color-background-alt);
+  opacity: 0.75;
+}
+
+.doll-slot { cursor: pointer; }
+
+.doll-slot.empty:hover {
+  background: var(--color-background-light);
+  border-color: var(--color-primary);
+  opacity: 1;
+}
+
+/* The slot whose list is open, so the list below has something to belong to. */
+.doll-slot.choosing {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+  opacity: 1;
+}
+
+/* What fits the open slot, from the pack. */
+.slot-chooser {
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--color-primary);
+  border-radius: 8px;
+  background: var(--color-background-alt);
+}
+
+.slot-chooser h5 {
+  margin: 0 0 0.35rem;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+/*
+ * A row is a button, and `background` is restated for the same reason it is on the
+ * paperdoll above: `index.css` fills every bare button, so a rule that sets only the
+ * text colour leaves dark-on-dark behind it.
+ */
+.chooser-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.chooser-row:hover {
+  background: var(--color-background-light);
+  border-color: var(--color-primary);
+  color: var(--color-text);
+}
+
+/* Whose pack it is in, at the end of a chooser row. */
+.chooser-holder {
+  flex: none;
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+/*
+ * The Meal and Drink lines on the sheet, made buttons: they open what the party has to eat or
+ * drink. Still drawn as a sheet row, with `background` restated for the reason `.chooser-row`'s
+ * is — `index.css` fills every bare button.
+ */
+.sheet-fed.fed-choose {
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.88rem;
+  text-align: left;
+  align-items: center;
+  cursor: pointer;
+}
+
+.sheet-fed.fed-choose .panel-note {
+  margin: 0;
+}
+
+.sheet-fed.fed-choose:hover,
+.sheet-fed.fed-choose.choosing {
+  background: var(--color-background-light);
+  color: var(--color-text);
+}
+
+.doll-label {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.doll-item {
+  font-weight: 600;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/*
+ * What the pointer is on, in full, in a fixed place.
+ *
+ * A strip rather than a native tooltip. A `title` is invisible until somebody suspects there is
+ * something to find — the objection this project has already recorded once — so the detail has
+ * somewhere it always is, and the `title` stays as a second way in for touch.
+ */
+.sheet-detail {
+  margin: 0.4rem 0 0;
+  padding: 0.5rem 0.65rem;
+  min-height: 3.2rem;
+  border-left: 3px solid var(--color-primary);
+  border-radius: 4px;
+  background: var(--color-background-alt);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary, var(--color-text-muted));
+}
+
+/*
+ * The quest log, rebuilt around steps.
+ *
+ * A job used to be one objective line. It is now a checklist the player can read before
+ * deciding to press on, so the three states have to be distinguishable at a glance: what is
+ * done recedes, what is live is the only thing in full contrast, and what is ahead is
+ * legible but quiet. Reading the list should answer "how much is left" without counting.
+ */
+.quest-steps {
+  list-style: none;
+  margin: 0.4rem 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.quest-step {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.quest-step .step-mark {
+  flex: none;
+  width: 0.9rem;
+  text-align: center;
+  font-weight: 700;
+}
+
+.quest-step.done {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.quest-step.done .step-mark { color: var(--color-success, #4a7c3f); }
+
+.quest-step.live {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.quest-step.live .step-mark { color: var(--color-primary); }
+
+.quest-step.ahead { color: var(--color-text-secondary); }
+
+.quest-step .step-hint {
+  font-size: 0.72rem;
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+/* What the dice said, kept beside the job it was rolled for. */
+.quest-attempt {
+  margin: 0.3rem 0 0;
+  padding: 0.3rem 0.5rem;
+  border-radius: 6px;
+  background: var(--color-background-alt);
+  font-size: 0.78rem;
+}
+
+/* Finished, and whether the person who is owed is in front of you. */
+.quest-ready {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.quest-ready.here { color: var(--color-primary); }
+
+/*
+ * Work, in the conversation that offers it.
+ *
+ * The offer shows every step *before* it is accepted, which is the point of the whole
+ * refactor: taking a job is a decision, and a decision needs the terms in front of it.
+ */
+.npc-work {
+  margin: 0.75rem 0;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.npc-work h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+/* What is owed reads as a settlement rather than as another offer. */
+.npc-work.settle h4 { color: var(--color-primary); }
+
+.quest-offers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.quest-offers > li {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background-alt);
+}
+
+.offer-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.2rem;
+}
+
+.offer-head strong { flex: 1; min-width: 0; }
+
+.offer-reward {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.offer-why,
+.offer-outcome {
+  margin: 0.2rem 0;
+  font-size: 0.8rem;
+  font-style: italic;
+  color: var(--color-text-secondary);
+}
+
+.offer-steps {
+  margin: 0.3rem 0 0.4rem 1rem;
+  padding: 0;
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+}
+
+.offer-terms {
+  margin: 0 0 0.4rem;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+/*
+ * The guild and the forge, inside the conversation with whoever runs them.
+ *
+ * Both were sidebar tabs. They are large panels and this one is a dialogue box, so they get
+ * a rule above them and their own scroll rather than being allowed to push the person you
+ * are talking to off the top of the screen.
+ */
+.npc-guild,
+.npc-forge {
+  margin-top: 0.75rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--color-border);
+}
+
+/*
+ * The sentence the prologue ends on, kept where a player looks for *what now*.
+ *
+ * Only while there is no work in hand: once the party has taken something, the panel is
+ * answering the question itself and a standing instruction would be one voice too many.
+ */
+.quest-standing {
+  margin: 0 0 0.6rem;
+  padding: 0.5rem 0.6rem;
+  border-left: 2px solid #e8c874;
+  background: rgba(232, 200, 116, 0.09);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+/*
+ * A spell on offer at a level-up, which is a paragraph rather than a row.
+ *
+ * `.chooser-row` puts a name beside a tag and neither half wraps — right for the slot
+ * chooser it was written for, wrong for this. A spell's reading is a whole sentence: it took
+ * all the width, `.shop-name` ellipsised to nothing, and the panel grew a sideways
+ * scrollbar. Reported as *I do not see the names of the spells, only their descriptions*,
+ * which is literally what was on the screen.
+ *
+ * The same shape `.lesson-row` and `.conveyance-row` use, for the same reason: name over
+ * sentence, sentence allowed to wrap, nothing clipped.
+ */
+.chooser-row.spell-choice {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.15rem;
+  padding: 0.45rem 0.5rem;
+}
+
+.chooser-row.spell-choice .shop-name {
+  flex: none;
+  white-space: normal;
+  overflow: visible;
+}
+
+.chooser-row.spell-choice .shop-meta {
+  white-space: normal;
+  text-align: left;
+  line-height: 1.35;
+}
+
+/* ---- The spell book: one card a spell ----------------------------------- */
+
+/*
+ * Two columns where there is room, one where there is not. Each card has the name and cost on
+ * its top line and the three facts under labels, so a long effect wraps inside its own line
+ * rather than pushing the name off the card.
+ */
+.spell-book {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+  gap: 0.6rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.spell-book-head {
+  margin: 0 0 0.6rem;
+}
+
+.spell-card {
+  padding: 0.55rem 0.7rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background-alt);
+}
+
+.spell-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.4rem;
+}
+
+.spell-name {
+  font-weight: 700;
+  font-size: 0.95rem;
+  margin-right: auto;
+}
+
+.spell-chip {
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.spell-chip.spell-cost {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.spell-chip.spell-cost.free {
+  border-color: var(--color-success, #9ece6a);
+  color: var(--color-success, #9ece6a);
+}
+
+.spell-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.2rem 0.6rem;
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.spell-facts dt {
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding-top: 0.1rem;
+}
+
+.spell-facts dd {
+  margin: 0;
+  color: var(--color-text);
+}
+
+/* The party's crest, shown as its two colours (`BaseOverview`, `Party.crest`). */
+.crest-swatch {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.4);
+  vertical-align: middle;
+}

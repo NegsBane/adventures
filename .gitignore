@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+tools/playtest/node_modules/
+
+# Build output and test coverage
+dist/
+coverage/
+*.tsbuildinfo
+
+# Playtest working files: the moves being replayed, what they showed, and screenshots
+playtest-moves.txt
+playtest-state.txt
+tools/playtest/out/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor and OS clutter
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

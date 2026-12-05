@@ -1,0 +1,8 @@
+{
+  "name": "adventures-playtest",
+  "private": true,
+  "description": "Drives the game in headless Chrome for AI playtesting. Usage: the header of play.cjs.",
+  "dependencies": {
+    "puppeteer-core": "^23.11.1"
+  }
+}

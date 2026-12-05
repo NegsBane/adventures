@@ -1,0 +1,48 @@
+.form-field {
+  margin-bottom: 1rem;
+}
+
+.form-field__label {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.form-field__required {
+  color: #f44336;
+  margin-left: 0.25rem;
+}
+
+.form-field__input input,
+.form-field__input select,
+.form-field__input textarea {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid #404040;
+  border-radius: 4px;
+  background-color: #2a2a2a;
+  color: #ffffff;
+  font-size: 1rem;
+  font-family: inherit;
+  transition: border-color 0.2s;
+}
+
+.form-field__input input:focus,
+.form-field__input select:focus,
+.form-field__input textarea:focus {
+  outline: none;
+  border-color: #646cff;
+}
+
+.form-field--error .form-field__input input,
+.form-field--error .form-field__input select,
+.form-field--error .form-field__input textarea {
+  border-color: #f44336;
+}
+
+.form-field__error {
+  margin-top: 0.25rem;
+  color: #f44336;
+  font-size: 0.875rem;
+}

@@ -1,0 +1,7361 @@
+[
+  {
+    "id": "zombie",
+    "name": "Zombie",
+    "description": "Reanimated corpse driven by dark magic",
+    "category": "Undead",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 7,
+      "dexterity": 2,
+      "intuition": 1,
+      "knowledge": 0,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Undead Fortitude",
+      "Disease Immunity",
+      "Slam Attack"
+    ],
+    "size": "medium",
+    "speed": 2,
+    "threat": 2,
+    "nocturnal": true
+  },
+  {
+    "id": "skeleton_warrior",
+    "name": "Skeleton Warrior",
+    "description": "Animated bones wielding weapons",
+    "category": "Undead",
+    "attributeModifiers": {
+      "strength": 5,
+      "dexterity": 6,
+      "constitution": 5,
+      "intuition": 2,
+      "knowledge": 1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Undead Immunity",
+      "Weapon Mastery",
+      "Bone Armor"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2,
+    "nocturnal": true
+  },
+  {
+    "id": "skeleton_archer",
+    "name": "Skeleton Archer",
+    "description": "Undead marksman with deadly precision",
+    "category": "Undead",
+    "attributeModifiers": {
+      "dexterity": 7,
+      "intuition": 5,
+      "constitution": 5,
+      "strength": 3,
+      "knowledge": 1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Undead Immunity",
+      "Perfect Aim",
+      "Bone Arrows"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2,
+    "nocturnal": true
+  },
+  {
+    "id": "wight",
+    "name": "Wight",
+    "description": "Malevolent undead with life-draining powers",
+    "category": "Undead",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 2,
+      "charisma": -2,
+      "intuition": 1,
+      "knowledge": -1,
+      "dexterity": 0
+    },
+    "specialAbilities": [
+      "Life Drain",
+      "Undead Immunity",
+      "Create Spawn"
+    ],
+    "knownSpells": [
+      "sap_strength",
+      "shadow_bolt"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 3,
+    "nocturnal": true
+  },
+  {
+    "id": "ghoul",
+    "name": "Ghoul",
+    "description": "Flesh-eating undead with paralyzing claws",
+    "category": "Undead",
+    "attributeModifiers": {
+      "dexterity": 2,
+      "strength": 1,
+      "constitution": 2,
+      "intuition": -1,
+      "knowledge": -2,
+      "charisma": -3
+    },
+    "specialAbilities": [
+      "Paralyzing Claws",
+      "Undead Immunity",
+      "Feast on Flesh"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 2,
+    "nocturnal": true
+  },
+  {
+    "id": "revenant",
+    "name": "Revenant",
+    "description": "Vengeful undead seeking justice",
+    "category": "Undead",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 4,
+      "charisma": 1,
+      "intuition": 2,
+      "knowledge": 0,
+      "dexterity": -1
+    },
+    "specialAbilities": [
+      "Relentless Pursuit",
+      "Undead Immunity",
+      "Vengeance Strike"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 3
+  },
+  {
+    "id": "wraith",
+    "name": "Wraith",
+    "description": "Incorporeal undead spirit of malice",
+    "category": "Undead",
+    "attributeModifiers": {
+      "charisma": 3,
+      "intuition": 2,
+      "dexterity": 2,
+      "strength": -3,
+      "constitution": 1,
+      "knowledge": 0
+    },
+    "specialAbilities": [
+      "Incorporeal",
+      "Life Drain",
+      "Phase Step"
+    ],
+    "knownSpells": [
+      "sap_strength",
+      "shadow_bolt"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 3,
+    "nocturnal": true
+  },
+  {
+    "id": "lich",
+    "name": "Lich",
+    "description": "Powerful undead spellcaster",
+    "category": "Undead",
+    "attributeModifiers": {
+      "knowledge": 5,
+      "charisma": 3,
+      "intuition": 3,
+      "constitution": 2,
+      "strength": -2,
+      "dexterity": 0
+    },
+    "specialAbilities": [
+      "Arcane Mastery",
+      "Undead Immunity",
+      "Phylactery"
+    ],
+    "knownSpells": [
+      "shadow_bolt",
+      "disintegrate",
+      "hold_person",
+      "cure_wounds"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 5
+  },
+  {
+    "id": "dragon",
+    "name": "Dragon",
+    "description": "Mighty wyrm of legend",
+    "category": "Draconic",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 4,
+      "charisma": 3,
+      "intuition": 2,
+      "knowledge": 2,
+      "dexterity": 1
+    },
+    "specialAbilities": [
+      "Dragon Breath",
+      "Flight",
+      "Dragon Fear"
+    ],
+    "knownSpells": [
+      "fire_breath",
+      "repulsion",
+      "frost_breath"
+    ],
+    "size": "huge",
+    "speed": 6,
+    "threat": 5
+  },
+  {
+    "id": "wyvern",
+    "name": "Wyvern",
+    "description": "Two-legged dragon with venomous stinger",
+    "category": "Draconic",
+    "attributeModifiers": {
+      "strength": 3,
+      "dexterity": 2,
+      "constitution": 3,
+      "intuition": 1,
+      "knowledge": -1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Flight",
+      "Poison Stinger",
+      "Swooping Attack"
+    ],
+    "size": "large",
+    "speed": 5,
+    "threat": 4
+  },
+  {
+    "id": "drake",
+    "name": "Drake",
+    "description": "Lesser dragon without wings",
+    "category": "Draconic",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 2,
+      "dexterity": 1,
+      "intuition": 1,
+      "knowledge": -1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Bite Attack",
+      "Thick Scales",
+      "Draconic Rage"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 4
+  },
+  {
+    "id": "hydra",
+    "name": "Hydra",
+    "description": "Multi-headed serpentine dragon",
+    "category": "Draconic",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 5,
+      "dexterity": 1,
+      "intuition": 2,
+      "knowledge": -1,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Multiple Heads",
+      "Regeneration",
+      "Breath Weapon"
+    ],
+    "knownSpells": [
+      "fire_breath",
+      "shock_breath"
+    ],
+    "size": "huge",
+    "speed": 3,
+    "threat": 5
+  },
+  {
+    "id": "giant",
+    "name": "Giant",
+    "description": "Towering humanoid of immense strength",
+    "category": "Giants",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 4,
+      "dexterity": -2,
+      "intuition": -1,
+      "knowledge": -2,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Massive Size",
+      "Rock Throwing",
+      "Thunderous Steps"
+    ],
+    "size": "huge",
+    "speed": 4,
+    "threat": 4
+  },
+  {
+    "id": "troll",
+    "name": "Troll",
+    "description": "Regenerating giant with claws and fangs",
+    "category": "Giants",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 5,
+      "dexterity": 1,
+      "intuition": -2,
+      "knowledge": -3,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Regeneration",
+      "Claw Attack",
+      "Troll Hide"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "ogre",
+    "name": "Ogre",
+    "description": "Brutish giant with simple mind",
+    "category": "Giants",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 3,
+      "dexterity": -1,
+      "intuition": -2,
+      "knowledge": -3,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Crushing Blow",
+      "Thick Hide",
+      "Intimidating Roar"
+    ],
+    "size": "large",
+    "speed": 3,
+    "threat": 3
+  },
+  {
+    "id": "cyclops",
+    "name": "Cyclops",
+    "description": "One-eyed giant with keen sight",
+    "category": "Giants",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 3,
+      "intuition": 2,
+      "dexterity": -1,
+      "knowledge": -1,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Single Eye",
+      "Perfect Aim",
+      "Stone Throwing"
+    ],
+    "size": "huge",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "vampire",
+    "name": "Vampire",
+    "description": "Blood-drinking undead lord",
+    "category": "Vampires",
+    "attributeModifiers": {
+      "strength": 3,
+      "dexterity": 3,
+      "constitution": 2,
+      "charisma": 4,
+      "intuition": 2,
+      "knowledge": 1
+    },
+    "specialAbilities": [
+      "Blood Drain",
+      "Charm",
+      "Shapeshifting"
+    ],
+    "knownSpells": [
+      "hold_person",
+      "sap_strength",
+      "charm_person"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 4,
+    "nocturnal": true
+  },
+  {
+    "id": "vampire_spawn",
+    "name": "Vampire Spawn",
+    "description": "Lesser vampire servant",
+    "category": "Vampires",
+    "attributeModifiers": {
+      "strength": 2,
+      "dexterity": 2,
+      "constitution": 1,
+      "charisma": 2,
+      "intuition": 1,
+      "knowledge": 0
+    },
+    "specialAbilities": [
+      "Blood Drain",
+      "Undead Immunity",
+      "Regeneration"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 3,
+    "nocturnal": true
+  },
+  {
+    "id": "dhampir",
+    "name": "Dhampir",
+    "description": "Half-vampire with dual nature",
+    "category": "Vampires",
+    "attributeModifiers": {
+      "dexterity": 2,
+      "charisma": 2,
+      "constitution": 1,
+      "intuition": 1,
+      "strength": 1,
+      "knowledge": 0
+    },
+    "specialAbilities": [
+      "Vampiric Heritage",
+      "Charm Resistance",
+      "Enhanced Senses"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 3
+  },
+  {
+    "id": "mind_flayer",
+    "name": "Mind Flayer",
+    "description": "Psychic horror with tentacled face",
+    "category": "Aberrations",
+    "attributeModifiers": {
+      "knowledge": 5,
+      "intuition": 4,
+      "charisma": 2,
+      "dexterity": 1,
+      "strength": -1,
+      "constitution": 0
+    },
+    "specialAbilities": [
+      "Mind Blast",
+      "Psionics",
+      "Brain Extraction"
+    ],
+    "knownSpells": [
+      "hold_person",
+      "blinding_flash",
+      "mind_blast"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "beholder",
+    "name": "Beholder",
+    "description": "Floating orb with multiple eye stalks",
+    "category": "Aberrations",
+    "attributeModifiers": {
+      "knowledge": 4,
+      "intuition": 5,
+      "charisma": 3,
+      "dexterity": 2,
+      "strength": -2,
+      "constitution": 2
+    },
+    "specialAbilities": [
+      "Eye Rays",
+      "Flight",
+      "Antimagic Cone"
+    ],
+    "knownSpells": [
+      "shock_lance",
+      "disintegrate",
+      "hold_person",
+      "eye_rays"
+    ],
+    "size": "large",
+    "speed": 0,
+    "threat": 5
+  },
+  {
+    "id": "aboleth",
+    "name": "Aboleth",
+    "description": "Ancient aquatic aberration",
+    "category": "Aberrations",
+    "attributeModifiers": {
+      "knowledge": 5,
+      "charisma": 4,
+      "constitution": 4,
+      "intuition": 3,
+      "strength": 2,
+      "dexterity": -1
+    },
+    "specialAbilities": [
+      "Mucus Cloud",
+      "Domination",
+      "Ancient Memory"
+    ],
+    "knownSpells": [
+      "hold_person",
+      "sap_strength",
+      "charm_person"
+    ],
+    "size": "huge",
+    "speed": 2,
+    "threat": 5
+  },
+  {
+    "id": "fire_elemental",
+    "name": "Fire Elemental",
+    "description": "Living embodiment of flame",
+    "category": "Elementals",
+    "attributeModifiers": {
+      "strength": 2,
+      "dexterity": 3,
+      "constitution": 3,
+      "intuition": 1,
+      "knowledge": -2,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Fire Form",
+      "Burn Touch",
+      "Fire Immunity"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 4
+  },
+  {
+    "id": "water_elemental",
+    "name": "Water Elemental",
+    "description": "Flowing creature of pure water",
+    "category": "Elementals",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 4,
+      "dexterity": 2,
+      "intuition": 1,
+      "knowledge": -2,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Water Form",
+      "Drowning Grasp",
+      "Water Immunity"
+    ],
+    "size": "large",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "earth_elemental",
+    "name": "Earth Elemental",
+    "description": "Stone and earth given life",
+    "category": "Elementals",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": -2,
+      "intuition": 1,
+      "knowledge": -2,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Earth Glide",
+      "Stone Fists",
+      "Earth Tremor"
+    ],
+    "size": "large",
+    "speed": 2,
+    "threat": 4
+  },
+  {
+    "id": "air_elemental",
+    "name": "Air Elemental",
+    "description": "Swirling vortex of wind",
+    "category": "Elementals",
+    "attributeModifiers": {
+      "dexterity": 5,
+      "constitution": 2,
+      "strength": 1,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Air Form",
+      "Whirlwind",
+      "Flight"
+    ],
+    "size": "large",
+    "speed": 6,
+    "threat": 4
+  },
+  {
+    "id": "dire_wolf",
+    "name": "Dire Wolf",
+    "description": "Massive predatory wolf",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 3,
+      "dexterity": 2,
+      "constitution": 2,
+      "intuition": 2,
+      "knowledge": -3,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Pack Tactics",
+      "Keen Smell",
+      "Knockdown Bite"
+    ],
+    "size": "large",
+    "speed": 5,
+    "threat": 2,
+    "nocturnal": true
+  },
+  {
+    "id": "cave_bear",
+    "name": "Cave Bear",
+    "description": "Enormous ursine predator",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 1,
+      "intuition": 2,
+      "knowledge": -3,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Powerful Claws",
+      "Bear Hug",
+      "Thick Fur"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "giant_spider",
+    "name": "Giant Spider",
+    "description": "Venomous arachnid of unusual size",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "dexterity": 4,
+      "constitution": 2,
+      "strength": 2,
+      "intuition": 3,
+      "knowledge": -3,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Web Spinning",
+      "Poison Bite",
+      "Wall Crawling"
+    ],
+    "knownSpells": [
+      "web"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 2,
+    "nocturnal": true
+  },
+  {
+    "id": "chimera",
+    "name": "Chimera",
+    "description": "Three-headed beast of lion, goat, and dragon",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 3,
+      "dexterity": 2,
+      "intuition": 2,
+      "knowledge": 0,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Three Heads",
+      "Fire Breath",
+      "Flight"
+    ],
+    "knownSpells": [
+      "fire_breath"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 4
+  },
+  {
+    "id": "manticore",
+    "name": "Manticore",
+    "description": "Lion with human face and scorpion tail",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 3,
+      "dexterity": 3,
+      "constitution": 2,
+      "intuition": 2,
+      "knowledge": 1,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Spike Tail",
+      "Flight",
+      "Keen Intelligence"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 4
+  },
+  {
+    "id": "griffin",
+    "name": "Griffin",
+    "description": "Majestic eagle-lion hybrid",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 3,
+      "dexterity": 3,
+      "constitution": 2,
+      "intuition": 3,
+      "knowledge": 0,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Flight",
+      "Keen Sight",
+      "Diving Attack"
+    ],
+    "size": "large",
+    "speed": 5,
+    "threat": 4
+  },
+  {
+    "id": "harpy",
+    "name": "Harpy",
+    "description": "Bird-woman with enchanting song",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "dexterity": 3,
+      "charisma": 4,
+      "intuition": 2,
+      "strength": 0,
+      "constitution": 1,
+      "knowledge": 1
+    },
+    "specialAbilities": [
+      "Flight",
+      "Luring Song",
+      "Talon Attack"
+    ],
+    "knownSpells": [
+      "hold_person",
+      "luring_song"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "centaur",
+    "name": "Centaur",
+    "description": "Half-human, half-horse warrior",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 3,
+      "dexterity": 2,
+      "constitution": 2,
+      "intuition": 2,
+      "knowledge": 1,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Charge Attack",
+      "Archery",
+      "Nature Knowledge"
+    ],
+    "size": "large",
+    "speed": 5,
+    "threat": 3
+  },
+  {
+    "id": "minotaur",
+    "name": "Minotaur",
+    "description": "Bull-headed humanoid warrior",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 3,
+      "dexterity": 1,
+      "intuition": 1,
+      "knowledge": -1,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Charge Attack",
+      "Gore",
+      "Labyrinth Sense"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 4
+  },
+  {
+    "id": "imp",
+    "name": "Imp",
+    "description": "Small mischievous demon",
+    "category": "Demons",
+    "attributeModifiers": {
+      "dexterity": 3,
+      "charisma": 2,
+      "intuition": 2,
+      "strength": -2,
+      "constitution": 0,
+      "knowledge": 1
+    },
+    "specialAbilities": [
+      "Shapeshifting",
+      "Invisibility",
+      "Poison Sting"
+    ],
+    "knownSpells": [
+      "fire_bolt"
+    ],
+    "size": "tiny",
+    "speed": 3,
+    "threat": 1
+  },
+  {
+    "id": "demon_brute",
+    "name": "Demon Brute",
+    "description": "Massive demonic warrior",
+    "category": "Demons",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 4,
+      "charisma": 2,
+      "dexterity": 0,
+      "intuition": -1,
+      "knowledge": -2
+    },
+    "specialAbilities": [
+      "Demonic Fury",
+      "Fear Aura",
+      "Brutal Weapons"
+    ],
+    "size": "large",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "succubus",
+    "name": "Succubus",
+    "description": "Seductive demon of desire",
+    "category": "Demons",
+    "attributeModifiers": {
+      "charisma": 5,
+      "dexterity": 3,
+      "intuition": 3,
+      "strength": 0,
+      "constitution": 1,
+      "knowledge": 2
+    },
+    "specialAbilities": [
+      "Charm",
+      "Shapeshifting",
+      "Life Drain"
+    ],
+    "knownSpells": [
+      "hold_person",
+      "sap_strength",
+      "charm_person"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "hell_hound",
+    "name": "Hell Hound",
+    "description": "Fiery demonic canine",
+    "category": "Demons",
+    "attributeModifiers": {
+      "strength": 3,
+      "dexterity": 2,
+      "constitution": 3,
+      "intuition": 3,
+      "knowledge": -2,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Fire Breath",
+      "Keen Smell",
+      "Pack Tactics"
+    ],
+    "knownSpells": [
+      "fire_breath"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 3
+  },
+  {
+    "id": "will_o_wisp",
+    "name": "Will-o'-wisp",
+    "description": "Floating ball of malevolent light",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "dexterity": 4,
+      "intuition": 3,
+      "charisma": 2,
+      "strength": -4,
+      "constitution": 2,
+      "knowledge": 1
+    },
+    "specialAbilities": [
+      "Incorporeal",
+      "Shock Touch",
+      "Consume Life"
+    ],
+    "size": "tiny",
+    "speed": 5,
+    "threat": 2,
+    "seasons": [
+      "autumn"
+    ],
+    "nocturnal": true
+  },
+  {
+    "id": "dryad",
+    "name": "Dryad",
+    "description": "Tree spirit guardian of the forest",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "charisma": 4,
+      "intuition": 3,
+      "knowledge": 2,
+      "dexterity": 2,
+      "strength": 0,
+      "constitution": 1
+    },
+    "specialAbilities": [
+      "Tree Stride",
+      "Charm",
+      "Nature Magic"
+    ],
+    "knownSpells": [
+      "web",
+      "cure_wounds",
+      "sap_strength",
+      "charm_person"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 3
+  },
+  {
+    "id": "banshee",
+    "name": "Banshee",
+    "description": "Wailing spirit of death",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "charisma": 4,
+      "intuition": 3,
+      "dexterity": 2,
+      "strength": -2,
+      "constitution": 2,
+      "knowledge": 1
+    },
+    "specialAbilities": [
+      "Incorporeal",
+      "Wail of Death",
+      "Horrifying Visage"
+    ],
+    "knownSpells": [
+      "death_wail"
+    ],
+    "size": "medium",
+    "speed": 0,
+    "threat": 3,
+    "nocturnal": true
+  },
+  {
+    "id": "golem",
+    "name": "Golem",
+    "description": "Magically animated construct",
+    "category": "Constructs",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 6,
+      "dexterity": -2,
+      "intuition": -3,
+      "knowledge": -4,
+      "charisma": -4
+    },
+    "specialAbilities": [
+      "Construct Immunity",
+      "Magic Resistance",
+      "Slam Attack"
+    ],
+    "size": "large",
+    "speed": 2,
+    "threat": 3
+  },
+  {
+    "id": "animated_armor",
+    "name": "Animated Armor",
+    "description": "Empty suit of armor given life",
+    "category": "Constructs",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 3,
+      "dexterity": 1,
+      "intuition": -3,
+      "knowledge": -4,
+      "charisma": -4
+    },
+    "specialAbilities": [
+      "Construct Immunity",
+      "Weapon Mastery",
+      "Antimagic Vulnerability"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 1
+  },
+  {
+    "id": "gargoyle",
+    "name": "Gargoyle",
+    "description": "Stone guardian that comes to life",
+    "category": "Constructs",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 4,
+      "dexterity": 1,
+      "intuition": 2,
+      "knowledge": -1,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Stone Form",
+      "Flight",
+      "Damage Resistance"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "goblin",
+    "name": "Goblin",
+    "description": "Small, cunning humanoid",
+    "category": "Humanoids",
+    "attributeModifiers": {
+      "dexterity": 2,
+      "intuition": 1,
+      "strength": -1,
+      "constitution": 0,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Nimble Escape",
+      "Pack Tactics",
+      "Stealth"
+    ],
+    "size": "small",
+    "speed": 3,
+    "threat": 1
+  },
+  {
+    "id": "orc",
+    "name": "Orc",
+    "description": "Savage warrior humanoid",
+    "category": "Humanoids",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 2,
+      "dexterity": 0,
+      "intuition": 0,
+      "knowledge": -1,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Savage Attacks",
+      "Aggressive",
+      "Darkvision"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "kobold",
+    "name": "Kobold",
+    "description": "Small draconic humanoid",
+    "category": "Humanoids",
+    "attributeModifiers": {
+      "dexterity": 2,
+      "intuition": 1,
+      "strength": -2,
+      "constitution": -1,
+      "knowledge": 0,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Pack Tactics",
+      "Trap Making",
+      "Draconic Heritage"
+    ],
+    "size": "small",
+    "speed": 3,
+    "threat": 1
+  },
+  {
+    "id": "gnoll",
+    "name": "Gnoll",
+    "description": "Hyena-like humanoid scavenger",
+    "category": "Humanoids",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 1,
+      "dexterity": 1,
+      "intuition": 1,
+      "knowledge": -1,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Rampage",
+      "Keen Smell",
+      "Pack Tactics"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "lizardfolk",
+    "name": "Lizardfolk",
+    "description": "Reptilian humanoid warrior",
+    "category": "Humanoids",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 3,
+      "dexterity": 0,
+      "intuition": 1,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Natural Armor",
+      "Bite Attack",
+      "Hold Breath"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "sea_serpent",
+    "name": "Sea Serpent",
+    "description": "Massive aquatic dragon",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 4,
+      "dexterity": 2,
+      "intuition": 2,
+      "knowledge": 1,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Aquatic",
+      "Constrict",
+      "Tidal Wave"
+    ],
+    "size": "huge",
+    "speed": 6,
+    "threat": 5
+  },
+  {
+    "id": "kraken",
+    "name": "Kraken",
+    "description": "Legendary sea monster with tentacles",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 5,
+      "intuition": 3,
+      "dexterity": 2,
+      "knowledge": 2,
+      "charisma": 3
+    },
+    "specialAbilities": [
+      "Tentacle Grab",
+      "Ink Cloud",
+      "Legendary Actions"
+    ],
+    "size": "huge",
+    "speed": 6,
+    "threat": 5
+  },
+  {
+    "id": "merrow",
+    "name": "Merrow",
+    "description": "Savage aquatic humanoid",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 3,
+      "dexterity": 1,
+      "intuition": 1,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Aquatic",
+      "Harpoon Attack",
+      "Amphibious"
+    ],
+    "size": "large",
+    "speed": 3,
+    "threat": 3
+  },
+  {
+    "id": "rat_swarm",
+    "name": "Rat Swarm",
+    "description": "Countless vermin acting as one",
+    "category": "Swarms",
+    "attributeModifiers": {
+      "dexterity": 3,
+      "constitution": 2,
+      "strength": -2,
+      "intuition": 2,
+      "knowledge": -4,
+      "charisma": -3
+    },
+    "specialAbilities": [
+      "Swarm",
+      "Disease",
+      "Keen Smell"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 1
+  },
+  {
+    "id": "bat_swarm",
+    "name": "Bat Swarm",
+    "description": "Cloud of flying mammals",
+    "category": "Swarms",
+    "attributeModifiers": {
+      "dexterity": 4,
+      "constitution": 1,
+      "strength": -3,
+      "intuition": 3,
+      "knowledge": -4,
+      "charisma": -3
+    },
+    "specialAbilities": [
+      "Swarm",
+      "Flight",
+      "Echolocation"
+    ],
+    "size": "medium",
+    "speed": 0,
+    "threat": 1,
+    "nocturnal": true
+  },
+  {
+    "id": "insect_swarm",
+    "name": "Insect Swarm",
+    "description": "Writhing mass of biting insects",
+    "category": "Swarms",
+    "attributeModifiers": {
+      "dexterity": 3,
+      "constitution": 2,
+      "strength": -3,
+      "intuition": 1,
+      "knowledge": -4,
+      "charisma": -4
+    },
+    "specialAbilities": [
+      "Swarm",
+      "Distraction",
+      "Disease"
+    ],
+    "size": "medium",
+    "speed": 2,
+    "threat": 1,
+    "seasons": [
+      "spring",
+      "summer"
+    ]
+  },
+  {
+    "id": "giant_rat",
+    "name": "Giant Rat",
+    "description": "Too big for a barn and it knows it",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "dexterity": 3,
+      "constitution": 1,
+      "strength": -1,
+      "knowledge": -4,
+      "charisma": -3,
+      "intuition": 1
+    },
+    "specialAbilities": [
+      "Filthy Bite",
+      "Burrow",
+      "Pack Tactics"
+    ],
+    "size": "small",
+    "speed": 4,
+    "threat": 1
+  },
+  {
+    "id": "crow_flock",
+    "name": "Crow Flock",
+    "description": "One bird is an omen; forty is a problem",
+    "category": "Swarms",
+    "attributeModifiers": {
+      "dexterity": 5,
+      "intuition": 4,
+      "constitution": -2,
+      "strength": -4,
+      "knowledge": -3,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Blinding Flurry",
+      "Flight",
+      "Scatter"
+    ],
+    "size": "medium",
+    "speed": 6,
+    "threat": 1,
+    "seasons": [
+      "autumn",
+      "winter"
+    ]
+  },
+  {
+    "id": "stirge",
+    "name": "Stirge",
+    "description": "A mosquito the size of a cat, and just as persistent",
+    "category": "Swarms",
+    "attributeModifiers": {
+      "dexterity": 6,
+      "constitution": -1,
+      "strength": -3,
+      "knowledge": -4,
+      "charisma": -4,
+      "intuition": 2
+    },
+    "specialAbilities": [
+      "Blood Drain",
+      "Flight",
+      "Latch On"
+    ],
+    "size": "tiny",
+    "speed": 5,
+    "threat": 1,
+    "seasons": [
+      "summer"
+    ]
+  },
+  {
+    "id": "goblin_sapper",
+    "name": "Goblin Sapper",
+    "description": "Carries something it does not fully understand",
+    "category": "Humanoids",
+    "attributeModifiers": {
+      "dexterity": 4,
+      "knowledge": 2,
+      "intuition": 2,
+      "strength": -2,
+      "constitution": -1,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Firepot",
+      "Nimble Escape",
+      "Trapwise"
+    ],
+    "size": "small",
+    "speed": 4,
+    "threat": 1
+  },
+  {
+    "id": "mud_mephit",
+    "name": "Mud Mephit",
+    "description": "A handful of the marsh that learned to complain",
+    "category": "Elementals",
+    "attributeModifiers": {
+      "dexterity": 3,
+      "constitution": 2,
+      "charisma": -2,
+      "strength": -2,
+      "knowledge": -1,
+      "intuition": 1
+    },
+    "specialAbilities": [
+      "Mud Spray",
+      "Flight",
+      "Death Burst"
+    ],
+    "size": "small",
+    "speed": 4,
+    "threat": 1
+  },
+  {
+    "id": "grave_moss",
+    "name": "Grave Moss",
+    "description": "It has been growing on that headstone a long while",
+    "category": "Constructs",
+    "attributeModifiers": {
+      "constitution": 5,
+      "strength": 2,
+      "dexterity": -5,
+      "knowledge": -5,
+      "charisma": -5,
+      "intuition": -2
+    },
+    "specialAbilities": [
+      "Engulf",
+      "Motionless",
+      "Acid Touch"
+    ],
+    "size": "medium",
+    "speed": 1,
+    "threat": 1
+  },
+  {
+    "id": "bog_sprite",
+    "name": "Bog Sprite",
+    "description": "Leads travellers off the causeway for the fun of it",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "dexterity": 5,
+      "charisma": 3,
+      "intuition": 3,
+      "strength": -5,
+      "constitution": -3,
+      "knowledge": 0
+    },
+    "specialAbilities": [
+      "Misdirection",
+      "Flight",
+      "Invisibility"
+    ],
+    "size": "tiny",
+    "speed": 6,
+    "threat": 1
+  },
+  {
+    "id": "orc_archer",
+    "name": "Orc Archer",
+    "description": "Patient, which is the unsettling part",
+    "category": "Humanoids",
+    "attributeModifiers": {
+      "dexterity": 5,
+      "strength": 3,
+      "constitution": 2,
+      "intuition": 3,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Longbow Volley",
+      "Steady Aim",
+      "Keen Sight"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "hobgoblin",
+    "name": "Hobgoblin",
+    "description": "Drilled, disciplined, and in matching colours",
+    "category": "Humanoids",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 3,
+      "knowledge": 2,
+      "intuition": 2,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Shield Wall",
+      "Martial Drill",
+      "Rally"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "bandit_captain",
+    "name": "Bandit Captain",
+    "description": "Was a sergeant once, and still gives orders like one",
+    "category": "Humanoids",
+    "attributeModifiers": {
+      "strength": 3,
+      "dexterity": 4,
+      "charisma": 4,
+      "intuition": 3,
+      "constitution": 2,
+      "knowledge": 1
+    },
+    "specialAbilities": [
+      "Parry",
+      "Command",
+      "Riposte"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "boar",
+    "name": "Tusked Boar",
+    "description": "It has decided, and it does not reconsider",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 1,
+      "knowledge": -4,
+      "charisma": -3,
+      "intuition": 1
+    },
+    "specialAbilities": [
+      "Charge",
+      "Relentless",
+      "Gore"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "giant_toad",
+    "name": "Giant Toad",
+    "description": "Swallows first and considers afterwards",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "constitution": 5,
+      "strength": 3,
+      "dexterity": 1,
+      "knowledge": -4,
+      "charisma": -4,
+      "intuition": 0
+    },
+    "specialAbilities": [
+      "Swallow",
+      "Sticky Tongue",
+      "Amphibious"
+    ],
+    "size": "large",
+    "speed": 3,
+    "threat": 2,
+    "seasons": [
+      "spring",
+      "summer"
+    ]
+  },
+  {
+    "id": "skeleton_captain",
+    "name": "Skeleton Captain",
+    "description": "Still wearing the badge of an army nobody remembers",
+    "category": "Undead",
+    "attributeModifiers": {
+      "strength": 5,
+      "dexterity": 5,
+      "constitution": 5,
+      "intuition": 3,
+      "knowledge": 2,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Undead Immunity",
+      "Command the Fallen",
+      "Riposte"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2,
+    "nocturnal": true
+  },
+  {
+    "id": "crawling_hand",
+    "name": "Crawling Hand",
+    "description": "It remembers what it was holding",
+    "category": "Undead",
+    "attributeModifiers": {
+      "dexterity": 5,
+      "constitution": 1,
+      "strength": -2,
+      "knowledge": -3,
+      "charisma": -5,
+      "intuition": 2
+    },
+    "specialAbilities": [
+      "Strangle",
+      "Play Dead",
+      "Undead Immunity"
+    ],
+    "size": "tiny",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "frozen_dead",
+    "name": "Frozen Dead",
+    "description": "Corpses the winter would not let rot, walking stiff-legged over the snow",
+    "category": "Undead",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 4,
+      "dexterity": 1,
+      "intuition": 0,
+      "knowledge": -2,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Undead Fortitude",
+      "Cold Immunity",
+      "Chilling Grasp",
+      "Slam Attack"
+    ],
+    "size": "medium",
+    "speed": 2,
+    "threat": 1,
+    "seasons": [
+      "winter"
+    ]
+  },
+  {
+    "id": "scarecrow",
+    "name": "Scarecrow",
+    "description": "It was in the next field yesterday",
+    "category": "Constructs",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 3,
+      "dexterity": 2,
+      "charisma": -3,
+      "knowledge": -4,
+      "intuition": 1
+    },
+    "specialAbilities": [
+      "Terrifying Glare",
+      "Motionless",
+      "Claw"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2,
+    "seasons": [
+      "autumn"
+    ]
+  },
+  {
+    "id": "kobold_shaman",
+    "name": "Kobold Shaman",
+    "description": "Borrowed power, and not much of it",
+    "category": "Humanoids",
+    "attributeModifiers": {
+      "knowledge": 4,
+      "intuition": 4,
+      "dexterity": 3,
+      "charisma": 1,
+      "strength": -3,
+      "constitution": -1
+    },
+    "specialAbilities": [
+      "Hex",
+      "Firebolt",
+      "Nimble Escape"
+    ],
+    "knownSpells": [
+      "fire_bolt",
+      "cure_wounds",
+      "hold_person",
+      "ill_fortune"
+    ],
+    "size": "small",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "mudfolk",
+    "name": "Mudfolk",
+    "description": "Stands up out of the reeds without a sound",
+    "category": "Humanoids",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 2,
+      "intuition": 3,
+      "knowledge": -1,
+      "charisma": -3
+    },
+    "specialAbilities": [
+      "Ambush",
+      "Amphibious",
+      "Grapple"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "winter_wolf_cub",
+    "name": "Frost Whelp",
+    "description": "Its breath frosts the grass where it walks",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "dexterity": 4,
+      "constitution": 3,
+      "strength": 3,
+      "intuition": 3,
+      "knowledge": -3,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Frost Breath",
+      "Pack Tactics",
+      "Cold Immunity"
+    ],
+    "knownSpells": [
+      "cone_of_frost"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 2,
+    "seasons": [
+      "winter"
+    ]
+  },
+  {
+    "id": "owlbear",
+    "name": "Owlbear",
+    "description": "Nobody has ever explained it and nobody stays to ask",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 5,
+      "dexterity": 2,
+      "intuition": 3,
+      "knowledge": -3,
+      "charisma": -3
+    },
+    "specialAbilities": [
+      "Rend",
+      "Keen Smell",
+      "Bear Hug"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 3,
+    "nocturnal": true
+  },
+  {
+    "id": "basilisk",
+    "name": "Basilisk",
+    "description": "The statues in the clearing were not carved",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "constitution": 6,
+      "strength": 4,
+      "intuition": 3,
+      "dexterity": -1,
+      "knowledge": -2,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Petrifying Gaze",
+      "Thick Hide",
+      "Venomous Bite"
+    ],
+    "knownSpells": [
+      "hold_person"
+    ],
+    "size": "medium",
+    "speed": 2,
+    "threat": 3
+  },
+  {
+    "id": "ettercap",
+    "name": "Ettercap",
+    "description": "Keeps spiders the way a shepherd keeps sheep",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "dexterity": 5,
+      "intuition": 4,
+      "strength": 3,
+      "constitution": 3,
+      "knowledge": 1,
+      "charisma": -3
+    },
+    "specialAbilities": [
+      "Web Snare",
+      "Venomous Bite",
+      "Spider Climb"
+    ],
+    "knownSpells": [
+      "web"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "shadow",
+    "name": "Shadow",
+    "description": "Yours, briefly, and then not yours",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "dexterity": 6,
+      "intuition": 4,
+      "charisma": 2,
+      "strength": -2,
+      "constitution": 1,
+      "knowledge": -1
+    },
+    "specialAbilities": [
+      "Strength Drain",
+      "Incorporeal",
+      "Shadow Stealth"
+    ],
+    "knownSpells": [
+      "sap_strength"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "mummy",
+    "name": "Mummy",
+    "description": "Wrapped by people who wanted it to stay wrapped",
+    "category": "Undead",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 6,
+      "intuition": 2,
+      "dexterity": -2,
+      "knowledge": 0,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Rotting Curse",
+      "Dreadful Glare",
+      "Undead Immunity"
+    ],
+    "knownSpells": [
+      "shadow_bolt",
+      "serpent_venom"
+    ],
+    "size": "medium",
+    "speed": 2,
+    "threat": 3
+  },
+  {
+    "id": "flesh_golem",
+    "name": "Flesh Golem",
+    "description": "Assembled by somebody with more skill than sense",
+    "category": "Constructs",
+    "attributeModifiers": {
+      "strength": 7,
+      "constitution": 7,
+      "dexterity": -2,
+      "knowledge": -4,
+      "charisma": -4,
+      "intuition": -1
+    },
+    "specialAbilities": [
+      "Berserk",
+      "Lightning Absorption",
+      "Slam"
+    ],
+    "size": "large",
+    "speed": 2,
+    "threat": 3
+  },
+  {
+    "id": "displacer",
+    "name": "Displacer Beast",
+    "description": "It is never quite where you swung",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "dexterity": 6,
+      "strength": 5,
+      "constitution": 4,
+      "intuition": 4,
+      "knowledge": -2,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Displacement",
+      "Tentacle Lash",
+      "Pounce"
+    ],
+    "size": "large",
+    "speed": 5,
+    "threat": 3
+  },
+  {
+    "id": "sahuagin",
+    "name": "Sahuagin Raider",
+    "description": "Comes up the beach on the turning tide",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 5,
+      "dexterity": 4,
+      "constitution": 4,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Blood Frenzy",
+      "Amphibious",
+      "Trident"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "hag",
+    "name": "Bog Hag",
+    "description": "Will make you an offer, and it will be a fair one",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "charisma": 5,
+      "knowledge": 5,
+      "intuition": 5,
+      "constitution": 3,
+      "strength": 2,
+      "dexterity": 1
+    },
+    "specialAbilities": [
+      "Illusion",
+      "Bargain",
+      "Claw"
+    ],
+    "knownSpells": [
+      "blinding_flash",
+      "web"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 3
+  },
+  {
+    "id": "ankheg",
+    "name": "Ankheg",
+    "description": "The field caves in and then there is no field",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 5,
+      "dexterity": 2,
+      "knowledge": -4,
+      "charisma": -4,
+      "intuition": 2
+    },
+    "specialAbilities": [
+      "Acid Spray",
+      "Burrow",
+      "Grab"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "wyrmling",
+    "name": "Dragon Wyrmling",
+    "description": "Young, and already insufferable about it",
+    "category": "Draconic",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "charisma": 4,
+      "intuition": 3,
+      "knowledge": 3,
+      "dexterity": 3
+    },
+    "specialAbilities": [
+      "Breath Weapon",
+      "Flight",
+      "Frightful Presence"
+    ],
+    "knownSpells": [
+      "frost_breath"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 4
+  },
+  {
+    "id": "troll_hag",
+    "name": "Moss Troll",
+    "description": "Older than the trolls that fear it",
+    "category": "Giants",
+    "attributeModifiers": {
+      "strength": 7,
+      "constitution": 8,
+      "intuition": 2,
+      "dexterity": 0,
+      "knowledge": -2,
+      "charisma": -3
+    },
+    "specialAbilities": [
+      "Regeneration",
+      "Rend",
+      "Camouflage"
+    ],
+    "knownSpells": [
+      "blinding_flash",
+      "web"
+    ],
+    "size": "large",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "death_knight",
+    "name": "Death Knight",
+    "description": "Kept the oath. That was the problem",
+    "category": "Undead",
+    "attributeModifiers": {
+      "strength": 7,
+      "constitution": 6,
+      "charisma": 4,
+      "intuition": 3,
+      "knowledge": 3,
+      "dexterity": 3
+    },
+    "specialAbilities": [
+      "Dread Blade",
+      "Command Undead",
+      "Unholy Aura"
+    ],
+    "knownSpells": [
+      "shadow_bolt",
+      "hold_person"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "roc",
+    "name": "Roc",
+    "description": "The shadow crosses the whole valley",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 8,
+      "constitution": 6,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": -3,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Snatch",
+      "Flight",
+      "Dive"
+    ],
+    "size": "huge",
+    "speed": 7,
+    "threat": 4
+  },
+  {
+    "id": "elder_treant",
+    "name": "Elder Treant",
+    "description": "It remembers the road being built, and disapproved",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 9,
+      "constitution": 10,
+      "knowledge": 5,
+      "intuition": 5,
+      "charisma": 2,
+      "dexterity": -3
+    },
+    "specialAbilities": [
+      "Animate Trees",
+      "Siege Slam",
+      "Thick Bark"
+    ],
+    "knownSpells": [
+      "web",
+      "grasping_hand"
+    ],
+    "size": "huge",
+    "speed": 2,
+    "threat": 5
+  },
+  {
+    "id": "archdemon",
+    "name": "Archdemon",
+    "description": "Was called up on purpose, by somebody who is no longer present",
+    "category": "Demons",
+    "attributeModifiers": {
+      "strength": 8,
+      "charisma": 8,
+      "knowledge": 7,
+      "constitution": 7,
+      "intuition": 6,
+      "dexterity": 5
+    },
+    "specialAbilities": [
+      "Hellfire",
+      "Summon Lesser",
+      "Dread Aura"
+    ],
+    "knownSpells": [
+      "fireball",
+      "death_wail"
+    ],
+    "size": "huge",
+    "speed": 5,
+    "threat": 5
+  },
+  {
+    "id": "draugr",
+    "name": "Draugr",
+    "description": "A swollen corpse of the northern barrows, heavy as an ox and jealous of its grave goods",
+    "category": "Undead",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 0,
+      "intuition": 2,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Undead Fortitude",
+      "Crushing Blow",
+      "Swell to Great Size"
+    ],
+    "size": "large",
+    "speed": 3,
+    "threat": 3
+  },
+  {
+    "id": "nachzehrer",
+    "name": "Nachzehrer",
+    "description": "A German corpse that chews its own shroud in the grave, and its family sickens with every bite",
+    "category": "Undead",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 4,
+      "dexterity": 2,
+      "intuition": 1,
+      "knowledge": 0,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Feast on Flesh",
+      "Grave Blight",
+      "Play Dead"
+    ],
+    "knownSpells": [
+      "ill_fortune"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "dullahan",
+    "name": "Dullahan",
+    "description": "A headless rider of Irish roads who holds up its own grinning head and calls the name of whoever is to die",
+    "category": "Undead",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 3,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 3
+    },
+    "specialAbilities": [
+      "Unholy Aura",
+      "Charge",
+      "Undead Immunity"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 4
+  },
+  {
+    "id": "ankou",
+    "name": "Ankou",
+    "description": "The Breton gatherer of the year’s dead, a tall figure with a scythe and a creaking cart",
+    "category": "Undead",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 4,
+      "dexterity": 2,
+      "intuition": 4,
+      "knowledge": 3,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Dread Presence",
+      "Withering Touch",
+      "Undead Immunity"
+    ],
+    "knownSpells": [
+      "sap_strength"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "fext",
+    "name": "Fext",
+    "description": "A Czech soldier-revenant whom no lead ball can harm; only glass, or a cross of silver, will do",
+    "category": "Undead",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 2,
+      "intuition": 2,
+      "knowledge": 0,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Iron Hide",
+      "Undead Immunity",
+      "Relentless Pursuit"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 3
+  },
+  {
+    "id": "bloody_bones",
+    "name": "Bloody Bones",
+    "description": "Rawhead-and-Bloody-Bones, a skinless thing of English cupboards and marl-pits that drags the disobedient down to its heap of bones",
+    "category": "Undead",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 3,
+      "dexterity": 4,
+      "intuition": 2,
+      "knowledge": -1,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Grab and Drag",
+      "Lurking Stealth",
+      "Rend"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "strigoi",
+    "name": "Strigoi",
+    "description": "A Romanian dead man risen with two souls, red-haired and blue-eyed, who walks by night as an owl or a wolf",
+    "category": "Vampires",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 3,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Blood Drain",
+      "Night Vision",
+      "Evil Eye"
+    ],
+    "knownSpells": [
+      "ill_fortune"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "vrykolakas",
+    "name": "Vrykolakas",
+    "description": "The Greek risen dead, bloated drum-tight, who knocks at doors by night; whoever answers dies",
+    "category": "Vampires",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 6,
+      "dexterity": 2,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Blood Drain",
+      "Thick Hide",
+      "Dread Knock"
+    ],
+    "knownSpells": [
+      "hold_person",
+      "sap_strength",
+      "charm_person"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "jaculus",
+    "name": "Jaculus",
+    "description": "A small winged serpent of the Roman bestiaries that hurls itself from the trees like a javelin",
+    "category": "Draconic",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 1,
+      "dexterity": 4,
+      "intuition": 2,
+      "knowledge": -3,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Diving Attack",
+      "Flight",
+      "Venom"
+    ],
+    "size": "tiny",
+    "speed": 6,
+    "threat": 1
+  },
+  {
+    "id": "amphisbaena",
+    "name": "Amphisbaena",
+    "description": "A serpent with a head at either end, which takes its tail in its mouth and rolls after its prey like a hoop",
+    "category": "Draconic",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 3,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Multiple Heads",
+      "Twin Venom",
+      "Rolling Charge"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "tatzelwurm",
+    "name": "Tatzelwurm",
+    "description": "A stubby Alpine worm with a cat’s face and two clawed forelegs, whose breath is poison",
+    "category": "Draconic",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 3,
+      "dexterity": 3,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Poison Breath",
+      "Pounce",
+      "Burrow"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "knucker",
+    "name": "Knucker",
+    "description": "A water-dragon of the Sussex knuckerholes, the bottomless pools, that takes sheep and the odd unwary carter",
+    "category": "Draconic",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 2,
+      "intuition": 2,
+      "knowledge": -1,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Amphibious",
+      "Constrict",
+      "Thick Scales"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "lindworm",
+    "name": "Lindworm",
+    "description": "A great wingless dragon of the north, two-legged and serpent-bodied, and cunning enough to bargain",
+    "category": "Draconic",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 6,
+      "dexterity": 2,
+      "intuition": 3,
+      "knowledge": 3,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Constrict",
+      "Venom",
+      "Draconic Resistance"
+    ],
+    "knownSpells": [
+      "serpent_venom"
+    ],
+    "size": "large",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "peluda",
+    "name": "Peluda",
+    "description": "The Shaggy Beast of La Ferté-Bernard, a green-furred dragon whose quills shoot out like arrows and whose breath withers the crops",
+    "category": "Draconic",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 6,
+      "dexterity": 2,
+      "intuition": 2,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Fire Breath",
+      "Quill Volley",
+      "Shaggy Hide"
+    ],
+    "knownSpells": [
+      "fire_breath"
+    ],
+    "size": "large",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "zmey",
+    "name": "Zmey",
+    "description": "The many-headed dragon of Slavic tales, kin of Gorynych, who carries off maidens and breathes fire from every mouth",
+    "category": "Draconic",
+    "attributeModifiers": {
+      "strength": 8,
+      "constitution": 7,
+      "dexterity": 3,
+      "intuition": 4,
+      "knowledge": 3,
+      "charisma": 3
+    },
+    "specialAbilities": [
+      "Three Heads",
+      "Fire Breath",
+      "Flight"
+    ],
+    "knownSpells": [
+      "fire_breath",
+      "shock_breath"
+    ],
+    "size": "huge",
+    "speed": 6,
+    "threat": 5
+  },
+  {
+    "id": "tarasque",
+    "name": "Tarasque",
+    "description": "The shelled river-dragon of Tarascon, lion-faced and six-legged, that no army could kill",
+    "category": "Draconic",
+    "attributeModifiers": {
+      "strength": 9,
+      "constitution": 10,
+      "dexterity": 1,
+      "intuition": 3,
+      "knowledge": 0,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Carapace",
+      "Rampage",
+      "Magic Resistance"
+    ],
+    "size": "huge",
+    "speed": 3,
+    "threat": 5
+  },
+  {
+    "id": "fomorian",
+    "name": "Fomorian",
+    "description": "One of the misshapen sea-giants of old Ireland: a goat’s head on one, a single eye on the next, all of them hungry",
+    "category": "Giants",
+    "attributeModifiers": {
+      "strength": 7,
+      "constitution": 6,
+      "dexterity": 0,
+      "intuition": 1,
+      "knowledge": 1,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Evil Eye",
+      "Powerful Build",
+      "Siege Slam"
+    ],
+    "knownSpells": [
+      "ill_fortune"
+    ],
+    "size": "huge",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "laestrygonian",
+    "name": "Laestrygonian",
+    "description": "A cannibal giant of the Greek coast who sinks ships with boulders and spears the sailors like fish",
+    "category": "Giants",
+    "attributeModifiers": {
+      "strength": 8,
+      "constitution": 6,
+      "dexterity": 2,
+      "intuition": 1,
+      "knowledge": -1,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Boulder Volley",
+      "Feast on Flesh",
+      "Harpoon"
+    ],
+    "size": "huge",
+    "speed": 4,
+    "threat": 4
+  },
+  {
+    "id": "hecatoncheir",
+    "name": "Hecatoncheir",
+    "description": "One of the Hundred-Handed, the oldest of giants, each with fifty heads and a hundred arms to hurl a hundred stones",
+    "category": "Giants",
+    "attributeModifiers": {
+      "strength": 10,
+      "constitution": 10,
+      "dexterity": 4,
+      "intuition": 4,
+      "knowledge": 3,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Flurry",
+      "Thunderous Steps",
+      "Massive Size"
+    ],
+    "knownSpells": [
+      "avalanche"
+    ],
+    "size": "huge",
+    "speed": 4,
+    "threat": 5
+  },
+  {
+    "id": "argus",
+    "name": "Argus",
+    "description": "The giant of a hundred eyes, set to keep watch and never asleep, for some of his eyes are always open",
+    "category": "Giants",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 6,
+      "dexterity": 1,
+      "intuition": 5,
+      "knowledge": 2,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Blindsight",
+      "Keen Sight",
+      "Crushing Blow"
+    ],
+    "size": "huge",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "woodwose",
+    "name": "Woodwose",
+    "description": "The wild man of the European forests, hairy from head to heel, who carries an uprooted sapling for a club",
+    "category": "Giants",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 4,
+      "dexterity": 2,
+      "intuition": 3,
+      "knowledge": -2,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Camouflage",
+      "Reckless",
+      "Keen Smell"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "gryla",
+    "name": "Grýla",
+    "description": "The Icelandic ogress of the mountains, who comes down at Yule with her sack for the children who misbehaved",
+    "category": "Giants",
+    "attributeModifiers": {
+      "strength": 7,
+      "constitution": 7,
+      "dexterity": 1,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Snatch",
+      "Hardy",
+      "Frightful Presence"
+    ],
+    "size": "huge",
+    "speed": 3,
+    "threat": 4,
+    "seasons": [
+      "winter"
+    ]
+  },
+  {
+    "id": "nuckelavee",
+    "name": "Nuckelavee",
+    "description": "The skinless horse-demon of Orkney, a man’s body grown out of its back, whose breath blights the crops and sickens the cattle",
+    "category": "Aberrations",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 5,
+      "dexterity": 3,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Blight Breath",
+      "Charge",
+      "Fear of Running Water"
+    ],
+    "knownSpells": [
+      "choking_cloud"
+    ],
+    "size": "large",
+    "speed": 5,
+    "threat": 4
+  },
+  {
+    "id": "drekavac",
+    "name": "Drekavac",
+    "description": "The Screamer of the Serbian woods, a thin long-necked thing whose cry in the night foretells a death",
+    "category": "Aberrations",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 2,
+      "dexterity": 4,
+      "intuition": 4,
+      "knowledge": 0,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Horrifying Shriek",
+      "Shadow Stealth",
+      "Night Vision"
+    ],
+    "knownSpells": [
+      "death_wail"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 2
+  },
+  {
+    "id": "salamander",
+    "name": "Salamander",
+    "description": "The fire-lizard of the alchemists, which lives in flame as a fish lives in water",
+    "category": "Elementals",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 4,
+      "intuition": 2,
+      "knowledge": 1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Fire Touch",
+      "Fire Immunity",
+      "Lithe"
+    ],
+    "knownSpells": [
+      "fire_bolt"
+    ],
+    "size": "small",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "sylph",
+    "name": "Sylph",
+    "description": "A spirit of the air in the alchemists’ scheme, all but invisible, that rides the wind and steals the breath from you",
+    "category": "Elementals",
+    "attributeModifiers": {
+      "strength": 1,
+      "constitution": 2,
+      "dexterity": 5,
+      "intuition": 3,
+      "knowledge": 2,
+      "charisma": 3
+    },
+    "specialAbilities": [
+      "Flight",
+      "Invisibility",
+      "Withering Gust"
+    ],
+    "knownSpells": [
+      "thunderclap"
+    ],
+    "size": "small",
+    "speed": 6,
+    "threat": 2
+  },
+  {
+    "id": "undine",
+    "name": "Undine",
+    "description": "A water-spirit of the alchemists in the shape of a woman, who gains a soul by marrying a mortal — and drowns him if he strays",
+    "category": "Elementals",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 4,
+      "dexterity": 3,
+      "intuition": 3,
+      "knowledge": 2,
+      "charisma": 5
+    },
+    "specialAbilities": [
+      "Drowning Embrace",
+      "Amphibious",
+      "Water Breathing"
+    ],
+    "knownSpells": [
+      "charm_person"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "jack_frost",
+    "name": "Jack Frost",
+    "description": "The winter imp of English cottages, who nips noses, paints ferns on the glass and freezes the careless where they stand",
+    "category": "Elementals",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 2,
+      "dexterity": 4,
+      "intuition": 2,
+      "knowledge": 1,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Chilling Touch",
+      "Cold Immunity",
+      "Nimble Escape"
+    ],
+    "knownSpells": [
+      "frost_touch"
+    ],
+    "size": "small",
+    "speed": 5,
+    "threat": 2,
+    "seasons": [
+      "winter"
+    ]
+  },
+  {
+    "id": "phoenix",
+    "name": "Phoenix",
+    "description": "The fire-bird of Greek and Roman legend, which burns itself to ash every five hundred years and rises again from it",
+    "category": "Elementals",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 5,
+      "intuition": 4,
+      "knowledge": 3,
+      "charisma": 4
+    },
+    "specialAbilities": [
+      "Flight",
+      "Rejuvenation",
+      "Death Burst"
+    ],
+    "knownSpells": [
+      "fire_bolt"
+    ],
+    "size": "large",
+    "speed": 6,
+    "threat": 4
+  },
+  {
+    "id": "yule_cat",
+    "name": "Yule Cat",
+    "description": "The huge black cat of an Icelandic Christmas, which eats anyone who got no new clothes before the feast",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 4,
+      "dexterity": 5,
+      "intuition": 4,
+      "knowledge": -2,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Pounce",
+      "Keen Senses",
+      "Shadow Stealth"
+    ],
+    "size": "large",
+    "speed": 5,
+    "threat": 3,
+    "seasons": [
+      "winter"
+    ]
+  },
+  {
+    "id": "nemean_lion",
+    "name": "Nemean Lion",
+    "description": "The lion whose golden hide turned every blade, until a hero strangled it and wore it",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 7,
+      "constitution": 6,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": -2,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Thick Hide",
+      "Pounce",
+      "Rend"
+    ],
+    "size": "large",
+    "speed": 5,
+    "threat": 4
+  },
+  {
+    "id": "catoblepas",
+    "name": "Catoblepas",
+    "description": "A heavy beast of the bestiaries that can barely lift its drooping head — which is as well, for its gaze kills",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 6,
+      "dexterity": 0,
+      "intuition": 2,
+      "knowledge": -3,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Petrifying Gaze",
+      "Thick Hide",
+      "Toxic Breath"
+    ],
+    "knownSpells": [
+      "hold_person"
+    ],
+    "size": "large",
+    "speed": 2,
+    "threat": 3
+  },
+  {
+    "id": "bonnacon",
+    "name": "Bonnacon",
+    "description": "A bull of the medieval bestiaries whose horns curl back uselessly, so it defends itself by spraying burning dung",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 1,
+      "intuition": 1,
+      "knowledge": -4,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Scorching Spray",
+      "Gore",
+      "Thick Hide"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "leucrotta",
+    "name": "Leucrotta",
+    "description": "A hyena-like beast of the bestiaries with a mouth from ear to ear, which calls travellers by name in a human voice",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 4,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": 0,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Savage Attack",
+      "Misdirection",
+      "Mimic Voices"
+    ],
+    "knownSpells": [
+      "luring_song"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 3
+  },
+  {
+    "id": "yale",
+    "name": "Yale",
+    "description": "A goat-like beast of heraldry with tusks, and horns it can swivel — one forward to fight, one back to spare",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 3,
+      "intuition": 2,
+      "knowledge": -3,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Gore",
+      "Parry",
+      "Hardy"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "stymphalian_bird",
+    "name": "Stymphalian Bird",
+    "description": "One of the man-eating birds of the Stymphalian marsh, with a bronze beak and feathers it looses like arrows",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 5,
+      "intuition": 3,
+      "knowledge": -3,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Feather Volley",
+      "Flight",
+      "Swooping Attack"
+    ],
+    "size": "medium",
+    "speed": 6,
+    "threat": 3
+  },
+  {
+    "id": "gulon",
+    "name": "Gulon",
+    "description": "The glutton of the northern forests, which eats until it must squeeze between two trees to empty itself, and then eats again",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 3,
+      "intuition": 3,
+      "knowledge": -3,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Feast on Flesh",
+      "Rend",
+      "Hardy"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "scolopendra",
+    "name": "Scolopendra",
+    "description": "A giant centipede of the old bestiaries, long as a boat, which turns its own gut inside out to spit out a hook",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 4,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": -4,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Venom",
+      "Carapace",
+      "Wall Crawling"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "wolpertinger",
+    "name": "Wolpertinger",
+    "description": "A small Bavarian beast that is hare, roebuck and duck at once, and harmless — until you are lost in the woods at dusk",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 1,
+      "dexterity": 5,
+      "intuition": 2,
+      "knowledge": -3,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Nimble Escape",
+      "Antler Gore",
+      "Flight"
+    ],
+    "size": "tiny",
+    "speed": 6,
+    "threat": 1
+  },
+  {
+    "id": "werewolf",
+    "name": "Werewolf",
+    "description": "A man under a curse who becomes a wolf at the full moon, and remembers none of it in the morning",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 4,
+      "intuition": 4,
+      "knowledge": 0,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Regeneration",
+      "Savage Attack",
+      "Keen Smell"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 3,
+    "nocturnal": true
+  },
+  {
+    "id": "lamia",
+    "name": "Lamia",
+    "description": "A queen of Libya turned serpent from the waist down, who devours children and drinks the blood of young men",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 4,
+      "intuition": 4,
+      "knowledge": 3,
+      "charisma": 5
+    },
+    "specialAbilities": [
+      "Constrict",
+      "Blood Drain",
+      "Illusion"
+    ],
+    "knownSpells": [
+      "hold_person",
+      "sap_strength",
+      "charm_person"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 4
+  },
+  {
+    "id": "gorgon",
+    "name": "Gorgon",
+    "description": "One of the snake-haired sisters with brazen wings, whose face turns any who meet her eyes to stone",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 6,
+      "dexterity": 3,
+      "intuition": 4,
+      "knowledge": 2,
+      "charisma": 4
+    },
+    "specialAbilities": [
+      "Petrifying Gaze",
+      "Venom",
+      "Scales"
+    ],
+    "knownSpells": [
+      "hold_person"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "satyr",
+    "name": "Satyr",
+    "description": "A goat-legged reveller of the Greek woods, all wine, pipes and mischief, and dangerous in a crowd",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 2,
+      "dexterity": 3,
+      "intuition": 1,
+      "knowledge": 0,
+      "charisma": 3
+    },
+    "specialAbilities": [
+      "Horned Charge",
+      "Magic Resistance",
+      "Revelry"
+    ],
+    "knownSpells": [
+      "luring_song"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 1
+  },
+  {
+    "id": "questing_beast",
+    "name": "Questing Beast",
+    "description": "King Pellinore’s quarry: a serpent’s head on a leopard’s body, with a noise in its belly like thirty hounds baying",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 5,
+      "intuition": 4,
+      "knowledge": -1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Dread Baying",
+      "Relentless Pursuit",
+      "Misdirection"
+    ],
+    "size": "large",
+    "speed": 6,
+    "threat": 3
+  },
+  {
+    "id": "krampus",
+    "name": "Krampus",
+    "description": "The horned companion of Saint Nicholas in the Alps, with birch switches and chains, who carries the wicked off in his basket",
+    "category": "Demons",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 3,
+      "intuition": 3,
+      "knowledge": 0,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Snatch",
+      "Frightful Presence",
+      "Hellish Resistance"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 3,
+    "seasons": [
+      "winter"
+    ]
+  },
+  {
+    "id": "chort",
+    "name": "Chort",
+    "description": "A Slavic devil of crossroads and mill-ponds, goat-horned and hoofed, and quick to strike a bargain",
+    "category": "Demons",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 3,
+      "intuition": 2,
+      "knowledge": 1,
+      "charisma": 3
+    },
+    "specialAbilities": [
+      "Curse",
+      "Hellish Resistance",
+      "Nimbleness"
+    ],
+    "knownSpells": [
+      "ill_fortune"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "empusa",
+    "name": "Empusa",
+    "description": "A shape-changing demon of Greek night roads, one leg of bronze and one a donkey’s, who feeds on travellers’ blood",
+    "category": "Demons",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 3,
+      "dexterity": 5,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 5
+    },
+    "specialAbilities": [
+      "Blood Drain",
+      "Illusion",
+      "Shapeshifting"
+    ],
+    "knownSpells": [
+      "charm_person"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 3
+  },
+  {
+    "id": "cerberus",
+    "name": "Cerberus",
+    "description": "The three-headed hound at the gate of the Greek underworld, who lets the dead in and none of them out",
+    "category": "Demons",
+    "attributeModifiers": {
+      "strength": 9,
+      "constitution": 9,
+      "dexterity": 4,
+      "intuition": 5,
+      "knowledge": 1,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Three Heads",
+      "Venom",
+      "Unholy Aura"
+    ],
+    "size": "huge",
+    "speed": 5,
+    "threat": 5
+  },
+  {
+    "id": "black_shuck",
+    "name": "Black Shuck",
+    "description": "The great black dog of the East Anglian coast roads with one burning eye, seen before a death",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 4,
+      "dexterity": 4,
+      "intuition": 4,
+      "knowledge": -1,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Terrifying Howl",
+      "Phase Step",
+      "Pounce"
+    ],
+    "size": "large",
+    "speed": 6,
+    "threat": 3
+  },
+  {
+    "id": "fetch",
+    "name": "Fetch",
+    "description": "The double of a living person, met on the road; to see your own means you will not see the year out",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 3,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 3
+    },
+    "specialAbilities": [
+      "Doom",
+      "Incorporeal",
+      "Misdirection"
+    ],
+    "knownSpells": [
+      "ill_fortune"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "poltergeist",
+    "name": "Poltergeist",
+    "description": "A noisy spirit of German houses that throws crockery and slams doors, and, when crossed, the furniture",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 1,
+      "dexterity": 4,
+      "intuition": 1,
+      "knowledge": 0,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Invisibility",
+      "Crockery Volley",
+      "Incorporeal"
+    ],
+    "size": "small",
+    "speed": 4,
+    "threat": 1
+  },
+  {
+    "id": "kikimora",
+    "name": "Kikimora",
+    "description": "A thin, long-nosed house-spirit of Russian homes, who spins at night and torments a family that keeps a slovenly house",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 2,
+      "dexterity": 4,
+      "intuition": 4,
+      "knowledge": 1,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Misfortune",
+      "Strangle",
+      "Small Target"
+    ],
+    "knownSpells": [
+      "ill_fortune"
+    ],
+    "size": "small",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "domovoi",
+    "name": "Domovoi",
+    "description": "The bearded house-spirit of the Slavs, who keeps a good home safe and wrecks a bad one",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 2,
+      "dexterity": 2,
+      "intuition": 2,
+      "knowledge": 1,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Hardy",
+      "Nimble Escape",
+      "Hearth Guardian"
+    ],
+    "size": "small",
+    "speed": 3,
+    "threat": 1
+  },
+  {
+    "id": "leshy",
+    "name": "Leshy",
+    "description": "The lord of the Slavic forest, as tall as the trees or as short as the grass as he pleases, who leads travellers round in circles",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 6,
+      "dexterity": 2,
+      "intuition": 5,
+      "knowledge": 3,
+      "charisma": 3
+    },
+    "specialAbilities": [
+      "Call the Wood",
+      "Misdirection",
+      "Tree Stride"
+    ],
+    "knownSpells": [
+      "web",
+      "grasping_hand"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 4
+  },
+  {
+    "id": "huldra",
+    "name": "Huldra",
+    "description": "A fair woman of the Norwegian forest with a cow’s tail under her skirts; follow her, and you may never come home",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 3,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 5
+    },
+    "specialAbilities": [
+      "Camouflage",
+      "Fey Ancestry",
+      "Enchanting Song"
+    ],
+    "knownSpells": [
+      "charm_person"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "boggart",
+    "name": "Boggart",
+    "description": "A spiteful house-spirit of the English north that sours the milk and pulls off the bedclothes — and turns wild if it is named",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 2,
+      "dexterity": 4,
+      "intuition": 2,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Invisibility",
+      "Filthy Tricks",
+      "Small Target"
+    ],
+    "size": "small",
+    "speed": 4,
+    "threat": 1
+  },
+  {
+    "id": "puca",
+    "name": "Púca",
+    "description": "An Irish hill-spirit that takes the shape of a black horse with goat’s horns and gives night travellers the ride of their lives",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Charge",
+      "Misdirection",
+      "Night Vision"
+    ],
+    "size": "medium",
+    "speed": 6,
+    "threat": 2
+  },
+  {
+    "id": "knocker",
+    "name": "Knocker",
+    "description": "A little Cornish mine-spirit whose knocking leads miners to ore, or brings the roof down on those who whistle",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 2,
+      "intuition": 2,
+      "knowledge": 1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Tremorsense",
+      "Earth Glide",
+      "Stout"
+    ],
+    "size": "small",
+    "speed": 3,
+    "threat": 1
+  },
+  {
+    "id": "mare",
+    "name": "Mare",
+    "description": "The night-spirit of Germanic lore, who sits on a sleeper’s chest and rides them breathless until dawn",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 3,
+      "intuition": 4,
+      "knowledge": 1,
+      "charisma": 4
+    },
+    "specialAbilities": [
+      "Paralysing Weight",
+      "Incorporeal",
+      "Life Drain"
+    ],
+    "knownSpells": [
+      "hold_person"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "erlking",
+    "name": "Erlking",
+    "description": "The king of the elves in the German ballad, who calls to children from the alder trees and takes them by force if they will not come",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 4,
+      "intuition": 5,
+      "knowledge": 3,
+      "charisma": 6
+    },
+    "specialAbilities": [
+      "Fey Ancestry",
+      "Chilling Touch",
+      "Invisibility"
+    ],
+    "knownSpells": [
+      "hold_person",
+      "sap_strength",
+      "charm_person"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 4
+  },
+  {
+    "id": "changeling",
+    "name": "Changeling",
+    "description": "A fairy child left in a human cradle, wizened and ravenous, that cannot abide cold iron",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 1,
+      "constitution": 2,
+      "dexterity": 4,
+      "intuition": 2,
+      "knowledge": 1,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Illusion",
+      "Feast on Flesh",
+      "Iron Aversion"
+    ],
+    "size": "small",
+    "speed": 3,
+    "threat": 1
+  },
+  {
+    "id": "valkyrie",
+    "name": "Valkyrie",
+    "description": "A chooser of the slain, who rides over Norse battlefields to carry the worthiest dead up to the hall of the gods",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 5,
+      "dexterity": 4,
+      "intuition": 4,
+      "knowledge": 2,
+      "charisma": 4
+    },
+    "specialAbilities": [
+      "Flight",
+      "Shield Wall",
+      "Spear Volley"
+    ],
+    "knownSpells": [
+      "cure_wounds"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 4
+  },
+  {
+    "id": "poludnitsa",
+    "name": "Poludnitsa",
+    "description": "Lady Midday, a Slavic field-spirit in white who walks the harvest at noon and twists the necks of reapers who cannot answer her",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 3,
+      "dexterity": 3,
+      "intuition": 4,
+      "knowledge": 2,
+      "charisma": 4
+    },
+    "specialAbilities": [
+      "Scorching Glare",
+      "Withering Heat",
+      "Phase Step"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 2,
+    "seasons": [
+      "summer"
+    ]
+  },
+  {
+    "id": "cat_sith",
+    "name": "Cat Sìth",
+    "description": "A black fairy cat the size of a dog, with a white star on its breast, that steals the souls of the unburied dead",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 5,
+      "intuition": 4,
+      "knowledge": 1,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Shadow Stealth",
+      "Soul Drain",
+      "Night Vision"
+    ],
+    "size": "medium",
+    "speed": 6,
+    "threat": 2
+  },
+  {
+    "id": "pesta",
+    "name": "Pesta",
+    "description": "The plague-hag of Norway, who goes from farm to farm with a rake and a broom: where she rakes some live, where she sweeps none do",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 5,
+      "dexterity": 2,
+      "intuition": 4,
+      "knowledge": 2,
+      "charisma": 3
+    },
+    "specialAbilities": [
+      "Plague Rot",
+      "Unholy Aura",
+      "Disease Immunity"
+    ],
+    "knownSpells": [
+      "creeping_rot"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 3
+  },
+  {
+    "id": "mandrake",
+    "name": "Mandrake",
+    "description": "A root in the shape of a little man, which screams when it is pulled from the ground; and the scream kills",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 1,
+      "constitution": 3,
+      "dexterity": 0,
+      "intuition": 1,
+      "knowledge": 0,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Wail of Death",
+      "Motionless",
+      "Rooted"
+    ],
+    "knownSpells": [
+      "death_wail"
+    ],
+    "size": "tiny",
+    "speed": 2,
+    "threat": 1
+  },
+  {
+    "id": "spriggan",
+    "name": "Spriggan",
+    "description": "A grotesque Cornish fairy that guards the treasure of the barrows, and can swell from a hand’s height to a giant’s",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 5,
+      "dexterity": 2,
+      "intuition": 2,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Massive Size",
+      "Thunderous Steps",
+      "Blight"
+    ],
+    "size": "large",
+    "speed": 3,
+    "threat": 3
+  },
+  {
+    "id": "wild_huntsman",
+    "name": "Wild Huntsman",
+    "description": "The leader of the Wild Hunt that storms across northern skies on winter nights; whoever meets it is swept along or struck dead",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 5,
+      "dexterity": 5,
+      "intuition": 4,
+      "knowledge": 2,
+      "charisma": 4
+    },
+    "specialAbilities": [
+      "Flying",
+      "Terrifying Horn",
+      "Relentless Pursuit"
+    ],
+    "knownSpells": [
+      "thunderclap"
+    ],
+    "size": "medium",
+    "speed": 6,
+    "threat": 4
+  },
+  {
+    "id": "homunculus",
+    "name": "Homunculus",
+    "description": "A little man grown in an alchemist’s flask: clever, spiteful, and bound to the one who made it",
+    "category": "Constructs",
+    "attributeModifiers": {
+      "strength": 1,
+      "constitution": 2,
+      "dexterity": 4,
+      "intuition": 2,
+      "knowledge": 3,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Poison Sting",
+      "Construct Immunity",
+      "Small Target"
+    ],
+    "knownSpells": [
+      "arcane_dart"
+    ],
+    "size": "tiny",
+    "speed": 4,
+    "threat": 1
+  },
+  {
+    "id": "talos",
+    "name": "Talos",
+    "description": "The bronze giant that walked round Crete three times a day, hurling rocks at ships and heating himself red-hot to embrace invaders",
+    "category": "Constructs",
+    "attributeModifiers": {
+      "strength": 10,
+      "constitution": 10,
+      "dexterity": 2,
+      "intuition": 2,
+      "knowledge": 0,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Construct Immunity",
+      "Scorching Embrace",
+      "Plating"
+    ],
+    "size": "huge",
+    "speed": 3,
+    "threat": 5
+  },
+  {
+    "id": "khalkotauros",
+    "name": "Khalkotauros",
+    "description": "One of the fire-breathing bronze bulls that Hephaestus made for the king of Colchis",
+    "category": "Constructs",
+    "attributeModifiers": {
+      "strength": 7,
+      "constitution": 7,
+      "dexterity": 1,
+      "intuition": 1,
+      "knowledge": -3,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Fire Breath",
+      "Construct Immunity",
+      "Charge"
+    ],
+    "knownSpells": [
+      "fire_breath"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 4
+  },
+  {
+    "id": "spartoi",
+    "name": "Spartoi",
+    "description": "The sown men: armoured warriors who spring up full-grown from dragon’s teeth planted in a furrow",
+    "category": "Constructs",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 3,
+      "intuition": 1,
+      "knowledge": -1,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Shield Wall",
+      "Brave",
+      "Martial Drill"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "redcap",
+    "name": "Redcap",
+    "description": "A squat, murderous goblin of the Scottish border towers, who dyes his cap in travellers’ blood and must keep it wet",
+    "category": "Humanoids",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 2,
+      "dexterity": 2,
+      "intuition": 1,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Blood Frenzy",
+      "Relentless Pursuit",
+      "Iron Boots"
+    ],
+    "size": "small",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "kallikantzaros",
+    "name": "Kallikantzaros",
+    "description": "A goblin of Greek folklore that climbs up from under the earth in the twelve days of Christmas to make mischief, and flees at Epiphany",
+    "category": "Humanoids",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 1,
+      "dexterity": 2,
+      "intuition": 0,
+      "knowledge": -1,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Swarm Tactics",
+      "Darkvision",
+      "Nimble Escape"
+    ],
+    "size": "small",
+    "speed": 4,
+    "threat": 1,
+    "seasons": [
+      "winter"
+    ]
+  },
+  {
+    "id": "berserker",
+    "name": "Berserker",
+    "description": "A Norse warrior in a bear-shirt who fights in a howling fury and feels no wound until the battle is done",
+    "category": "Humanoids",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 4,
+      "dexterity": 3,
+      "intuition": 1,
+      "knowledge": -1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Berserk",
+      "Hardy",
+      "Reckless"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "amazon",
+    "name": "Amazon",
+    "description": "A warrior of the horse-riding women of Greek legend, trained to the bow and the double axe from girlhood",
+    "category": "Humanoids",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 3,
+      "dexterity": 4,
+      "intuition": 2,
+      "knowledge": 1,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Martial Drill",
+      "Steady Aim",
+      "Parry"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "tempestarius",
+    "name": "Tempestarius",
+    "description": "A storm-raiser of the Frankish countryside, who calls hail down on a neighbour’s crops and sells the harvest to the cloud-ships of Magonia",
+    "category": "Humanoids",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 3,
+      "dexterity": 2,
+      "intuition": 3,
+      "knowledge": 5,
+      "charisma": 3
+    },
+    "specialAbilities": [
+      "Storm Calling",
+      "Lightning Absorption",
+      "Cunning"
+    ],
+    "knownSpells": [
+      "shock_lance"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 3
+  },
+  {
+    "id": "rusalka",
+    "name": "Rusalka",
+    "description": "The drowned girl of Slavic rivers, pale and green-haired, who combs her hair on the bank and draws young men down to dance",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 4,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 5
+    },
+    "specialAbilities": [
+      "Drowning Embrace",
+      "Amphibious",
+      "Charm Resistance"
+    ],
+    "knownSpells": [
+      "hold_person",
+      "luring_song"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "vodyanoy",
+    "name": "Vodyanoy",
+    "description": "The frog-faced old man of the Slavic mill-pond, green-bearded and scaled, who drowns anyone who swims at the wrong hour",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 2,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Drowning Grip",
+      "Amphibious",
+      "Thick Hide"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 3
+  },
+  {
+    "id": "nix",
+    "name": "Nix",
+    "description": "A shape-shifting Germanic water-spirit that plays the fiddle at the water’s edge, and claims a drowning every year",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 3,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 4
+    },
+    "specialAbilities": [
+      "Amphibious",
+      "Snatch",
+      "Illusion"
+    ],
+    "knownSpells": [
+      "luring_song"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "kelpie",
+    "name": "Kelpie",
+    "description": "A Scottish water-horse that waits saddled by the loch; its hide is sticky, and whoever mounts it is carried into the deep",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": 0,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Sticky Hide",
+      "Amphibious",
+      "Charge"
+    ],
+    "size": "large",
+    "speed": 6,
+    "threat": 3
+  },
+  {
+    "id": "selkie",
+    "name": "Selkie",
+    "description": "A seal that sheds its skin to walk ashore as a woman; whoever steals the skin keeps her, until she finds it again",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 4,
+      "dexterity": 3,
+      "intuition": 2,
+      "knowledge": 1,
+      "charisma": 3
+    },
+    "specialAbilities": [
+      "Amphibious",
+      "Lithe",
+      "Cold Resistance"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "blue_man",
+    "name": "Blue Man of the Minch",
+    "description": "One of the blue-skinned storm-men of the Hebridean straits, who swim beside ships and sink any whose captain cannot finish their rhymes",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 4,
+      "dexterity": 3,
+      "intuition": 3,
+      "knowledge": 2,
+      "charisma": 3
+    },
+    "specialAbilities": [
+      "Swim",
+      "Grab",
+      "Rally"
+    ],
+    "knownSpells": [
+      "thunderclap"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "grindylow",
+    "name": "Grindylow",
+    "description": "A small, long-armed water-demon of Yorkshire ponds that drags children under by the ankle",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 1,
+      "dexterity": 3,
+      "intuition": 1,
+      "knowledge": -2,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Grab",
+      "Amphibious",
+      "Swarm"
+    ],
+    "size": "small",
+    "speed": 4,
+    "threat": 1
+  },
+  {
+    "id": "scylla",
+    "name": "Scylla",
+    "description": "The monster of the Strait of Messina, six long necks with a head on each, that snatches sailors from the deck as the ship goes by",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 9,
+      "constitution": 8,
+      "dexterity": 4,
+      "intuition": 4,
+      "knowledge": 2,
+      "charisma": 3
+    },
+    "specialAbilities": [
+      "Multiple Heads",
+      "Snatch",
+      "Thick Scales"
+    ],
+    "size": "huge",
+    "speed": 4,
+    "threat": 5
+  },
+  {
+    "id": "afanc",
+    "name": "Afanc",
+    "description": "The Welsh lake-monster, part beaver and part crocodile, whose thrashing floods the valley; dragged from its lake once by oxen, and never killed",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 7,
+      "constitution": 7,
+      "dexterity": 1,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Amphibious",
+      "Thick Hide",
+      "Rampage"
+    ],
+    "size": "large",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "hippocamp",
+    "name": "Hippocamp",
+    "description": "A horse of the Greek sea with a fish’s tail for hind legs, that draws the chariots of the sea-gods",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 4,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Swim",
+      "Charge",
+      "Hardy"
+    ],
+    "size": "large",
+    "speed": 6,
+    "threat": 2
+  },
+  {
+    "id": "sluagh",
+    "name": "Sluagh",
+    "description": "The host of the restless dead of the Highlands, flying in from the west like starlings to carry off the dying",
+    "category": "Swarms",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 3,
+      "dexterity": 4,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Swarm",
+      "Life Drain",
+      "Flying"
+    ],
+    "size": "medium",
+    "speed": 6,
+    "threat": 3
+  },
+  {
+    "id": "pixie_host",
+    "name": "Pixie Host",
+    "description": "A troop of Cornish pixies that lead travellers astray on the moor until they think to turn their coats inside out",
+    "category": "Swarms",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 1,
+      "dexterity": 4,
+      "intuition": 1,
+      "knowledge": -2,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Swarm",
+      "Misdirection",
+      "Flight"
+    ],
+    "knownSpells": [
+      "blinding_flash"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 1,
+    "seasons": [
+      "spring",
+      "summer"
+    ]
+  },
+  {
+    "id": "rat_king",
+    "name": "Rat King",
+    "description": "A knot of rats grown together at the tails, which thinks as one and leads the vermin of a whole town",
+    "category": "Swarms",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 2,
+      "intuition": 3,
+      "knowledge": -1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Swarm",
+      "Filthy Bite",
+      "Rally"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "gabriel_hounds",
+    "name": "Gabriel Hounds",
+    "description": "A pack of spectral hounds — or geese, some say — heard yelping high over the Pennines on dark nights, foretelling a death",
+    "category": "Swarms",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 3,
+      "dexterity": 4,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Pack Tactics",
+      "Flying",
+      "Dreadful Baying"
+    ],
+    "size": "medium",
+    "speed": 6,
+    "threat": 2
+  },
+  {
+    "id": "colossus",
+    "name": "Colossus",
+    "description": "A giant grown past all reason, as tall as a church tower, who wades through rock and throws the hillside at whatever annoys it",
+    "category": "Giants",
+    "attributeModifiers": {
+      "strength": 10,
+      "constitution": 10,
+      "dexterity": 1,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Boulder Throw",
+      "Earthshaking Stomp",
+      "Massive Size"
+    ],
+    "knownSpells": [
+      "boulder_throw"
+    ],
+    "size": "gargantuan",
+    "speed": 3,
+    "threat": 5
+  },
+  {
+    "id": "tiamat",
+    "name": "Tiamat",
+    "description": "The five-headed mother of dragons, out of the oldest Babylonian story, each head breathing a different ruin",
+    "category": "Draconic",
+    "attributeModifiers": {
+      "strength": 10,
+      "constitution": 10,
+      "dexterity": 3,
+      "intuition": 6,
+      "knowledge": 5,
+      "charisma": 5
+    },
+    "specialAbilities": [
+      "Multiple Heads",
+      "Flight",
+      "Draconic Resistance"
+    ],
+    "knownSpells": [
+      "fire_breath",
+      "frost_breath",
+      "shock_breath"
+    ],
+    "size": "gargantuan",
+    "speed": 4,
+    "threat": 5
+  },
+  {
+    "id": "dracolich",
+    "name": "Dracolich",
+    "description": "A dragon that died and would not stay dead: bones held together by spite and old sorcery, and still breathing",
+    "category": "Undead",
+    "attributeModifiers": {
+      "strength": 9,
+      "constitution": 9,
+      "dexterity": 3,
+      "intuition": 5,
+      "knowledge": 6,
+      "charisma": 3
+    },
+    "specialAbilities": [
+      "Undead Immunity",
+      "Flight",
+      "Dragon Fear"
+    ],
+    "knownSpells": [
+      "grave_breath"
+    ],
+    "size": "gargantuan",
+    "speed": 4,
+    "threat": 5
+  },
+  {
+    "id": "elder_earth_elemental",
+    "name": "Elder Earth Elemental",
+    "description": "A hill that has stood up: older than the dungeon cut into it, and not pleased about the dungeon",
+    "category": "Elementals",
+    "attributeModifiers": {
+      "strength": 11,
+      "constitution": 11,
+      "dexterity": 0,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Stone Form",
+      "Earth Glide",
+      "Tremorsense"
+    ],
+    "knownSpells": [
+      "earthquake"
+    ],
+    "size": "gargantuan",
+    "speed": 2,
+    "threat": 5
+  },
+  {
+    "id": "leviathan",
+    "name": "Leviathan",
+    "description": "The coiled sea-dragon of the scriptures, who makes the deep boil like a pot; this one found its way into the drowned places under the earth",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 10,
+      "constitution": 10,
+      "dexterity": 3,
+      "intuition": 4,
+      "knowledge": 3,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Thick Scales",
+      "Swim",
+      "Constrict"
+    ],
+    "knownSpells": [
+      "tidal_wave"
+    ],
+    "size": "gargantuan",
+    "speed": 4,
+    "threat": 5
+  },
+  {
+    "id": "elder_kraken",
+    "name": "Elder Kraken",
+    "description": "The oldest of the krakens of the northern sea, taken by sailors for an island until it moved",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 10,
+      "constitution": 9,
+      "dexterity": 4,
+      "intuition": 5,
+      "knowledge": 4,
+      "charisma": 3
+    },
+    "specialAbilities": [
+      "Grasping Tentacles",
+      "Ink Cloud",
+      "Swim"
+    ],
+    "knownSpells": [
+      "tentacle_sweep"
+    ],
+    "size": "gargantuan",
+    "speed": 3,
+    "threat": 5
+  },
+  {
+    "id": "behemoth",
+    "name": "Behemoth",
+    "description": "The first and greatest of beasts in the scriptures, whose bones are tubes of bronze and whose tail sways like a cedar",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 12,
+      "constitution": 12,
+      "dexterity": 1,
+      "intuition": 3,
+      "knowledge": -2,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Massive Size",
+      "Rampage",
+      "Thick Hide"
+    ],
+    "knownSpells": [
+      "stampede"
+    ],
+    "size": "gargantuan",
+    "speed": 3,
+    "threat": 5
+  },
+  {
+    "id": "storm_titan",
+    "name": "Storm Titan",
+    "description": "A giant of the old war between earth and heaven, with lightning in its fists and thunder in its stride",
+    "category": "Giants",
+    "attributeModifiers": {
+      "strength": 10,
+      "constitution": 9,
+      "dexterity": 3,
+      "intuition": 5,
+      "knowledge": 4,
+      "charisma": 4
+    },
+    "specialAbilities": [
+      "Lightning Absorption",
+      "Thunderous Steps",
+      "Massive Size"
+    ],
+    "knownSpells": [
+      "thunderbolt"
+    ],
+    "size": "gargantuan",
+    "speed": 4,
+    "threat": 5
+  },
+  {
+    "id": "muspel_giant",
+    "name": "Muspel Giant",
+    "description": "A fire giant out of Muspelheim, the burning country at the southern edge of the Norse world, come early for the last battle",
+    "category": "Giants",
+    "attributeModifiers": {
+      "strength": 11,
+      "constitution": 10,
+      "dexterity": 1,
+      "intuition": 3,
+      "knowledge": 2,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Fire Immunity",
+      "Burn Touch",
+      "Massive Size"
+    ],
+    "knownSpells": [
+      "molten_rain"
+    ],
+    "size": "gargantuan",
+    "speed": 3,
+    "threat": 5
+  },
+  {
+    "id": "rime_giant",
+    "name": "Rime Giant",
+    "description": "One of the frost-thurses of the north, the oldest giants of all, born out of the ice before there was a world",
+    "category": "Giants",
+    "attributeModifiers": {
+      "strength": 11,
+      "constitution": 11,
+      "dexterity": 1,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Cold Immunity",
+      "Frostbite Grip",
+      "Massive Size"
+    ],
+    "knownSpells": [
+      "blizzard"
+    ],
+    "size": "gargantuan",
+    "speed": 3,
+    "threat": 5
+  },
+  {
+    "id": "grandfather_oak",
+    "name": "Grandfather Oak",
+    "description": "An oak older than the kingdom above it, which pulled up its roots and walked into the dark to be left alone",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 10,
+      "constitution": 12,
+      "dexterity": 0,
+      "intuition": 5,
+      "knowledge": 3,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Thick Bark",
+      "Regeneration",
+      "Animate Trees"
+    ],
+    "knownSpells": [
+      "root_eruption"
+    ],
+    "size": "gargantuan",
+    "speed": 2,
+    "threat": 5
+  },
+  {
+    "id": "bone_colossus",
+    "name": "Bone Colossus",
+    "description": "A giant built from the bones of a whole battlefield’s dead, wired together at the joints and walking",
+    "category": "Undead",
+    "attributeModifiers": {
+      "strength": 10,
+      "constitution": 10,
+      "dexterity": 2,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Undead Immunity",
+      "Bone Armour",
+      "Crushing Blow"
+    ],
+    "knownSpells": [
+      "death_wail"
+    ],
+    "size": "gargantuan",
+    "speed": 3,
+    "threat": 5
+  },
+  {
+    "id": "demon_prince",
+    "name": "Demon Prince",
+    "description": "A lord of one of the hells, horned and winged and burning, who keeps a dungeon floor as a province of his own",
+    "category": "Demons",
+    "attributeModifiers": {
+      "strength": 10,
+      "constitution": 9,
+      "dexterity": 4,
+      "intuition": 6,
+      "knowledge": 6,
+      "charisma": 6
+    },
+    "specialAbilities": [
+      "Hellish Resistance",
+      "Flight",
+      "Frightful Presence"
+    ],
+    "knownSpells": [
+      "hellfire_storm"
+    ],
+    "size": "gargantuan",
+    "speed": 4,
+    "threat": 5
+  },
+  {
+    "id": "ziz",
+    "name": "Ziz",
+    "description": "The great bird of Hebrew legend, whose wings darken the sun: its feet on the ground and its head in the sky",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 9,
+      "constitution": 8,
+      "dexterity": 6,
+      "intuition": 5,
+      "knowledge": 1,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Flight",
+      "Swooping Attack",
+      "Keen Sight"
+    ],
+    "knownSpells": [
+      "wing_gale"
+    ],
+    "size": "gargantuan",
+    "speed": 6,
+    "threat": 5
+  },
+  {
+    "id": "great_worm",
+    "name": "Great Worm",
+    "description": "A worm wider than a tunnel, which makes its own tunnels by eating the rock — and anyone standing in it",
+    "category": "Aberrations",
+    "attributeModifiers": {
+      "strength": 11,
+      "constitution": 11,
+      "dexterity": 1,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Burrow",
+      "Swallow",
+      "Tremorsense"
+    ],
+    "knownSpells": [
+      "acid_deluge"
+    ],
+    "size": "gargantuan",
+    "speed": 3,
+    "threat": 5
+  },
+  {
+    "id": "eye_tyrant",
+    "name": "Eye Tyrant",
+    "description": "The oldest of the floating eyes, swollen to the size of a house, whose every glance is a spell",
+    "category": "Aberrations",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 8,
+      "dexterity": 2,
+      "intuition": 8,
+      "knowledge": 8,
+      "charisma": 6
+    },
+    "specialAbilities": [
+      "Antimagic Cone",
+      "Hover",
+      "Keen Sight"
+    ],
+    "knownSpells": [
+      "eye_rays",
+      "mind_blast"
+    ],
+    "size": "gargantuan",
+    "speed": 2,
+    "threat": 5
+  },
+  {
+    "id": "siege_golem",
+    "name": "Siege Golem",
+    "description": "A golem built to batter down city walls: iron on oak, a furnace for a heart, and vents that leak what the furnace burns",
+    "category": "Constructs",
+    "attributeModifiers": {
+      "strength": 11,
+      "constitution": 11,
+      "dexterity": 0,
+      "intuition": 1,
+      "knowledge": 0,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Construct Immunity",
+      "Plating",
+      "Siege Slam"
+    ],
+    "knownSpells": [
+      "gas_vent"
+    ],
+    "size": "gargantuan",
+    "speed": 2,
+    "threat": 5
+  },
+  {
+    "id": "living_inferno",
+    "name": "Living Inferno",
+    "description": "A fire that has burned so long under the earth that it has learned to want things",
+    "category": "Elementals",
+    "attributeModifiers": {
+      "strength": 8,
+      "constitution": 9,
+      "dexterity": 5,
+      "intuition": 4,
+      "knowledge": 2,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Fire Form",
+      "Fire Immunity",
+      "Death Burst"
+    ],
+    "knownSpells": [
+      "firestorm"
+    ],
+    "size": "gargantuan",
+    "speed": 4,
+    "threat": 5
+  },
+  {
+    "id": "giant_scorpion",
+    "name": "Giant Scorpion",
+    "description": "A desert scorpion the size of a cart, its sting dripping and its pincers wide enough to close round a man’s waist",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 2,
+      "intuition": 2,
+      "knowledge": -3,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Poison Sting",
+      "Carapace",
+      "Tremorsense"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "heikegani",
+    "name": "Heikegani",
+    "description": "A crab of the Japanese shore whose shell bears the scowling face of a samurai drowned at Dan-no-ura; fishermen throw them back",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 2,
+      "intuition": 2,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Snatching Claws",
+      "Carapace",
+      "Amphibious"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "karkinos",
+    "name": "Karkinos",
+    "description": "The giant crab Hera sent to nip at Heracles’ heels while he fought the Hydra; he crushed it, and she set it among the stars",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 1,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Thick Plating",
+      "Crushing Blow",
+      "Amphibious"
+    ],
+    "size": "large",
+    "speed": 3,
+    "threat": 3
+  },
+  {
+    "id": "myrmex",
+    "name": "Myrmex",
+    "description": "One of the dog-sized ants Herodotus put in the deserts of India, which dig up gold-dust and run down anyone who comes to take it",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 2,
+      "dexterity": 3,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Pack Tactics",
+      "Acid Spray",
+      "Burrow"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "giant_stag_beetle",
+    "name": "Giant Stag Beetle",
+    "description": "A stag beetle as big as a boar, wrestling with mandibles like antlers for the right to the oak it lives in",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 1,
+      "intuition": 1,
+      "knowledge": -3,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Carapace",
+      "Goring Charge",
+      "Darkvision"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "giant_mantis",
+    "name": "Giant Mantis",
+    "description": "A praying mantis as tall as a man, still as a stalk of grass until whatever passes is within reach of its folded arms",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 3,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": -2,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Snatch",
+      "Camouflage",
+      "Pounce"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 3,
+    "seasons": [
+      "summer",
+      "autumn"
+    ]
+  },
+  {
+    "id": "giant_hornet",
+    "name": "Giant Hornet",
+    "description": "A hornet as long as a forearm, from a nest the size of a haystack; one sting stops a heart, and where there is one there are more",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 1,
+      "dexterity": 5,
+      "intuition": 2,
+      "knowledge": -3,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Poison Sting",
+      "Flight",
+      "Swooping Attack"
+    ],
+    "size": "small",
+    "speed": 6,
+    "threat": 2,
+    "seasons": [
+      "summer",
+      "autumn"
+    ]
+  },
+  {
+    "id": "omukade",
+    "name": "Ōmukade",
+    "description": "The giant centipede of Mount Mikami that coiled seven times round the mountain, until Fujiwara no Hidesato shot it through the head with an arrow wet with his spittle",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 6,
+      "dexterity": 3,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Venomous Bite",
+      "Carapace",
+      "Constrict"
+    ],
+    "size": "huge",
+    "speed": 4,
+    "threat": 4
+  },
+  {
+    "id": "tsuchigumo",
+    "name": "Tsuchigumo",
+    "description": "The earth spider of Japanese legend, tiger-bodied and demon-faced, that wove sickness into the capital until Minamoto no Yorimitsu cut it down",
+    "category": "Aberrations",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 3,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Web Spinning",
+      "Terrifying Visage",
+      "Wall Crawling"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 4
+  },
+  {
+    "id": "olgoi_khorkhoi",
+    "name": "Olgoi-Khorkhoi",
+    "description": "The Mongolian death worm: a fat red worm of the Gobi that spits a burning venom and kills from a distance, the herders say, with a jolt like lightning",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 2,
+      "intuition": 2,
+      "knowledge": -3,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Acid Spray",
+      "Burrow",
+      "Tremorsense"
+    ],
+    "knownSpells": [
+      "acid_splash"
+    ],
+    "size": "large",
+    "speed": 3,
+    "threat": 3
+  },
+  {
+    "id": "lambton_worm",
+    "name": "Lambton Worm",
+    "description": "A worm a young Lambton fished out of the Wear and threw down a well, which grew to wrap itself round a hill and joined itself up again whenever it was cut in two",
+    "category": "Draconic",
+    "attributeModifiers": {
+      "strength": 7,
+      "constitution": 7,
+      "dexterity": 1,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Regeneration",
+      "Constrict",
+      "Thick Hide"
+    ],
+    "size": "huge",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "giant_leech",
+    "name": "Giant Leech",
+    "description": "A leech as long as an arm, waiting in the black water of the fens for warm legs to wade past",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 1,
+      "constitution": 2,
+      "dexterity": 2,
+      "intuition": 1,
+      "knowledge": -3,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Blood Drain",
+      "Latch On",
+      "Amphibious"
+    ],
+    "size": "small",
+    "speed": 2,
+    "threat": 1
+  },
+  {
+    "id": "lou_carcolh",
+    "name": "Lou Carcolh",
+    "description": "The snail-serpent of Hastingues in Gascony, which lies in its cave and reaches out with long, hairy, slime-coated tentacles for anyone who walks too near",
+    "category": "Aberrations",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 1,
+      "intuition": 2,
+      "knowledge": -1,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Grasping Tentacles",
+      "Carapace",
+      "Mucus Trail"
+    ],
+    "size": "large",
+    "speed": 2,
+    "threat": 3
+  },
+  {
+    "id": "naga",
+    "name": "Naga",
+    "description": "A great hooded serpent of Indian legend, keeper of treasures and springs beneath the earth, proud and quick to poison whoever trespasses",
+    "category": "Draconic",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 3,
+      "intuition": 3,
+      "knowledge": 2,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Venomous Bite",
+      "Paralysing Gaze",
+      "Magic Resistance"
+    ],
+    "knownSpells": [
+      "serpent_venom"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "grootslang",
+    "name": "Grootslang",
+    "description": "The “great snake” of the Richtersveld caves: an elephant’s head on a serpent’s body, said to lure elephants to its lair and to brood on a bottomless pit of diamonds",
+    "category": "Draconic",
+    "attributeModifiers": {
+      "strength": 7,
+      "constitution": 6,
+      "dexterity": 2,
+      "intuition": 3,
+      "knowledge": 2,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Constrict",
+      "Thick Scales",
+      "Tusk Gore"
+    ],
+    "size": "huge",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "bakunawa",
+    "name": "Bakunawa",
+    "description": "The sea dragon of the Philippines that rises to swallow the moon; people beat pots and pans until it spits it out again, and so the eclipse ends",
+    "category": "Draconic",
+    "attributeModifiers": {
+      "strength": 8,
+      "constitution": 8,
+      "dexterity": 3,
+      "intuition": 4,
+      "knowledge": 3,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Swallow the Moon",
+      "Flight",
+      "Draconic Resistance"
+    ],
+    "knownSpells": [
+      "tidal_wave"
+    ],
+    "size": "huge",
+    "speed": 5,
+    "threat": 5
+  },
+  {
+    "id": "boitata",
+    "name": "Boitatá",
+    "description": "The fire serpent of Brazil, all eyes and flame, that slides across the fields at night and burns those who set fire to the forest",
+    "category": "Elementals",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 3,
+      "intuition": 3,
+      "knowledge": 0,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Fire Form",
+      "Keen Sight",
+      "Swim"
+    ],
+    "knownSpells": [
+      "fire_bolt"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 3,
+    "nocturnal": true
+  },
+  {
+    "id": "giant_jellyfish",
+    "name": "Giant Jellyfish",
+    "description": "A jellyfish as wide as a rowing boat, trailing stinging threads a dozen yards long through the shallows",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 1,
+      "constitution": 3,
+      "dexterity": 2,
+      "intuition": 1,
+      "knowledge": -4,
+      "charisma": -3
+    },
+    "specialAbilities": [
+      "Venom Tendrils",
+      "Transparent Camouflage",
+      "Swim"
+    ],
+    "size": "medium",
+    "speed": 2,
+    "threat": 2
+  },
+  {
+    "id": "megalodon",
+    "name": "Megalodon",
+    "description": "A shark out of the deep past, longer than a fishing smack, with teeth like spades and a nose for a drop of blood a league off",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 7,
+      "constitution": 6,
+      "dexterity": 4,
+      "intuition": 2,
+      "knowledge": -3,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Blood Frenzy",
+      "Keen Smell",
+      "Swim"
+    ],
+    "size": "huge",
+    "speed": 5,
+    "threat": 4
+  },
+  {
+    "id": "namazu",
+    "name": "Namazu",
+    "description": "The giant catfish under Japan, pinned down by the god Kashima with a great stone; when he looks away it thrashes, and the ground shakes",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 6,
+      "dexterity": 1,
+      "intuition": 3,
+      "knowledge": 2,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Tremorsense",
+      "Thick Hide",
+      "Swim"
+    ],
+    "knownSpells": [
+      "earthquake"
+    ],
+    "size": "large",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "giant_anglerfish",
+    "name": "Giant Anglerfish",
+    "description": "A fish of the black deep with a lantern on its brow and a mouth that opens wider than itself, hauled up now and then in fishermen’s nets",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 2,
+      "intuition": 2,
+      "knowledge": -3,
+      "charisma": -3
+    },
+    "specialAbilities": [
+      "Swallow Whole",
+      "Darkvision",
+      "Swim"
+    ],
+    "knownSpells": [
+      "luring_song"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "bake_kujira",
+    "name": "Bake-Kujira",
+    "description": "The ghost whale of Shimane: a whale’s white skeleton that swims the bay on rainy nights trailing strange birds and fish, and brings plague on whoever harpoons it",
+    "category": "Undead",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 6,
+      "dexterity": 2,
+      "intuition": 3,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Undead Fortitude",
+      "Curse of Plague",
+      "Swim"
+    ],
+    "size": "huge",
+    "speed": 4,
+    "threat": 4,
+    "nocturnal": true
+  },
+  {
+    "id": "encantado",
+    "name": "Encantado",
+    "description": "A pink river dolphin of the Amazon that comes ashore as a handsome stranger in a hat, to hide its blowhole, and leads dancers down into the river",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 2,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": 2,
+      "charisma": 4
+    },
+    "specialAbilities": [
+      "Illusion",
+      "Amphibious",
+      "Charm Resistance"
+    ],
+    "knownSpells": [
+      "charm_person"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "cuero",
+    "name": "Cuero",
+    "description": "A creature of the lakes of Chile and Patagonia like a cowhide spread flat, with eyes along its edge and claws at its rim, that wraps itself round swimmers and drags them down",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 3,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": -3
+    },
+    "specialAbilities": [
+      "Engulf",
+      "Camouflage",
+      "Swim"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "makara",
+    "name": "Makara",
+    "description": "The sea-creature of Indian temples and gateways — crocodile’s jaws, elephant’s trunk, fish’s tail — on which the river goddess Ganga rides",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 4,
+      "dexterity": 3,
+      "intuition": 2,
+      "knowledge": 1,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Drowning Grip",
+      "Thick Scales",
+      "Amphibious"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "piranha_shoal",
+    "name": "Piranha Shoal",
+    "description": "A boiling cloud of red-bellied fish in the river shallows that strips a drowned ox to the bone in the time it takes to say so",
+    "category": "Swarms",
+    "attributeModifiers": {
+      "strength": 1,
+      "constitution": 1,
+      "dexterity": 4,
+      "intuition": 1,
+      "knowledge": -4,
+      "charisma": -3
+    },
+    "specialAbilities": [
+      "Swarm",
+      "Blood Frenzy",
+      "Swim"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 1
+  },
+  {
+    "id": "kappa",
+    "name": "Kappa",
+    "description": "A beaked, shelled river imp of Japan with a dish of water in its crown; it drags horses and swimmers under, but bow to it and it must bow back, and spill its strength",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 2,
+      "dexterity": 3,
+      "intuition": 2,
+      "knowledge": 1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Grapple",
+      "Amphibious",
+      "Water Dish"
+    ],
+    "size": "small",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "adaro",
+    "name": "Adaro",
+    "description": "A sea spirit of the Solomon Islands, fish-finned and spear-horned, that rides waterspouts and rainbows and shoots poisonous flying fish at fishermen",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 3,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Harpoon",
+      "Amphibious",
+      "Waterspout Riding"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "ahuizotl",
+    "name": "Ahuizotl",
+    "description": "The “water-thorn” of the Aztecs: a sleek, dog-like beast of the lakes with a hand at the end of its tail, which pulls the unwary under",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 4,
+      "intuition": 2,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Drowning Grip",
+      "Amphibious",
+      "Darkvision"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "bunyip",
+    "name": "Bunyip",
+    "description": "The creature of the billabongs and swamps of south-eastern Australia, heard booming in the reeds at night, that drags down whatever comes to drink",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 2,
+      "intuition": 2,
+      "knowledge": -1,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Drowning Grip",
+      "Terrifying Bellow",
+      "Amphibious"
+    ],
+    "size": "large",
+    "speed": 3,
+    "threat": 3,
+    "nocturnal": true
+  },
+  {
+    "id": "zaratan",
+    "name": "Zaratan",
+    "description": "The turtle of the old sea-tales so vast that sailors take it for an island and make camp on its back — until they light a fire, and it dives",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 7,
+      "constitution": 8,
+      "dexterity": 0,
+      "intuition": 2,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Carapace",
+      "Massive Size",
+      "Swim"
+    ],
+    "size": "huge",
+    "speed": 2,
+    "threat": 4
+  },
+  {
+    "id": "umibozu",
+    "name": "Umibōzu",
+    "description": "The “sea monk” of Japan: a vast black dome that rises out of a calm sea and asks for a barrel, which must be given with its bottom knocked out, or it fills it and sinks the ship",
+    "category": "Aquatic",
+    "attributeModifiers": {
+      "strength": 7,
+      "constitution": 6,
+      "dexterity": 1,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Capsize",
+      "Engulf",
+      "Swim"
+    ],
+    "knownSpells": [
+      "tidal_wave"
+    ],
+    "size": "huge",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "giant_crocodile",
+    "name": "Giant Crocodile",
+    "description": "A crocodile older than the village and as long as a longboat, that waits motionless at the ford with only its eyes above the water",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 2,
+      "intuition": 2,
+      "knowledge": -3,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Death Roll Grapple",
+      "Thick Scales",
+      "Amphibious"
+    ],
+    "size": "large",
+    "speed": 3,
+    "threat": 3
+  },
+  {
+    "id": "sabre_tooth",
+    "name": "Sabre-Tooth Cat",
+    "description": "A great cat of the ice-age plains, with fangs as long as daggers, that hunts mammoth calves and anything else it can bring down",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 4,
+      "dexterity": 4,
+      "intuition": 2,
+      "knowledge": -3,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Pounce",
+      "Savage Attacks",
+      "Keen Smell"
+    ],
+    "size": "large",
+    "speed": 5,
+    "threat": 3
+  },
+  {
+    "id": "mammoth",
+    "name": "Woolly Mammoth",
+    "description": "A shaggy elephant of the frozen north, its tusks curled into great hoops, that should be long gone and still walks the tundra in herds",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 7,
+      "constitution": 7,
+      "dexterity": 1,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Trampling Charge",
+      "Thick Fur",
+      "Massive Size"
+    ],
+    "size": "huge",
+    "speed": 4,
+    "threat": 4
+  },
+  {
+    "id": "jackalope",
+    "name": "Jackalope",
+    "description": "The horned hare of the American West, which sings in a cowboy’s voice by the campfire and fights with its antlers when cornered",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 0,
+      "constitution": 0,
+      "dexterity": 5,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Nimble Escape",
+      "Antler Charge",
+      "Mimic Voices"
+    ],
+    "size": "tiny",
+    "speed": 6,
+    "threat": 1
+  },
+  {
+    "id": "al_miraj",
+    "name": "Al-Mi’raj",
+    "description": "A yellow hare with a single black spiral horn, from an island in the Indian Ocean; every beast flees from it, for it kills whatever it meets",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 1,
+      "constitution": 0,
+      "dexterity": 5,
+      "intuition": 1,
+      "knowledge": -2,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Horn Gore",
+      "Nimble Escape",
+      "Keen Smell"
+    ],
+    "size": "tiny",
+    "speed": 6,
+    "threat": 1
+  },
+  {
+    "id": "giant_porcupine",
+    "name": "Giant Porcupine",
+    "description": "A porcupine as big as a bear, slow and peaceable until touched, when it answers every blow with a fistful of barbed quills",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 4,
+      "dexterity": 2,
+      "intuition": 2,
+      "knowledge": -3,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Retaliating Quills",
+      "Spined Hide",
+      "Keen Smell"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "mokele_mbembe",
+    "name": "Mokele-Mbembe",
+    "description": "“The one who stops the rivers”: a long-necked beast of the Congo swamps, said to be as big as an elephant and to kill the hippos that stray into its pools",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 7,
+      "constitution": 7,
+      "dexterity": 1,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Trampling Charge",
+      "Thick Hide",
+      "Amphibious"
+    ],
+    "size": "huge",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "serpopard",
+    "name": "Serpopard",
+    "description": "A leopard with a serpent’s long neck, from the carved palettes of earliest Egypt, where two of them twine their necks together",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 4,
+      "intuition": 2,
+      "knowledge": -3,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Pounce",
+      "Keen Sight",
+      "Camouflage"
+    ],
+    "size": "large",
+    "speed": 5,
+    "threat": 2
+  },
+  {
+    "id": "nian",
+    "name": "Nian",
+    "description": "The horned beast that comes down from the mountains at the turn of the Chinese year to eat the crops, and flees from the colour red and the crack of firecrackers",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 4,
+      "dexterity": 3,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Rampage",
+      "Thick Hide",
+      "Intimidating Roar"
+    ],
+    "size": "large",
+    "speed": 5,
+    "threat": 3,
+    "seasons": [
+      "winter"
+    ]
+  },
+  {
+    "id": "chupacabra",
+    "name": "Chupacabra",
+    "description": "The “goat-sucker” of Puerto Rico and Mexico: a grey, spined, hairless thing that leaves goats drained of blood through two neat holes in the neck",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 2,
+      "dexterity": 4,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Blood Drain",
+      "Pounce",
+      "Darkvision"
+    ],
+    "size": "small",
+    "speed": 5,
+    "threat": 2,
+    "nocturnal": true
+  },
+  {
+    "id": "beast_of_gevaudan",
+    "name": "Beast of Gévaudan",
+    "description": "The man-eating wolf, if it was a wolf, that terrorised the Margeride from 1764 to 1767; the king’s own huntsmen could not kill it, and nobody agrees what it was",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 4,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": -2,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Relentless Pursuit",
+      "Savage Attacks",
+      "Keen Smell"
+    ],
+    "size": "large",
+    "speed": 5,
+    "threat": 3
+  },
+  {
+    "id": "bulgasari",
+    "name": "Bulgasari",
+    "description": "A Korean beast that grew from a grain of rice by eating needles, then pots, then swords, until no iron in the kingdom was safe and no blade could cut it",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 6,
+      "dexterity": 1,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Iron Hide",
+      "Devour Metal",
+      "Regeneration"
+    ],
+    "size": "large",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "giant_vampire_bat",
+    "name": "Giant Vampire Bat",
+    "description": "A bat wider across the wings than a man is tall, which lands softly on sleeping cattle — and sleeping travellers — to drink",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 2,
+      "dexterity": 5,
+      "intuition": 3,
+      "knowledge": -3,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Echolocation",
+      "Blood Drain",
+      "Flight"
+    ],
+    "size": "medium",
+    "speed": 6,
+    "threat": 2,
+    "nocturnal": true
+  },
+  {
+    "id": "terror_bird",
+    "name": "Terror Bird",
+    "description": "A flightless bird taller than a horse, all legs and hooked beak, that runs its prey down across the grasslands and breaks it with one blow",
+    "category": "Beasts",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 4,
+      "dexterity": 4,
+      "intuition": 2,
+      "knowledge": -3,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Charge",
+      "Rending Beak",
+      "Keen Sight"
+    ],
+    "size": "large",
+    "speed": 6,
+    "threat": 3
+  },
+  {
+    "id": "viper_nest",
+    "name": "Viper Nest",
+    "description": "A writhing knot of adders under a cairn stone, woken by a careless boot",
+    "category": "Swarms",
+    "attributeModifiers": {
+      "strength": 1,
+      "constitution": 2,
+      "dexterity": 4,
+      "intuition": 2,
+      "knowledge": -4,
+      "charisma": -3
+    },
+    "specialAbilities": [
+      "Swarm",
+      "Venomous Bite",
+      "Small Target"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "karkadann",
+    "name": "Karkadann",
+    "description": "The fierce one-horned beast of Persian and Indian lore, so savage it lets no other creature graze near it, and calmed only by the song of the ring-dove",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 2,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Goring Charge",
+      "Thick Hide",
+      "Keen Smell"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "peryton",
+    "name": "Peryton",
+    "description": "A stag with a bird’s wings and plumage that casts the shadow of a man; one is said to have sunk the fleet that sailed for Carthage",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 3,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Flight",
+      "Diving Attack",
+      "Antler Gore"
+    ],
+    "size": "medium",
+    "speed": 6,
+    "threat": 3
+  },
+  {
+    "id": "nue",
+    "name": "Nue",
+    "description": "A Japanese chimera with a monkey’s face, a tanuki’s body, a tiger’s legs and a snake for a tail, which came on a black cloud to sicken the emperor",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 3,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Cursed Cry",
+      "Night Vision",
+      "Flight"
+    ],
+    "knownSpells": [
+      "ill_fortune"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 3,
+    "nocturnal": true
+  },
+  {
+    "id": "qilin",
+    "name": "Qilin",
+    "description": "The scaled, one-horned beast of Chinese legend that walks without bending a blade of grass, comes at the birth of sages, and burns the wicked with holy fire",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 3,
+      "intuition": 4,
+      "knowledge": 3,
+      "charisma": 4
+    },
+    "specialAbilities": [
+      "Magic Resistance",
+      "Flame Mane",
+      "Hover"
+    ],
+    "knownSpells": [
+      "searing_word",
+      "bless"
+    ],
+    "size": "large",
+    "speed": 5,
+    "threat": 4
+  },
+  {
+    "id": "lamassu",
+    "name": "Lamassu",
+    "description": "A winged bull with a bearded man’s face and a horned crown, carved to guard the gates of an Assyrian palace, and woken",
+    "category": "Constructs",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 7,
+      "dexterity": 1,
+      "intuition": 3,
+      "knowledge": 3,
+      "charisma": 3
+    },
+    "specialAbilities": [
+      "Construct Immunity",
+      "Charge",
+      "Flight"
+    ],
+    "size": "large",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "sphinx",
+    "name": "Sphinx",
+    "description": "The lion-bodied, woman-headed guardian who sat outside Thebes and devoured all who could not answer her riddle",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 3,
+      "intuition": 4,
+      "knowledge": 5,
+      "charisma": 4
+    },
+    "specialAbilities": [
+      "Pounce",
+      "Magic Resistance",
+      "Flight"
+    ],
+    "knownSpells": [
+      "hold_person"
+    ],
+    "size": "large",
+    "speed": 5,
+    "threat": 4
+  },
+  {
+    "id": "gandaberunda",
+    "name": "Gandaberunda",
+    "description": "The two-headed eagle of Indian legend, strong enough to carry off elephants in its talons",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 5,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Multiple Heads",
+      "Flight",
+      "Talons"
+    ],
+    "size": "large",
+    "speed": 5,
+    "threat": 4
+  },
+  {
+    "id": "cockatrice",
+    "name": "Cockatrice",
+    "description": "A cock hatched from a serpent’s egg, half bird and half snake, whose breath withers grass and whose touch turns flesh to stone",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 2,
+      "dexterity": 3,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Petrifying Peck",
+      "Venomous Breath",
+      "Keen Sight"
+    ],
+    "size": "small",
+    "speed": 4,
+    "threat": 2
+  },
+  {
+    "id": "anzu",
+    "name": "Anzû",
+    "description": "The lion-headed storm-eagle of Mesopotamia, which stole the Tablet of Destinies from the gods and was brought down by the arrows of Ninurta",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 4,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": 2,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Flight",
+      "Talons",
+      "Storm Wings"
+    ],
+    "knownSpells": [
+      "thunderclap"
+    ],
+    "size": "large",
+    "speed": 6,
+    "threat": 4
+  },
+  {
+    "id": "siren",
+    "name": "Siren",
+    "description": "One of the winged singers of the Greek sea-rocks, whose song draws sailors onto the reef; the meadow behind them is white with bones",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 2,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": 2,
+      "charisma": 5
+    },
+    "specialAbilities": [
+      "Flight",
+      "Hypnotic Song",
+      "Magic Resistance"
+    ],
+    "knownSpells": [
+      "hold_person",
+      "luring_song"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "psoglav",
+    "name": "Psoglav",
+    "description": "A Serbian man-eater with a dog’s head, a single eye, iron teeth and horse’s legs, that lives in caves among the graves and gnaws the dead",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 3,
+      "intuition": 2,
+      "knowledge": -1,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Feast on Flesh",
+      "Darkvision",
+      "Iron Teeth"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "girtablullu",
+    "name": "Girtablullu",
+    "description": "A scorpion-man of Babylon, who keeps the gate of the mountain where the sun goes down; their glance is death, Gilgamesh was told",
+    "category": "Hybrids",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 3,
+      "intuition": 3,
+      "knowledge": 2,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Poison Sting",
+      "Steady Aim",
+      "Carapace"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "kongamato",
+    "name": "Kongamato",
+    "description": "The “breaker of boats” of the Zambian swamps: a red, leather-winged flying thing with a toothed beak, that overturns canoes",
+    "category": "Draconic",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 2,
+      "dexterity": 5,
+      "intuition": 2,
+      "knowledge": -2,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Flight",
+      "Swooping Attack",
+      "Keen Sight"
+    ],
+    "size": "medium",
+    "speed": 6,
+    "threat": 2
+  },
+  {
+    "id": "mushussu",
+    "name": "Mušḫuššu",
+    "description": "The scaled dragon of Marduk on the Ishtar Gate of Babylon: a serpent’s head and horn, a lion’s forelegs, an eagle’s hind claws and a scorpion’s tail",
+    "category": "Draconic",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 4,
+      "dexterity": 3,
+      "intuition": 3,
+      "knowledge": 2,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Poison Sting",
+      "Thick Scales",
+      "Talons"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "ninki_nanka",
+    "name": "Ninki Nanka",
+    "description": "The dragon of the Gambia river swamps, with a horse’s head and a crest of fire; to see it, people say, is to die of a fever soon after",
+    "category": "Draconic",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 5,
+      "dexterity": 2,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Dread Gaze",
+      "Thick Scales",
+      "Amphibious"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 4
+  },
+  {
+    "id": "kitsune",
+    "name": "Kitsune",
+    "description": "A fox spirit of Japan that grows a tail for every hundred years of its life; at nine it is wise, golden and very dangerous, and lights foxfire in the hills",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 2,
+      "dexterity": 5,
+      "intuition": 4,
+      "knowledge": 4,
+      "charisma": 4
+    },
+    "specialAbilities": [
+      "Illusion",
+      "Shapechange",
+      "Magic Resistance"
+    ],
+    "knownSpells": [
+      "fire_bolt",
+      "ill_fortune"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 3
+  },
+  {
+    "id": "nekomata",
+    "name": "Nekomata",
+    "description": "A cat that has lived too long, until its tail splits in two; it walks on its hind legs, speaks, and makes the dead dance like puppets",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 2,
+      "dexterity": 5,
+      "intuition": 3,
+      "knowledge": 2,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Animate Dead",
+      "Shadow Stealth",
+      "Pounce"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 2,
+    "nocturnal": true
+  },
+  {
+    "id": "bake_danuki",
+    "name": "Bake-Danuki",
+    "description": "A shape-shifting raccoon dog of Japanese tales, a trickster and a glutton, which drums on its belly on moonlit nights",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 1,
+      "constitution": 2,
+      "dexterity": 3,
+      "intuition": 3,
+      "knowledge": 2,
+      "charisma": 3
+    },
+    "specialAbilities": [
+      "Illusion",
+      "Play Dead",
+      "Belly Drum"
+    ],
+    "knownSpells": [
+      "thunderclap"
+    ],
+    "size": "small",
+    "speed": 4,
+    "threat": 1
+  },
+  {
+    "id": "baku",
+    "name": "Baku",
+    "description": "The dream-eater of China and Japan, made from the parts left over when the other animals were finished; call it and it eats a nightmare, and perhaps your other dreams",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 2,
+      "intuition": 3,
+      "knowledge": 3,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Devour Dreams",
+      "Magic Resistance",
+      "Night Vision"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "wampus_cat",
+    "name": "Wampus Cat",
+    "description": "A great cat of the Appalachian hills, half woman and half cougar by some accounts, that screams in the dark beyond the firelight",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 2,
+      "dexterity": 5,
+      "intuition": 3,
+      "knowledge": -1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Pounce",
+      "Shadow Stealth",
+      "Terrifying Glare"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 2,
+    "nocturnal": true
+  },
+  {
+    "id": "strix",
+    "name": "Strix",
+    "description": "The screech-owl of Roman fears, a bird of ill omen that comes by night to feed on the blood of the sleeping",
+    "category": "Vampires",
+    "attributeModifiers": {
+      "strength": 1,
+      "constitution": 1,
+      "dexterity": 5,
+      "intuition": 3,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Blood Drain",
+      "Flight",
+      "Silent Stealth"
+    ],
+    "size": "small",
+    "speed": 6,
+    "threat": 2,
+    "nocturnal": true
+  },
+  {
+    "id": "impundulu",
+    "name": "Impundulu",
+    "description": "The lightning bird of the Zulu and Xhosa, as tall as a man and white as a storm cloud; its wings beat thunder, and it drinks blood",
+    "category": "Elementals",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 5,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Flight",
+      "Blood Drain",
+      "Lightning Strike"
+    ],
+    "knownSpells": [
+      "shock_lance"
+    ],
+    "size": "medium",
+    "speed": 6,
+    "threat": 3
+  },
+  {
+    "id": "kasa_obake",
+    "name": "Kasa-Obake",
+    "description": "An old paper umbrella that, after a hundred years, opens one eye, sticks out a long tongue and hops about on its single leg",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 1,
+      "constitution": 1,
+      "dexterity": 3,
+      "intuition": 1,
+      "knowledge": -1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Long Tongue Snatch",
+      "Nimble Escape",
+      "Hover"
+    ],
+    "size": "small",
+    "speed": 3,
+    "threat": 1
+  },
+  {
+    "id": "chochin_obake",
+    "name": "Chōchin-Obake",
+    "description": "A paper lantern that has torn open into a grinning mouth and a single eye, and lolls its tongue out at people walking home late",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 0,
+      "constitution": 1,
+      "dexterity": 3,
+      "intuition": 2,
+      "knowledge": 0,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Fire Touch",
+      "Hover",
+      "Illusion"
+    ],
+    "knownSpells": [
+      "fire_bolt"
+    ],
+    "size": "small",
+    "speed": 3,
+    "threat": 1,
+    "nocturnal": true
+  },
+  {
+    "id": "ittan_momen",
+    "name": "Ittan-Momen",
+    "description": "A long strip of white cotton that flies by night in Kagoshima and wraps itself round the faces and throats of those it meets",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 1,
+      "constitution": 1,
+      "dexterity": 4,
+      "intuition": 1,
+      "knowledge": -2,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Strangle",
+      "Flight",
+      "Camouflage"
+    ],
+    "size": "small",
+    "speed": 5,
+    "threat": 1,
+    "nocturnal": true
+  },
+  {
+    "id": "kamaitachi",
+    "name": "Kamaitachi",
+    "description": "Three weasels riding a whirlwind through the mountains of Japan: the first knocks you down, the second cuts you with sickle claws, the third salves the wound",
+    "category": "Swarms",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 1,
+      "dexterity": 5,
+      "intuition": 2,
+      "knowledge": -1,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Whirlwind",
+      "Razor Claws",
+      "Swarm"
+    ],
+    "size": "medium",
+    "speed": 6,
+    "threat": 2
+  },
+  {
+    "id": "tengu",
+    "name": "Tengu",
+    "description": "A crow-headed mountain goblin of Japan, a master of the sword who teaches warriors and punishes the proud, and raises gales with a fan of feathers",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 5,
+      "intuition": 4,
+      "knowledge": 3,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Parry",
+      "Flight",
+      "Wind Fan"
+    ],
+    "knownSpells": [
+      "repulsion"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 3
+  },
+  {
+    "id": "yuki_onna",
+    "name": "Yuki-Onna",
+    "description": "The snow woman of Japan, white-skinned in a white kimono, who walks the drifts in blizzards and breathes the life out of travellers",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 3,
+      "dexterity": 4,
+      "intuition": 4,
+      "knowledge": 3,
+      "charisma": 5
+    },
+    "specialAbilities": [
+      "Chilling Breath",
+      "Cold Immunity",
+      "Hover"
+    ],
+    "knownSpells": [
+      "cone_of_frost"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 3,
+    "seasons": [
+      "winter"
+    ]
+  },
+  {
+    "id": "noppera_bo",
+    "name": "Noppera-Bō",
+    "description": "A faceless ghost of Japanese roads: it looks like anybody until it turns and wipes a hand down its face, and there is nothing there",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 1,
+      "constitution": 2,
+      "dexterity": 2,
+      "intuition": 2,
+      "knowledge": 1,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Horrifying Visage",
+      "Illusion",
+      "Darkvision"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 1
+  },
+  {
+    "id": "hyakume",
+    "name": "Hyakume",
+    "description": "A Japanese goblin covered in a hundred eyes, which keeps watch over temples by night; if you see it, run, for one of its eyes will follow you home",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 3,
+      "dexterity": 2,
+      "intuition": 4,
+      "knowledge": 2,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "See Invisibility",
+      "Keen Sight",
+      "Evil Eye"
+    ],
+    "knownSpells": [
+      "blinding_flash"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "jorogumo",
+    "name": "Jorōgumo",
+    "description": "A spider of Japan that has lived four hundred years and takes the shape of a beautiful woman, who invites lone men home and binds them in silk",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 4,
+      "intuition": 4,
+      "knowledge": 3,
+      "charisma": 5
+    },
+    "specialAbilities": [
+      "Web Spinning",
+      "Spider Climb",
+      "Illusion"
+    ],
+    "knownSpells": [
+      "web",
+      "charm_person"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "camazotz",
+    "name": "Camazotz",
+    "description": "The death-bat of the Maya underworld, which took the head of one of the Hero Twins in the House of Bats",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 3,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Echolocation",
+      "Rending Claws",
+      "Flight"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 3,
+    "nocturnal": true
+  },
+  {
+    "id": "tikbalang",
+    "name": "Tikbalang",
+    "description": "A tall, horse-headed spirit of the Philippine forests that leads travellers round in circles; wear your shirt inside out and it loses you",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 4,
+      "dexterity": 4,
+      "intuition": 2,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Misdirection",
+      "Charge",
+      "Keen Smell"
+    ],
+    "size": "large",
+    "speed": 5,
+    "threat": 3
+  },
+  {
+    "id": "curupira",
+    "name": "Curupira",
+    "description": "The red-haired forest guardian of Brazil whose feet face backwards, so that hunters following its tracks walk away from it, and are lost",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 2,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": 2,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Misdirection",
+      "Call the Wood",
+      "Tree Stride"
+    ],
+    "size": "small",
+    "speed": 5,
+    "threat": 2
+  },
+  {
+    "id": "la_llorona",
+    "name": "La Llorona",
+    "description": "The weeping woman of Mexico, who wanders the riverbanks in white crying for her drowned children; hearing her close is safer than hearing her far",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 3,
+      "dexterity": 3,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 3
+    },
+    "specialAbilities": [
+      "Wail of Death",
+      "Drowning Grip",
+      "Incorporeal"
+    ],
+    "knownSpells": [
+      "death_wail"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 3,
+    "nocturnal": true
+  },
+  {
+    "id": "tokoloshe",
+    "name": "Tokoloshe",
+    "description": "A small, hairy water sprite of Zulu belief, sent by sorcerers to make trouble; people raise their beds on bricks to keep out of its reach",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 1,
+      "constitution": 1,
+      "dexterity": 4,
+      "intuition": 2,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Invisibility",
+      "Strangle",
+      "Amphibious"
+    ],
+    "size": "tiny",
+    "speed": 4,
+    "threat": 1,
+    "nocturnal": true
+  },
+  {
+    "id": "likho",
+    "name": "Likho",
+    "description": "One-Eyed Likho, bad luck itself in Slavic tales: a gaunt, one-eyed woman who fastens on the unfortunate and will not be shaken off",
+    "category": "Spirits",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 2,
+      "intuition": 4,
+      "knowledge": 2,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Misfortune",
+      "Night Vision",
+      "Magic Resistance"
+    ],
+    "knownSpells": [
+      "ill_fortune"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 3
+  },
+  {
+    "id": "mothman",
+    "name": "Mothman",
+    "description": "A tall grey winged figure with red eyes like headlamps, seen near Point Pleasant, West Virginia, in the months before the bridge fell",
+    "category": "Aberrations",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 4,
+      "intuition": 4,
+      "knowledge": 2,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Flight",
+      "Dread Omen",
+      "Night Vision"
+    ],
+    "knownSpells": [
+      "blinding_flash"
+    ],
+    "size": "medium",
+    "speed": 6,
+    "threat": 3,
+    "nocturnal": true
+  },
+  {
+    "id": "ccoa",
+    "name": "Ccoa",
+    "description": "The storm cat of the Quechua: a grey cat with dark stripes whose eyes pour hail onto the crops of those who make it no offerings",
+    "category": "Elementals",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 3,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Freezing Gaze",
+      "Pounce",
+      "Cold Immunity"
+    ],
+    "knownSpells": [
+      "cone_of_frost"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 3
+  },
+  {
+    "id": "jiangshi",
+    "name": "Jiangshi",
+    "description": "The hopping corpse of China, stiff in its Qing official’s robes, which feeds on the breath of the living and is stopped by a paper charm slapped on its brow",
+    "category": "Undead",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 5,
+      "dexterity": 1,
+      "intuition": 1,
+      "knowledge": -1,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Life Drain",
+      "Stiff Limbs",
+      "Darkvision"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2,
+    "nocturnal": true
+  },
+  {
+    "id": "nukekubi",
+    "name": "Nukekubi",
+    "description": "By day an ordinary person; by night the head comes loose and flies about looking for prey, and if its body is moved it can never go back",
+    "category": "Undead",
+    "attributeModifiers": {
+      "strength": 2,
+      "constitution": 2,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Flying",
+      "Savage Attacks",
+      "Night Vision"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 2,
+    "nocturnal": true
+  },
+  {
+    "id": "manananggal",
+    "name": "Manananggal",
+    "description": "A Filipino vampire who leaves her legs standing in the dark and flies off on bat’s wings, trailing her innards, to hunt; salt the legs and she cannot rejoin them",
+    "category": "Vampires",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Flight",
+      "Blood Drain",
+      "Proboscis Tongue"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 3,
+    "nocturnal": true
+  },
+  {
+    "id": "aswang",
+    "name": "Aswang",
+    "description": "The shape-shifting flesh-eater of the Philippines, a neighbour by day and a beast by night, with a long tongue to reach down through the thatch",
+    "category": "Vampires",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 3,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Feast on Flesh",
+      "Shapeshift Camouflage",
+      "Night Vision"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 3,
+    "nocturnal": true
+  },
+  {
+    "id": "adze",
+    "name": "Adze",
+    "description": "The vampire of the Ewe people, which travels as a swarm of fireflies; caught, it becomes a hunched little man, and it drinks blood and spreads sickness",
+    "category": "Swarms",
+    "attributeModifiers": {
+      "strength": 1,
+      "constitution": 1,
+      "dexterity": 5,
+      "intuition": 2,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Swarm",
+      "Blood Drain",
+      "Disease"
+    ],
+    "size": "medium",
+    "speed": 5,
+    "threat": 2,
+    "nocturnal": true
+  },
+  {
+    "id": "oni",
+    "name": "Oni",
+    "description": "A horned, red-skinned ogre of Japan in a tiger-skin loincloth, carrying an iron club; beans thrown at the turn of the year drive it out of the house",
+    "category": "Giants",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 5,
+      "dexterity": 2,
+      "intuition": 2,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Crushing Blow",
+      "Thick Hide",
+      "Intimidating Roar"
+    ],
+    "size": "large",
+    "speed": 3,
+    "threat": 3
+  },
+  {
+    "id": "yeti",
+    "name": "Yeti",
+    "description": "The shaggy white ape-man of the high Himalaya, glimpsed between the snows and known by its footprints, heading up where nobody can follow",
+    "category": "Giants",
+    "attributeModifiers": {
+      "strength": 5,
+      "constitution": 5,
+      "dexterity": 3,
+      "intuition": 2,
+      "knowledge": -1,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Bear Hug",
+      "Cold Immunity",
+      "Camouflage"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "mapinguari",
+    "name": "Mapinguari",
+    "description": "A one-eyed giant of the Amazon with a gaping mouth in its belly and fur no arrow will go through; its stink fills the forest before it comes",
+    "category": "Giants",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 6,
+      "dexterity": 1,
+      "intuition": 2,
+      "knowledge": 0,
+      "charisma": -2
+    },
+    "specialAbilities": [
+      "Thick Hide",
+      "Rending Claws",
+      "Terrifying Roar"
+    ],
+    "size": "large",
+    "speed": 3,
+    "threat": 4
+  },
+  {
+    "id": "ifrit",
+    "name": "Ifrit",
+    "description": "A jinn of smokeless fire out of the Arabian tales, vast and cunning, who keeps a bargain to the letter and no further",
+    "category": "Elementals",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 5,
+      "dexterity": 3,
+      "intuition": 3,
+      "knowledge": 3,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Fire Form",
+      "Flight",
+      "Magic Resistance"
+    ],
+    "knownSpells": [
+      "fireball"
+    ],
+    "size": "large",
+    "speed": 5,
+    "threat": 4
+  },
+  {
+    "id": "rakshasa",
+    "name": "Rakshasa",
+    "description": "A tiger-headed demon of Hindu epic, a shape-shifter and an eater of men, whose hands are turned backwards",
+    "category": "Demons",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 4,
+      "intuition": 4,
+      "knowledge": 4,
+      "charisma": 4
+    },
+    "specialAbilities": [
+      "Illusion",
+      "Magic Resistance",
+      "Feast on Flesh"
+    ],
+    "knownSpells": [
+      "hold_person",
+      "charm_person"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 4
+  },
+  {
+    "id": "kishi",
+    "name": "Kishi",
+    "description": "A demon of Angola with two faces: a handsome man’s in front, to charm, and a hyena’s behind, with jaws that cannot be prised open",
+    "category": "Demons",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 4,
+      "dexterity": 3,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 3
+    },
+    "specialAbilities": [
+      "Charm Resistance",
+      "Savage Attacks",
+      "Keen Smell"
+    ],
+    "size": "medium",
+    "speed": 4,
+    "threat": 3
+  },
+  {
+    "id": "ammit",
+    "name": "Ammit",
+    "description": "The Devourer of the Dead, crocodile-headed, lion-bodied and hippopotamus-hipped, who waits by the scales of judgement to eat the hearts that weigh heavier than a feather",
+    "category": "Demons",
+    "attributeModifiers": {
+      "strength": 6,
+      "constitution": 5,
+      "dexterity": 2,
+      "intuition": 3,
+      "knowledge": 2,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Consume Life",
+      "Terrifying Glare",
+      "Thick Hide"
+    ],
+    "size": "large",
+    "speed": 4,
+    "threat": 4
+  },
+  {
+    "id": "jersey_devil",
+    "name": "Jersey Devil",
+    "description": "The thirteenth child of Mother Leeds, born in the Pine Barrens in 1735, which turned into a horse-headed, bat-winged thing and flew up the chimney",
+    "category": "Demons",
+    "attributeModifiers": {
+      "strength": 4,
+      "constitution": 3,
+      "dexterity": 4,
+      "intuition": 3,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Terrifying Shriek",
+      "Flight",
+      "Rending Claws"
+    ],
+    "size": "medium",
+    "speed": 6,
+    "threat": 3,
+    "nocturnal": true
+  },
+  {
+    "id": "blemmyae",
+    "name": "Blemmyae",
+    "description": "One of the headless men of Libya and Nubia described by Pliny and Mandeville, whose eyes and mouth are set in their chests",
+    "category": "Humanoids",
+    "attributeModifiers": {
+      "strength": 3,
+      "constitution": 3,
+      "dexterity": 2,
+      "intuition": 2,
+      "knowledge": 0,
+      "charisma": -1
+    },
+    "specialAbilities": [
+      "Shield Wall",
+      "Powerful Build",
+      "Darkvision"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "crown_levy",
+    "name": "Crown Levy",
+    "description": "Pressed into the Crown’s service at harvest time, and counting the days",
+    "category": "Soldiers",
+    "faction": "crown",
+    "attributeModifiers": {
+      "strength": 2,
+      "dexterity": 2,
+      "constitution": 2,
+      "intuition": 1,
+      "knowledge": 0,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Shield Wall"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 1
+  },
+  {
+    "id": "crown_man_at_arms",
+    "name": "Crown Man-at-Arms",
+    "description": "A paid soldier of the Crown, in mail and a royal surcoat",
+    "category": "Soldiers",
+    "faction": "crown",
+    "attributeModifiers": {
+      "strength": 4,
+      "dexterity": 3,
+      "constitution": 4,
+      "intuition": 2,
+      "knowledge": 1,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Shield Wall",
+      "Martial Drill"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "crown_knight",
+    "name": "Crown Knight",
+    "description": "Holds land of the Crown for forty days’ service a year, and gives them gladly",
+    "category": "Soldiers",
+    "faction": "crown",
+    "attributeModifiers": {
+      "strength": 5,
+      "dexterity": 3,
+      "constitution": 4,
+      "intuition": 2,
+      "knowledge": 2,
+      "charisma": 3
+    },
+    "specialAbilities": [
+      "Charge",
+      "Parry",
+      "Rally"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 3
+  },
+  {
+    "id": "covenant_warden",
+    "name": "Covenant Warden",
+    "description": "Keeps the shrine roads for the Covenant, with a mace and a short temper",
+    "category": "Soldiers",
+    "faction": "covenant",
+    "attributeModifiers": {
+      "strength": 3,
+      "dexterity": 1,
+      "constitution": 3,
+      "intuition": 2,
+      "knowledge": 1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Hardy"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 1
+  },
+  {
+    "id": "covenant_zealot",
+    "name": "Covenant Zealot",
+    "description": "Has taken a vow to fear nothing but the breaking of the old bargains",
+    "category": "Soldiers",
+    "faction": "covenant",
+    "attributeModifiers": {
+      "strength": 4,
+      "dexterity": 3,
+      "constitution": 3,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Reckless",
+      "Brave"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "covenant_rite_keeper",
+    "name": "Covenant Rite-Keeper",
+    "description": "Speaks the old rites over the Covenant’s fighters, and the older curses over its enemies",
+    "category": "Soldiers",
+    "faction": "covenant",
+    "attributeModifiers": {
+      "strength": 2,
+      "dexterity": 2,
+      "constitution": 3,
+      "intuition": 4,
+      "knowledge": 5,
+      "charisma": 3
+    },
+    "specialAbilities": [
+      "Rally",
+      "Magic Resistance"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 3,
+    "knownSpells": [
+      "searing_word",
+      "bless"
+    ]
+  },
+  {
+    "id": "consortium_guard",
+    "name": "Consortium Guard",
+    "description": "Hired to stand at a warehouse door, and now sent rather further",
+    "category": "Soldiers",
+    "faction": "consortium",
+    "attributeModifiers": {
+      "strength": 2,
+      "dexterity": 3,
+      "constitution": 2,
+      "intuition": 2,
+      "knowledge": 1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Cunning"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 1
+  },
+  {
+    "id": "consortium_bowman",
+    "name": "Consortium Bowman",
+    "description": "Paid by the arrow, and keeps count",
+    "category": "Soldiers",
+    "faction": "consortium",
+    "attributeModifiers": {
+      "strength": 2,
+      "dexterity": 5,
+      "constitution": 2,
+      "intuition": 3,
+      "knowledge": 1,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Steady Aim",
+      "Keen Sight"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "consortium_sellsword",
+    "name": "Consortium Sellsword",
+    "description": "A captain of hired blades under a trade house’s contract, and worth every coin of it",
+    "category": "Soldiers",
+    "faction": "consortium",
+    "attributeModifiers": {
+      "strength": 4,
+      "dexterity": 4,
+      "constitution": 3,
+      "intuition": 3,
+      "knowledge": 2,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Parry",
+      "Riposte",
+      "Command"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 3
+  },
+  {
+    "id": "freeholder_militia",
+    "name": "Freeholder Militia",
+    "description": "A village’s own, turned out with a spear and the rest of the street behind them",
+    "category": "Soldiers",
+    "faction": "freeholders",
+    "attributeModifiers": {
+      "strength": 2,
+      "dexterity": 2,
+      "constitution": 3,
+      "intuition": 2,
+      "knowledge": 0,
+      "charisma": 1
+    },
+    "specialAbilities": [
+      "Brave"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 1
+  },
+  {
+    "id": "freeholder_archer",
+    "name": "Freeholder Archer",
+    "description": "Learned the bow at the village butts every Sunday since boyhood",
+    "category": "Soldiers",
+    "faction": "freeholders",
+    "attributeModifiers": {
+      "strength": 2,
+      "dexterity": 5,
+      "constitution": 2,
+      "intuition": 3,
+      "knowledge": 0,
+      "charisma": 0
+    },
+    "specialAbilities": [
+      "Steady Aim",
+      "Keen Sight"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 2
+  },
+  {
+    "id": "freeholder_champion",
+    "name": "Freeholder Champion",
+    "description": "The strongest arm in the valley, chosen to stand in front when the taxmen come",
+    "category": "Soldiers",
+    "faction": "freeholders",
+    "attributeModifiers": {
+      "strength": 5,
+      "dexterity": 3,
+      "constitution": 4,
+      "intuition": 2,
+      "knowledge": 0,
+      "charisma": 2
+    },
+    "specialAbilities": [
+      "Charge",
+      "Hardy",
+      "Rally"
+    ],
+    "size": "medium",
+    "speed": 3,
+    "threat": 3
+  }
+]

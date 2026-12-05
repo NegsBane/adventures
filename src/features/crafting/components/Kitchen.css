@@ -1,0 +1,478 @@
+/* ---- The Crafting tab: recipes and the stove --------------------------- */
+
+.kitchen-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.kitchen-craft {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+
+.kitchen-craft select {
+  font-size: 0.85rem;
+  padding: 0.15rem 0.35rem;
+}
+
+.kitchen-cook,
+.kitchen-ready {
+  color: var(--color-text-secondary);
+}
+
+.kitchen-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-left: auto;
+  color: var(--color-text-secondary);
+}
+
+.kitchen-tier h5 {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.kitchen-tier ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/*
+ * What can be made stands out; what cannot stays readable. Dimmed rather than hidden or
+ * disabled, because choosing a recipe the party cannot make yet is how a player finds out
+ * what to look for.
+ */
+.kitchen-recipe {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 0.25rem 0.45rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-background-alt);
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kitchen-recipe .shop-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kitchen-recipe.ready {
+  border-color: var(--color-success, #9ece6a);
+  background: var(--color-success-light, rgba(158, 206, 106, 0.15));
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.kitchen-recipe.chosen {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.kitchen-mark {
+  color: var(--color-success, #9ece6a);
+  flex: none;
+}
+
+.kitchen-dish {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.kitchen-dish h4 {
+  margin: 0 0 0.15rem;
+}
+
+.kitchen-ingredients {
+  list-style: none;
+  margin: 0 0 0.6rem;
+  padding: 0;
+}
+
+.kitchen-ingredients li {
+  display: grid;
+  grid-template-columns: 1.2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0;
+  font-size: 0.85rem;
+}
+
+.kitchen-ingredients .have .kitchen-tick { color: var(--color-success, #9ece6a); }
+.kitchen-ingredients .missing { color: var(--color-text-muted); }
+.kitchen-ingredients .missing .kitchen-tick { color: var(--color-error, #f7768e); }
+
+.kitchen-result {
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  font-size: 0.85rem;
+}
+
+.kitchen-result.succeeded { border-color: var(--color-success, #9ece6a); }
+.kitchen-result.failed { border-color: var(--color-warning, #e0af68); }
+
+/* ---- The stove: two seconds of a pot on the fire ----------------------- */
+
+.kitchen-cooking {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background-alt);
+  font-size: 0.85rem;
+}
+
+.kitchen-stove {
+  position: relative;
+  width: 72px;
+  height: 78px;
+}
+
+.kitchen-pot {
+  position: absolute;
+  left: 8px;
+  bottom: 14px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: 56px;
+  height: 34px;
+  padding-top: 2px;
+  border-radius: 4px 4px 22px 22px;
+  background: linear-gradient(#55555f, #2b2b33);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+/* The dish, being stirred. */
+.kitchen-pot img,
+.kitchen-pot .item-icon-fallback {
+  animation: kitchen-stir 0.5s ease-in-out infinite alternate;
+}
+
+.kitchen-flame {
+  position: absolute;
+  left: 22px;
+  bottom: 0;
+  width: 28px;
+  height: 14px;
+  border-radius: 50% 50% 40% 40%;
+  background: radial-gradient(circle at 50% 80%, #ffd27a, #ff8c3a 55%, #d9381e);
+  transform-origin: 50% 100%;
+  animation: kitchen-flicker 0.18s ease-in-out infinite alternate;
+}
+
+.kitchen-steam {
+  position: absolute;
+  bottom: 44px;
+  width: 8px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(220, 220, 230, 0.55);
+  filter: blur(1.5px);
+  opacity: 0;
+  animation: kitchen-steam 1s ease-out infinite;
+}
+
+.kitchen-steam:nth-child(1) { left: 18px; }
+.kitchen-steam:nth-child(2) { left: 32px; animation-delay: 0.33s; }
+.kitchen-steam:nth-child(3) { left: 46px; animation-delay: 0.66s; }
+
+@keyframes kitchen-stir {
+  from { transform: translate(-3px, 2px) rotate(-8deg); }
+  to { transform: translate(3px, 0) rotate(8deg); }
+}
+
+@keyframes kitchen-flicker {
+  from { transform: scale(0.9, 0.85); }
+  to { transform: scale(1.05, 1.15); }
+}
+
+@keyframes kitchen-steam {
+  0% { transform: translateY(0) scaleX(1); opacity: 0; }
+  30% { opacity: 0.8; }
+  100% { transform: translateY(-30px) scaleX(1.6); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kitchen-pot img,
+  .kitchen-pot .item-icon-fallback,
+  .kitchen-flame,
+  .kitchen-steam {
+    animation: none;
+  }
+
+  .kitchen-steam { opacity: 0.5; }
+}
+
+/* ---- The smithy: the same bench, with a search box and an anvil -------- */
+
+.kitchen-search {
+  font-size: 0.8rem;
+  padding: 0.15rem 0.4rem;
+  width: 9rem;
+}
+
+.workshop-anvil {
+  position: relative;
+  width: 80px;
+  height: 70px;
+}
+
+/* The anvil: a face, a waist and a foot. */
+.workshop-block {
+  position: absolute;
+  left: 12px;
+  bottom: 0;
+  width: 56px;
+  height: 26px;
+  background: linear-gradient(#5a5a64, #2b2b33);
+  clip-path: polygon(0 0, 100% 0, 90% 35%, 70% 45%, 75% 100%, 25% 100%, 30% 45%, 10% 35%);
+}
+
+/* The piece being worked, lying on the face. */
+.workshop-piece {
+  position: absolute;
+  left: 27px;
+  bottom: 24px;
+}
+
+.workshop-hammer {
+  position: absolute;
+  left: 46px;
+  bottom: 30px;
+  width: 26px;
+  height: 6px;
+  border-radius: 2px;
+  background: #8a6a44;
+  transform-origin: 100% 50%;
+  animation: workshop-strike 0.5s ease-in infinite;
+}
+
+.workshop-hammer::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: -5px;
+  width: 9px;
+  height: 16px;
+  border-radius: 2px;
+  background: #4a4a52;
+}
+
+.workshop-spark {
+  position: absolute;
+  left: 40px;
+  bottom: 30px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ffd27a;
+  box-shadow: 0 0 4px #ff8c3a;
+  opacity: 0;
+  animation: workshop-spark 0.5s ease-out infinite;
+}
+
+.workshop-spark:nth-child(2) { --spark-x: 14px; animation-delay: 0.05s; }
+.workshop-spark:nth-child(3) { --spark-x: -12px; animation-delay: 0.1s; }
+
+@keyframes workshop-strike {
+  0% { transform: rotate(-45deg); }
+  70% { transform: rotate(0deg); }
+  100% { transform: rotate(-45deg); }
+}
+
+@keyframes workshop-spark {
+  0%, 60% { transform: translate(0, 0); opacity: 0; }
+  65% { opacity: 1; }
+  100% { transform: translate(var(--spark-x, 4px), -22px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workshop-hammer,
+  .workshop-spark {
+    animation: none;
+  }
+}
+
+/*
+ * The recipe list scrolls on its own, and the chosen recipe stays where it is.
+ *
+ * Both columns were one scroll, so picking a recipe two hundred lines down put its details
+ * two hundred lines up, off the top of the sheet. Now the list has its own height and its own
+ * scrollbar, and the detail column sits beside it however far down the list has gone. On a
+ * narrow sheet the columns stack, and the list keeps the same cap so the detail is never more
+ * than one list-height below it.
+ */
+.kitchen .kitchen-book {
+  max-height: min(58vh, 640px);
+  overflow-y: auto;
+  padding-right: 0.35rem;
+  overscroll-behavior: contain;
+}
+
+.kitchen .kitchen-detail {
+  position: sticky;
+  top: 0;
+  align-self: start;
+}
+
+/* What a recipe makes, in the pack's own words, set apart from what it costs. */
+.kitchen-makes {
+  margin: 0 0 0.4rem;
+  padding: 0.45rem 0.6rem;
+  border-left: 3px solid var(--color-primary);
+  border-radius: 4px;
+  background: var(--color-background-alt);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+/*
+ * Where an ingredient comes from — `RecipeNav.tsx`. The row grows a column for it: the tick,
+ * the name, these, and who is carrying it.
+ */
+.kitchen-ingredients li {
+  grid-template-columns: 1.2rem minmax(0, 1fr) auto auto;
+}
+
+.ingredient-sources {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+
+.ingredient-gathered,
+.ingredient-recipe {
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* Green, as the ground it comes off: something to go out and harvest. */
+.ingredient-gathered {
+  border: 1px solid #5f9a4a;
+  color: #4f8a3a;
+  background: rgba(95, 154, 74, 0.12);
+  cursor: help;
+}
+
+/* A link, not an action: it opens a recipe and makes nothing. `background` restated because
+ * `index.css` fills every bare button. */
+.ingredient-recipe {
+  border: 1px solid var(--color-primary);
+  color: var(--color-primary);
+  background: transparent;
+  cursor: pointer;
+}
+
+.ingredient-recipe:hover,
+.ingredient-recipe:focus-visible {
+  background: var(--color-primary-bg);
+  color: var(--color-primary);
+}
+
+/* The star beside a recipe's name. */
+.recipe-focus {
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+  font-weight: 500;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.recipe-focus:hover {
+  background: var(--color-background-light);
+  color: var(--color-text);
+}
+
+.recipe-focus.on {
+  border-color: #d4a72c;
+  color: #a57d12;
+  background: rgba(212, 167, 44, 0.14);
+}
+
+/* The way back to the focused recipe, above the bench. */
+.crafting-focus {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid #d4a72c;
+  border-radius: 8px;
+  background: rgba(212, 167, 44, 0.1);
+  font-size: 0.85rem;
+}
+
+.crafting-focus-star {
+  color: #d4a72c;
+}
+
+.crafting-focus .panel-note {
+  margin: 0;
+}
+
+.crafting-focus-clear {
+  margin-left: auto;
+  padding: 0 0.35rem;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.crafting-focus-clear:hover {
+  background: transparent;
+  color: var(--color-text);
+}
+
+/* On the road the badge is a button that marks the resource on the minimap — `RecipeNav`. */
+button.ingredient-gathered {
+  font: inherit;
+  font-size: 0.68rem;
+  cursor: pointer;
+}
+
+button.ingredient-gathered:hover {
+  background: rgba(95, 154, 74, 0.24);
+  color: #3f7a2a;
+}
+
+button.ingredient-gathered.tracked {
+  border-color: #c9a400;
+  color: #7a6200;
+  background: rgba(255, 225, 77, 0.35);
+}

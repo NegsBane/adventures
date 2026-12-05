@@ -1,0 +1,178 @@
+/*
+ * The prologue, over everything.
+ *
+ * Its own surface rather than the shared `Modal`: that one is sized for a form, and this is
+ * a picture with a voice reading under it. The plate is the largest thing on screen because
+ * the plate is what a player looks at while they listen.
+ */
+
+.story-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(4, 5, 10, 0.86);
+  backdrop-filter: blur(3px);
+}
+
+/*
+ * Its own colours, not the app's.
+ *
+ * This read `var(--color-surface)` and the app's theme is **light** — so the panel came out
+ * white, the borders and pips vanished, and the cream last line of every screen was cream on
+ * white. Reported as unreadable, and it was.
+ *
+ * Dark on purpose rather than repaired to match the theme: the plates are dark, the backdrop
+ * behind it is dark, and this is the one moment in the game that is a film rather than a
+ * screen. A cinematic that changed colour with the interface would be a cinematic nobody had
+ * composed.
+ */
+.story-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(60rem, 100%);
+  max-height: 96vh;
+  background: #171a22;
+  color: #e6e9ef;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0.75rem;
+  box-shadow: 0 2rem 4rem rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+  outline: none;
+}
+
+.story-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.85rem 1.1rem 0.6rem;
+}
+
+.story-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.story-book {
+  font-size: 0.75rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #98a0b3;
+}
+
+.story-close {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: inherit;
+  opacity: 0.6;
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 0.2rem 0.4rem;
+}
+
+.story-close:hover { opacity: 1; }
+
+/*
+ * The plate.
+ *
+ * The source images are 1376×768 — far more than the panel wants — so the height is capped
+ * against the viewport and the image fills the box. Capped in `vh` rather than pixels so a
+ * short window gives the words room instead of pushing them off the bottom.
+ */
+.story-plate {
+  height: min(38vh, 22rem);
+  flex: none;
+  background: #0a0c12;
+  overflow: hidden;
+}
+
+.story-plate img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.story-words {
+  padding: 1rem 1.4rem 0.4rem;
+  overflow-y: auto;
+  line-height: 1.62;
+  font-size: 0.97rem;
+}
+
+.story-words p {
+  margin: 0 0 0.8rem;
+}
+
+/*
+ * The last line of a screen is usually the one that lands.
+ *
+ * Warm and brighter than the body rather than dimmer — the first version was a pale cream
+ * that worked against the dark panel it was designed for and disappeared entirely once the
+ * panel turned out to be white.
+ */
+.story-words p:last-child {
+  color: #f3e3bd;
+  font-weight: 500;
+}
+
+.story-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem 1.1rem 0.9rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/*
+ * The buttons get the panel's palette too, and this is the same fault as the note above.
+ *
+ * `.btn--secondary` is an outline: transparent fill, `var(--color-text)` for the words. The
+ * app's theme is **light**, so that variable is a near-black — which is correct everywhere
+ * else in the game and is *dark text on a #171a22 panel* here. `Skip` was unreadable, and
+ * so was `Exit` on the last screen, which is the one control a returning player actually
+ * wants.
+ *
+ * Fixed the way the panel itself was: given the cinematic's own colours rather than made to
+ * agree with the interface. A theme change must not be able to make the prologue
+ * unreadable again, and a variable is exactly the thing that could.
+ */
+.story-foot .btn--secondary {
+  color: #e6e9ef;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.story-foot .btn--secondary:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.5);
+  color: #ffffff;
+}
+
+/* Where you are in it, which a story that turns its own pages badly needs. */
+.story-pips {
+  display: flex;
+  gap: 0.35rem;
+  list-style: none;
+  margin: 0 auto 0 0;
+  padding: 0;
+}
+
+.story-pips li {
+  width: 1.6rem;
+  height: 0.22rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: background 200ms ease;
+}
+
+.story-pips li.past { background: rgba(255, 255, 255, 0.45); }
+.story-pips li.now { background: #e8c874; }
+
+@media (max-height: 44rem) {
+  .story-plate { height: 26vh; }
+}

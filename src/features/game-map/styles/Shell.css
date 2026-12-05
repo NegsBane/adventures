@@ -1,0 +1,1598 @@
+/*
+ * The frame, the overworld and the party roster.
+ *
+ * The three-column layout, the tab strips, the world map and its tiles, and the
+ * cards down the left-hand side.
+ *
+ * One of four stretches of what was a single 3,258-line stylesheet. They are imported
+ * by `GameMap.css` **in their original order**, because the cascade is the order — a
+ * split that shuffled them would change the page.
+ */
+/* Game area. Replaces the stylesheet for the removed skill-check test harness. */
+
+/*
+ * Fills whatever the section gives it, rather than centring inside a fixed width. The map
+ * is the game and wants every pixel; App.css puts the section into a 100vh flex column.
+ */
+.game-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  padding: 1rem;
+}
+
+/* The map runs to the window's edges; only the screens that are not the map are padded. */
+.game-container--map {
+  padding: 0;
+}
+
+.game-status,
+.game-error {
+  padding: 1rem;
+  border-radius: 8px;
+  margin: 1rem 0;
+}
+
+.game-status {
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.game-error {
+  background: var(--color-error-light);
+  border: 1px solid var(--color-error);
+  color: var(--color-error);
+}
+
+/* ---- Layout ------------------------------------------------------------- */
+
+/*
+ * The map, and nothing beside it.
+ *
+ * This was three columns — the party left, the map centre, contextual cards right. Both
+ * sidebars are gone: what they held is laid over the map's corners (`Hud.css`), so the
+ * map has the full width of the window in every context.
+ *
+ * The height chain matters and is easy to break: every ancestor from `.app-container`
+ * (100vh) down to the grid needs `min-height: 0`, or a flex child refuses to shrink below
+ * its content and the whole column overflows instead of its inner list scrolling.
+ */
+.game-stage {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The single child fills it, rather than sitting at its natural height. */
+.game-stage > * {
+  flex: 1;
+  min-height: 0;
+}
+
+/* ---- Tab strips --------------------------------------------------------- */
+
+/*
+ * The tab strip wraps rather than overflowing.
+ *
+ * It was `display: flex` with `flex: 1` tabs and no wrap. A flex item will not shrink below
+ * its own content width by default, so once the strip held seven tabs the row was wider
+ * than the card and the last one — Travel — was sliced in half by the panel's
+ * `overflow: hidden`. Wrapping to a second row keeps every tab readable at every width,
+ * which is what a tab strip is for.
+ */
+.context-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-background-alt);
+}
+
+.context-tab {
+  /* Grow to share a row, never shrink below the label. */
+  flex: 1 0 auto;
+  white-space: nowrap;
+  padding: 0.6rem 0.55rem;
+  border: none;
+  background: none;
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+
+/*
+ * The global `button:hover` in index.css paints a dark indigo background. This rule only
+ * set a dark text colour, so hovering a tab produced near-black on near-black. Both halves
+ * are stated here rather than relying on what the global does.
+ */
+.context-tab:hover,
+.context-tab:focus-visible {
+  background: var(--color-primary-hover);
+  color: #fff;
+}
+
+/* The active tab keeps its own look even while hovered — it is where you already are. */
+.context-tab.active:hover {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.context-tab.active {
+  color: var(--color-text);
+  background: var(--color-surface);
+  border-bottom-color: var(--color-primary, #7aa2f7);
+}
+
+.context-tab-count {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--color-border);
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+
+.context-body {
+  padding: 0.85rem;
+}
+
+/*
+ * The guild and quest cards were standalone cards when they sat above the map. Inside the
+ * sidebar the context panel is the card, so they drop their own frame rather than nesting
+ * one box inside another.
+ */
+.context-body .guild-panel,
+.context-body .quest-panel {
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.panel-empty {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  font-style: italic;
+  margin: 0 0 0.5rem;
+}
+
+.panel-note {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  margin: 0.75rem 0 0;
+  line-height: 1.5;
+}
+
+/* ---- Fast travel -------------------------------------------------------- */
+
+.travel-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+}
+
+/*
+ * A destination card: a column of text, and a button beside it.
+ *
+ * `align-items: start` rather than `center`, because the rows are different heights and
+ * centring each one against the tallest made the text drift line by line.
+ *
+ * Every text row is pinned to column 1 — see the note on `.travel-goal`, which was the
+ * one that was not and which cost the card its name.
+ */
+.travel-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.15rem 0.6rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background-alt);
+}
+
+.travel-head {
+  grid-column: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+/*
+ * The name, which is the thing a player is actually looking for.
+ *
+ * Allowed to **wrap** onto a second line rather than being ellipsised on one. The
+ * ellipsis was the right call while the card was one tight row and it stopped being one
+ * when the card grew a goal line: a long dungeon name now has somewhere to go, and a
+ * name is the one part of a card that should never be the thing that gives way.
+ */
+.travel-head strong {
+  min-width: 0;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * Monospaced and quiet. A coordinate is read digit by digit rather than skimmed, and
+ * `flex: none` keeps it whole while the name beside it takes the ellipsis — the name is the
+ * part a player can still recognise from half of it.
+ */
+.travel-where {
+  flex: none;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.68rem;
+  color: var(--color-text-muted);
+  letter-spacing: 0.02em;
+}
+
+.travel-mark {
+  color: var(--color-text-muted);
+}
+
+.travel-entry.city .travel-mark { color: var(--color-warning, #e0af68); }
+
+.travel-detail {
+  grid-column: 1;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+/* What the place is, above what the journey costs: the settlement, then the road to it. */
+.travel-size {
+  grid-column: 1;
+  font-size: 0.78rem;
+  color: var(--color-text-secondary, var(--color-text-muted));
+}
+
+/*
+ * Pinned rather than auto-placed, because an entry is now two or three rows tall depending on
+ * whether the destination is a settlement — and the button should not wander down the card.
+ */
+.travel-entry .btn {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  align-self: center;
+}
+
+/* ---- Travel controls ---------------------------------------------------- */
+
+.travel-controls {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.6rem;
+}
+
+.travel-filter {
+  flex: 1;
+  min-width: 0;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-background-alt);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 0.8rem;
+}
+
+.travel-order select {
+  padding: 0.3rem 0.35rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-background-alt);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+/*
+ * Present to a screen reader, absent to everything else.
+ *
+ * The order control already says what it is through `aria-label`; this is for the visible
+ * label a sighted user does not need beside a four-word dropdown but which keeps the markup
+ * honest about what the control is for.
+ */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- Travel groups ------------------------------------------------------ */
+
+/*
+ * Towns and ruins are separate errands, so they get separate lists rather than one list
+ * sorted by distance with a glyph telling them apart.
+ */
+.travel-group + .travel-group {
+  margin-top: 0.9rem;
+}
+
+/*
+ * A button that has to read as a heading.
+ *
+ * The global `button` styling in index.css paints a background and a border, both of which
+ * would turn a section label into a chunky control the eye stops on. Stripped back to a row
+ * of text, with the hover state doing the work of saying it can be clicked.
+ */
+.travel-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  width: 100%;
+  margin: 0 0 0.4rem;
+  padding: 0.15rem 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.travel-heading:hover,
+.travel-heading:focus-visible {
+  background: none;
+  color: var(--color-text);
+}
+
+/* Fixed width so the label does not shuffle sideways as the marker changes. */
+.travel-fold {
+  display: inline-block;
+  width: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.travel-count {
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--color-border);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* ---- Minimap ------------------------------------------------------------ */
+
+/*
+ * The overworld grid is centred inside this wrapper, so the wrapper is what the minimap
+ * is positioned against. It already has `overflow: hidden`, which is what keeps the
+ * overlay clipped to the map rather than escaping over the sidebar.
+ */
+.overworld-grid-wrap {
+  position: relative;
+}
+
+/*
+ * Upper right, offset from both edges.
+ *
+ * `pointer-events: none` so the map underneath stays clickable — the minimap is something
+ * you glance at, and a dead rectangle over the top corner of the world would cost more
+ * than it is worth.
+ */
+.minimap-overlay {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 2;
+  line-height: 0;
+  pointer-events: none;
+  border: 2px solid #fff;
+  border-radius: 4px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+
+/*
+ * Sized by the component, not here: the on-screen size is derived from the tile count and
+ * MINIMAP_SCALE, so there is one place to change how big it is.
+ *
+ * `pixelated` is what makes the upscale legible. Without it the browser interpolates and a
+ * coastline becomes a grey smear.
+ */
+.minimap-canvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #000;
+}
+
+/*
+ * The map, and anything pinned over it.
+ *
+ * Exists only to be the positioning context. An absolutely positioned child is placed against
+ * its nearest *positioned* ancestor: `.play-view` is not one, and `.dungeon-view` scrolls — so
+ * without this wrapper the minimap was placed against the viewport and turned up in the corner
+ * of the browser window, above the page header, which is where it was found.
+ */
+.play-stage {
+  position: relative;
+
+  /*
+   * And it has to carry the height through, not merely hold a corner.
+   *
+   * `.play-view` is a flex column and `.dungeon-view` claims what the header and log leave
+   * with `flex: 1`. Dropping a plain wrapper between them cut that chain: the wrapper took
+   * only its content height and the map shrank to the size of its own grid, leaving a band of
+   * empty page underneath it. A wrapper added for positioning has to be transparent to
+   * layout, which means inheriting the sizing of the thing it wrapped.
+   */
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+}
+
+/*
+ * The local minimap: same corner, same white border, same reasoning.
+ *
+ * Matching the overworld’s treatment on purpose. A player who has learned that the thing
+ * in the top-right corner is "where am I in all this" should not have to learn it twice.
+ */
+.local-map-overlay {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 2;
+  pointer-events: none;
+  border: 2px solid #fff;
+  border-radius: 4px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+  background: #12121a;
+}
+
+.local-map {
+  display: flex;
+  flex-direction: column;
+  line-height: 0;
+}
+
+.local-map-canvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* The canvas and what is marked over it, in the canvas's own screen pixels. */
+.local-map-figure {
+  position: relative;
+}
+
+/* A street into the next quarter: a magenta dot, as on the town map. */
+.local-map-crossing,
+.local-map-exit {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #ff00ff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+
+/* A way out of town: the same dot, in the minimap's green for the way out (`OUT_COLOUR`). */
+.local-map-exit {
+  background: #3fbf6f;
+}
+
+/* Which quarter, or which floor. The place’s own name is already in the header. */
+.local-map-label {
+  line-height: 1.2;
+  padding: 2px 4px;
+  font-size: 0.68rem;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- Overworld header actions ------------------------------------------- */
+
+.overworld-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* ---- Settings (Games menu → Settings…) ---------------------------------- */
+
+.settings-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.settings-group {
+  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.15));
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem 0.75rem;
+  margin: 0;
+}
+
+.settings-group legend {
+  padding: 0 0.35rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+}
+
+.settings-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.settings-option input {
+  margin-top: 0.2rem;
+  cursor: pointer;
+}
+
+.settings-option span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+/* The modal is dark and its body inherits the page's dark text, so the names are set light. */
+.settings-option strong {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.settings-option small {
+  color: var(--color-text-muted);
+  line-height: 1.35;
+}
+
+/* ---- Party panel -------------------------------------------------------- */
+
+.party-panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 1rem;
+}
+
+.party-panel-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.party-panel-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--color-text);
+}
+
+.party-count {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.party-members {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.party-member {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: var(--color-background-alt);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.member-avatar {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--color-background-light);
+}
+
+.member-avatar svg,
+.member-avatar img {
+  width: 100%;
+  height: 100%;
+}
+
+.member-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.member-name {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.member-meta {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+  margin-bottom: 0.5rem;
+}
+
+/* Health */
+
+/*
+ * The bar sits under its own label now — see the note in `PartyPanel`. The margin moved
+ * with it, because a gap above the bar is what pushed it into the experience line.
+ */
+.health-bar {
+  height: 6px;
+  background: var(--color-background-light);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 0.15rem;
+}
+
+.health-fill {
+  height: 100%;
+  background: var(--color-success);
+  transition: width 0.2s ease;
+}
+
+.member-health.wounded .health-fill { background: var(--color-warning); }
+.member-health.critical .health-fill,
+.member-health.down .health-fill { background: var(--color-error); }
+
+.health-text {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+/* Encumbrance — ADR-001 requires load state to stay visible during play. */
+
+.member-load {
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: baseline;
+}
+
+.load-detail { color: var(--color-text-muted); }
+
+.load-penalty {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.weight-light { color: var(--color-success); }
+.weight-heavy { color: var(--color-warning); }
+.weight-overburdened { color: var(--color-error); }
+
+.party-hint {
+  margin-top: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+/* ---- New game ----------------------------------------------------------- */
+
+.new-game-setup,
+.game-empty-state {
+  max-width: 620px;
+  margin: 2rem auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 1.75rem;
+}
+
+.game-empty-state h3,
+.new-game-header h3 {
+  margin: 0 0 0.5rem;
+  color: var(--color-text);
+}
+
+.game-empty-state p,
+.new-game-header p {
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+  margin-bottom: 1rem;
+}
+
+.character-choices {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.character-choice {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  text-align: left;
+  background: var(--color-background-alt);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.character-choice:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-bg);
+}
+
+.character-choice.selected {
+  background: var(--color-primary-selected-bg);
+  border-color: var(--color-primary-selected);
+}
+
+.choice-avatar {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--color-background-light);
+}
+
+.choice-avatar svg,
+.choice-avatar img {
+  width: 100%;
+  height: 100%;
+}
+
+.choice-details {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.choice-name { font-weight: 600; }
+
+.choice-meta {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+/* ---- Play view ---------------------------------------------------------- */
+
+.play-view {
+  background: var(--color-background-alt);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 1rem;
+  min-width: 0;
+}
+
+.play-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.play-header h3 {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.explore-hint {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.turn-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+}
+
+.turn-label {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.turn-round,
+.turn-movement {
+  color: var(--color-text-secondary);
+}
+
+/* ---- Dungeon grid ------------------------------------------------------- */
+
+.dungeon-view {
+  overflow: auto;
+  max-width: 100%;
+  border: 2px solid var(--color-text);
+  border-radius: 6px;
+  background: #1a1a1a;
+}
+
+.dungeon-grid {
+  display: grid;
+  width: max-content;
+}
+
+/*
+ * Sized from the tile, as the overworld's are — see `.overworld-tile`.
+ *
+ * `--terrain` is the ground's picture, set per cell where its terrain has one
+ * (`utils/TerrainPictures.ts`). It is the bottom background layer. Any rule below that
+ * paints its own background (an exit's glow, a gate's bars) lists it last, so the effect
+ * sits on the ground rather than replacing it.
+ */
+.dungeon-cell {
+  background-image: var(--terrain, none);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8em;
+  font-weight: bold;
+  user-select: none;
+  position: relative;
+}
+
+.dungeon-cell.void {
+  background: #1a1a1a;
+}
+
+.dungeon-cell[role='button'] {
+  cursor: pointer;
+}
+
+/* Movement range overlay */
+.dungeon-cell.reachable::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 2px solid var(--color-info);
+  border-radius: 3px;
+  pointer-events: none;
+  opacity: 0.75;
+}
+
+.dungeon-cell.active-entity {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+  z-index: 1;
+}
+
+/*
+ * Whose turn it is, in a fight.
+ *
+ * The blue ring above marks whoever the player is steering and is right for that job. In
+ * combat it is the wrong job and the wrong colour: the reachable cells are drawn in the same
+ * blue, so the one tile that matters most was the least distinguishable thing on a screen
+ * full of blue. Reported as "make more clear whose combat turn it is", and it was fair.
+ *
+ * Red, thicker, and it pulses — the pulse rather than more red because the map already uses
+ * red for a hostile token, and a second static red would read as another enemy. Movement is
+ * the one channel nothing else on the map is using.
+ */
+.dungeon-cell.taking-turn {
+  outline: 3px solid #ff4d4d;
+  outline-offset: -3px;
+  z-index: 2;
+  animation: taking-turn-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes taking-turn-pulse {
+  0%, 100% { box-shadow: inset 0 0 0 3px rgba(255, 77, 77, 0.85); }
+  50%      { box-shadow: inset 0 0 0 3px rgba(255, 77, 77, 0.25); }
+}
+
+/* Somebody who cannot see the animation still gets the ring. */
+@media (prefers-reduced-motion: reduce) {
+  .dungeon-cell.taking-turn { animation: none; }
+}
+
+.cell-symbol { opacity: 0.85; }
+
+/* Entity tokens sit above the terrain layer. */
+.entity-token {
+  width: 65%;
+  height: 65%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8em;
+  color: #fff;
+  border: 2px solid rgba(0, 0, 0, 0.45);
+}
+
+/*
+ * A creature's health, as a thin bar along the foot of its token. The party's is on the
+ * portraits; a monster's was nowhere, which left the one number that decides whether to
+ * press on or run entirely unknown.
+ */
+.entity-token { position: relative; }
+.token-health {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -0.45em;
+  height: 0.3em;
+  min-height: 3px;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+/*
+ * A block, or its width is ignored: the fill is a `<span>`, and inside the token it was
+ * inline — a width on an inline box does nothing, so every creature's bar drew as the empty
+ * black track. The portrait's bar gets the same from `.party-portrait .health-fill`.
+ */
+.token-health .health-fill {
+  display: block;
+}
+
+.entity-token.party   { background: var(--color-info); }
+
+/* A companion who is down: lying where they fell, greyed, so they can be found and tended. */
+.entity-token.party.fallen {
+  transform: rotate(90deg);
+  opacity: 0.75;
+  filter: grayscale(0.7);
+  box-shadow: 0 0 0 2px var(--color-error);
+}
+.entity-token.hostile { background: var(--color-error); }
+.entity-token.neutral { background: var(--color-warning); }
+
+/*
+ * A token showing its portrait carries its side in the ring instead of the fill, which the
+ * picture covers. The ring is the faction colour, so party, hostile and neutral still read
+ * apart at a glance.
+ */
+.entity-token.party:has(> .token-face)   { border-color: var(--color-info); }
+.entity-token.hostile:has(> .token-face) { border-color: var(--color-error); }
+.entity-token.neutral:has(> .token-face) { border-color: var(--color-warning); }
+
+/*
+ * The portrait, clipped to the token's circle. The clip is on the face rather than the
+ * token so the health bar and the condition dot, which sit over the token's edge, are not
+ * cut off with it.
+ */
+/* Every generated picture: sized by whatever holds it, never by the SVG's own width. */
+.picture {
+  display: inline-block;
+  flex: none;
+  line-height: 0;
+  vertical-align: middle;
+}
+
+.picture svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/*
+ * A townsperson on the map. Ringed in the pink the `☺` was drawn in, so a player who
+ * learned that colour still finds them, and round like the tokens, because they are people.
+ */
+.person-token {
+  width: 72%;
+  height: 72%;
+  border-radius: 50%;
+  border: 2px solid #ff69b4;
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.7);
+  display: flex;
+}
+
+/* A conveyance beside its name, in the travel chip and the party panel. */
+.conveyance-picture {
+  width: 1.5em;
+  height: 1.5em;
+  margin-right: 0.3em;
+}
+
+/* And larger, in the stable's and the shipwright's list, where it is what you are buying. */
+.conveyance-picture.large {
+  width: 40px;
+  height: 40px;
+  margin-right: 0.6rem;
+  border-radius: 6px;
+  background: var(--color-background-light);
+}
+
+/* A place in the fast-travel list, with a tick over its corner once it is done. */
+.travel-mark { position: relative; display: inline-flex; }
+.travel-picture { width: 1.6em; height: 1.6em; }
+.travel-done {
+  position: absolute;
+  right: -0.3em;
+  bottom: -0.2em;
+  font-size: 0.8em;
+  line-height: 1;
+}
+
+.token-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.token-face svg,
+.token-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- Event log ---------------------------------------------------------- */
+
+/*
+ * The event log, in the sidebar.
+ *
+ * It used to be `.play-log`, a strip under the renderer — which meant the map **resized
+ * every time a line arrived**, so a busy fight moved the cell you were about to click.
+ * In a tab it can be as tall as the column and the map never changes size.
+ *
+ * `max-height` in `vh` rather than pixels, because the tab body is the full height of a
+ * sidebar that follows the window: a fixed 160px would waste a tall screen and overflow
+ * a short one.
+ */
+.log-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.85rem;
+  max-height: min(62vh, 560px);
+  overflow-y: auto;
+}
+
+.log-list li {
+  padding: 0.25rem 0.1rem;
+  border-bottom: 1px solid var(--color-border);
+  line-height: 1.35;
+}
+
+.log-list li:last-child { border-bottom: none; }
+
+.log-info    { color: var(--color-text-secondary); }
+.log-combat  { color: var(--color-text); }
+.log-success { color: var(--color-success); font-weight: 600; }
+.log-danger  { color: var(--color-error); font-weight: 600; }
+
+/* ---- Overworld ---------------------------------------------------------- */
+
+.overworld-view,
+.location-view {
+  background: var(--color-background-alt);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 1rem;
+  min-width: 0;
+}
+
+.location-bar {
+  margin-bottom: 0.75rem;
+}
+
+.overworld-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.overworld-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.overworld-title h3 {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.overworld-coords {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.overworld-hint {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.overworld-grid-wrap {
+  overflow: auto;
+  border: 2px solid var(--color-text);
+  border-radius: 6px;
+  background: #0d1b2a;
+}
+
+.overworld-grid {
+  display: grid;
+  width: max-content;
+}
+
+/*
+ * Everything inside a tile is sized from the tile, not in pixels.
+ *
+ * The grid sets its font to 60% of the tile inline (the tile size is computed, see
+ * `Viewport.ts`), and each rule below is a proportion of that — the ratios are exactly the
+ * pixel sizes this used to hard-code at a 34 px tile, so a tile of any size looks like the
+ * same picture. Fixed pixels were fine while tiles were capped at 34; at 64 they drew
+ * small pips in large squares.
+ */
+/* `--terrain` is the biome's picture (`biomePictureAt`), as on a map cell. */
+.overworld-tile {
+  background-image: var(--terrain, none);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6em;
+  line-height: 1;
+  user-select: none;
+  position: relative;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.overworld-tile.impassable {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.overworld-tile[role='button'] {
+  cursor: pointer;
+}
+
+/*
+ * Adjacent, enterable tiles are not framed.
+ *
+ * They had a white border each, which drew a box of eight frames around the party wherever
+ * it stood and hid the ground they were meant to point at. The only neighbours they left
+ * unframed were impassable ones, and those already read as what they are: deep water and
+ * peaks. The tile's tooltip still says "click to step here", and `.reachable` stays on the
+ * tile for the playtest readers.
+ */
+
+.overworld-tile.party-here {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+  z-index: 1;
+}
+
+.overworld-party {
+  width: 72%;
+  height: 72%;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9em;
+  font-weight: 700;
+  border: 2px solid rgba(0, 0, 0, 0.5);
+}
+
+/*
+ * A place, as a picture on a pale badge.
+ *
+ * The pale fill is what lets a drawing read on any ground: the pictures are mid-tone stone
+ * and timber, which is the same range the biome palette lives in, and without a backing a
+ * town on scrub would be the smudge described below.
+ */
+.overworld-location {
+  width: 84%;
+  height: 84%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  border: 2px solid rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.location-picture {
+  width: 86%;
+  height: 86%;
+}
+
+/*
+ * A settlement, ringed in a colour no ground in the game is.
+ *
+ * It was #2b1a0a — dark brown on grassland, on sand, on scrub. A biome tile is a mid-tone
+ * earth colour by definition, so any glyph picked to look *natural* on one disappears into
+ * the next, and a town four tiles off was a smudge. Reported as *difficult to see*.
+ *
+ * Magenta is the one hue the biome palette never reaches for, which is the whole argument
+ * for it: it cannot be confused with terrain because no terrain is that colour. It was the
+ * glyph's colour; now that the glyph is a picture, it is the ring's.
+ */
+.overworld-location.city { border-color: #ff2fd0; }
+
+.overworld-location.dungeon { border-color: #7a1414; }
+
+.overworld-location.poi { border-color: #c9a43a; }
+
+.overworld-symbol { opacity: 0.55; }
+
+/*
+ * Something to harvest: a copper seam, a flock, a fruit tree — see `features/gathering`.
+ *
+ * Drawn standing on the ground rather than in a ringed badge, so a node never looks like a
+ * place to enter. The shadow under it is what keeps it legible on any terrain, the job the
+ * ring does for a settlement.
+ */
+/*
+ * A party's base, on every tile it covers (`bases/utils/BaseLocation.ts`). No badge: the marker
+ * stands on the tile's own country, which shows through it, and a resource node on a tile the
+ * base has grown into sits on top of it.
+ */
+.overworld-location.base {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.7));
+}
+
+.overworld-location.base .location-picture {
+  width: 96%;
+  height: 96%;
+  opacity: 0.85;
+}
+
+/*
+ * One tile of a base grown over several, drawn edge to edge so its wall runs on into the next
+ * tile's (`LocationPictures.joinedBaseMarker`). No shadow: cast at each tile's edge, it drew a
+ * dark seam down the middle of a wall.
+ */
+.overworld-location.base.joined {
+  filter: none;
+}
+
+.overworld-location.base.joined .location-picture {
+  width: 100%;
+  height: 100%;
+  opacity: 0.92;
+}
+
+.overworld-location.base .overworld-node {
+  position: absolute;
+  inset: 18%;
+  width: auto;
+  height: auto;
+}
+
+.overworld-node {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 78%;
+  height: 78%;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.8));
+  pointer-events: none;
+}
+
+.node-picture {
+  width: 100%;
+  height: 100%;
+}
+
+.overworld-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 0.6rem;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.overworld-note { font-style: italic; }
+
+.encounter-banner {
+  margin-left: 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-error);
+}
+
+.overworld-stranded {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+  background: var(--color-error-light);
+  border: 1px solid var(--color-error);
+  border-radius: 8px;
+  color: var(--color-error);
+  font-size: 0.9rem;
+}
+
+.defeat-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--color-error-light);
+  border: 1px solid var(--color-error);
+  border-radius: 8px;
+  width: 100%;
+}
+
+.defeat-text {
+  flex: 1;
+  min-width: 220px;
+  font-size: 0.9rem;
+  color: var(--color-error);
+}
+
+/* ---- Guild ---------------------------------------------------------------- */
+
+.guild-panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.guild-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.guild-header h3 { margin: 0; color: var(--color-text); }
+
+.guild-purse {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.guild-message {
+  font-size: 0.85rem;
+  color: var(--color-info);
+  background: var(--color-primary-bg);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.guild-section { margin-bottom: 1rem; }
+
+.guild-section h4 {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  color: var(--color-text);
+}
+
+.guild-empty {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.guild-wounded {
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--color-error);
+  margin-bottom: 0.6rem;
+}
+
+.guild-wounded li { padding: 0.15rem 0; }
+
+.hire-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.hire-offer {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--color-background-alt);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.hire-details {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.hire-name { font-weight: 600; color: var(--color-text); font-size: 0.9rem; }
+
+.hire-meta { font-weight: 400; color: var(--color-text-secondary); }
+
+.hire-life-event {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.hire-cost {
+  font-size: 0.85rem;
+  color: var(--color-warning);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.guild-note {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.overworld-conditions {
+  font-size: 0.8rem;
+  color: var(--color-info);
+  background: var(--color-primary-bg);
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+}
+
+/* What the party owns that carries them. Group property, so it sits under the roster. */
+.party-conveyances,
+.party-fieldcraft {
+  margin-top: 0.6rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.party-conveyances h4,
+.party-fieldcraft h4 {
+  margin: 0 0 0.3rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.party-fieldcraft p {
+  margin: 0.15rem 0;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+/* Stealth, on the overworld's title bar — see `OverworldView`. */
+.overworld-stealth {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.party-conveyances ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.party-conveyances li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+}
+
+.conveyance-pace {
+  margin-left: auto;
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.overworld-conveyance {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  background: var(--color-surface-alt, rgba(0, 0, 0, 0.06));
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+  white-space: nowrap;
+}
+
+/* The canvas and the rings over it, in the canvas's own screen pixels. */
+.minimap-figure {
+  position: relative;
+}
+
+/*
+ * A node of the marked resource — `MiniMap.tracked`. A ring rather than a dot so the ground
+ * under it still shows; yellow because nothing else on the minimap is.
+ */
+.minimap-resource {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #ffe14d;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+/* The picker under the minimap. The overlay lets clicks through to the map; this takes them. */
+.minimap-track {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.3rem;
+  line-height: 1.2;
+  font-size: 0.72rem;
+  color: #ffe14d;
+  background: rgba(0, 0, 0, 0.6);
+  pointer-events: auto;
+}
+
+.minimap-track select {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.72rem;
+  padding: 0.05rem 0.2rem;
+}

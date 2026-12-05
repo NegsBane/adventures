@@ -1,0 +1,1747 @@
+[
+  {
+    "id": "fire_bolt",
+    "name": "Fire Bolt",
+    "description": "A dart of flame, no bigger than a thrown knife and considerably hotter.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 8
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "1d4+1",
+        "element": "fire"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "burning",
+        "rounds": 2
+      }
+    ],
+    "focus": 0,
+    "targets": "enemies"
+  },
+  {
+    "id": "frost_touch",
+    "name": "Frost Touch",
+    "description": "The cold of a winter door handle, delivered on purpose.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "touch"
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "1d6",
+        "element": "frost"
+      }
+    ],
+    "focus": 0,
+    "targets": "enemies"
+  },
+  {
+    "id": "guiding_light",
+    "name": "Guiding Light",
+    "description": "A steady glow at shoulder height. It follows, and it does not gutter.",
+    "skillId": "religion",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "light",
+        "radius": 4,
+        "rounds": 20
+      }
+    ],
+    "focus": 0,
+    "targets": "allies"
+  },
+  {
+    "id": "shock_lance",
+    "name": "Shock Lance",
+    "description": "One long crack of light between you and something you dislike.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 9
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "2d6",
+        "element": "lightning"
+      }
+    ],
+    "focus": 2,
+    "targets": "enemies"
+  },
+  {
+    "id": "acid_splash",
+    "name": "Acid Splash",
+    "description": "Thrown underarm. It keeps working after it lands, which is the point.",
+    "skillId": "alchemy",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 6
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "1d6",
+        "element": "acid"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "corroded",
+        "rounds": 3
+      }
+    ],
+    "focus": 2,
+    "targets": "enemies"
+  },
+  {
+    "id": "shadow_bolt",
+    "name": "Shadow Bolt",
+    "description": "Something cold goes past your ear on its way somewhere worse.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 7
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "2d4",
+        "element": "shadow"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "blinded",
+        "rounds": 1
+      }
+    ],
+    "focus": 3,
+    "targets": "enemies"
+  },
+  {
+    "id": "searing_word",
+    "name": "Searing Word",
+    "description": "Said once, clearly, at something that should not be here.",
+    "skillId": "religion",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 6
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "2d8",
+        "element": "radiant"
+      }
+    ],
+    "focus": 4,
+    "targets": "enemies"
+  },
+  {
+    "id": "disintegrate",
+    "name": "Disintegrate",
+    "description": "A thin green line. Whatever it touches stops being a shape.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 5
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "6d6",
+        "element": "force"
+      }
+    ],
+    "focus": 8,
+    "targets": "enemies"
+  },
+  {
+    "id": "arcane_dart",
+    "name": "Arcane Dart",
+    "description": "Raw shaped intent. It is not fire or frost; it is simply meant.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 8
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "1d6+1",
+        "element": "arcane"
+      }
+    ],
+    "focus": 1,
+    "targets": "enemies"
+  },
+  {
+    "id": "fireball",
+    "name": "Fireball",
+    "description": "Arrives as a bead and leaves as a room-sized regret.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 7
+    },
+    "shape": {
+      "kind": "circle",
+      "radius": 2
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "3d6",
+        "element": "fire"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "burning",
+        "rounds": 2
+      }
+    ],
+    "focus": 5,
+    "targets": "enemies"
+  },
+  {
+    "id": "cone_of_frost",
+    "name": "Cone of Frost",
+    "description": "A corridor of winter, about four paces of it.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "cone",
+      "length": 4
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "2d6",
+        "element": "frost"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "frozen",
+        "rounds": 1
+      }
+    ],
+    "focus": 4,
+    "targets": "enemies"
+  },
+  {
+    "id": "lightning_lance",
+    "name": "Lightning Lance",
+    "description": "Everything standing in a line finds out at the same time.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 9
+    },
+    "shape": {
+      "kind": "line",
+      "length": 9
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "3d8",
+        "element": "lightning"
+      }
+    ],
+    "focus": 5,
+    "targets": "enemies"
+  },
+  {
+    "id": "thunderclap",
+    "name": "Thunderclap",
+    "description": "One flat bang, and everything nearby is suddenly further away.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "burst",
+      "radius": 1
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "1d6",
+        "element": "force"
+      },
+      {
+        "kind": "shift",
+        "cells": 2,
+        "away": true
+      }
+    ],
+    "focus": 2,
+    "targets": "enemies"
+  },
+  {
+    "id": "choking_cloud",
+    "name": "Choking Cloud",
+    "description": "Yellow-green, low to the ground, and in no hurry to disperse.",
+    "skillId": "alchemy",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 6
+    },
+    "shape": {
+      "kind": "circle",
+      "radius": 1
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "1d4",
+        "element": "poison"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "poisoned",
+        "rounds": 4
+      }
+    ],
+    "focus": 4,
+    "targets": "enemies"
+  },
+  {
+    "id": "web",
+    "name": "Web",
+    "description": "Thrown as a wet handful. Opens on the way.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 6
+    },
+    "shape": {
+      "kind": "circle",
+      "radius": 1
+    },
+    "payloads": [
+      {
+        "kind": "condition",
+        "conditionId": "entangled",
+        "rounds": 3
+      }
+    ],
+    "focus": 3,
+    "targets": "enemies"
+  },
+  {
+    "id": "hallowed_ground",
+    "name": "Hallowed Ground",
+    "description": "The floor around you stops being neutral about what stands on it.",
+    "skillId": "religion",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "burst",
+      "radius": 2
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "2d6",
+        "element": "radiant"
+      }
+    ],
+    "focus": 5,
+    "targets": "enemies"
+  },
+  {
+    "id": "hold_person",
+    "name": "Hold Person",
+    "description": "They hear the whole sentence. They simply cannot answer it.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 6
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "condition",
+        "conditionId": "paralysed",
+        "rounds": 2
+      }
+    ],
+    "focus": 5,
+    "targets": "enemies"
+  },
+  {
+    "id": "serpent_venom",
+    "name": "Serpent Venom",
+    "description": "A tincture pressed onto skin. Slow, certain and deeply unpleasant.",
+    "skillId": "alchemy",
+    "delivery": {
+      "kind": "touch"
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "condition",
+        "conditionId": "venom",
+        "rounds": 4
+      }
+    ],
+    "focus": 2,
+    "targets": "enemies"
+  },
+  {
+    "id": "sap_strength",
+    "name": "Sap Strength",
+    "description": "Takes the arm out of the swing and gives it to nobody.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 5
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "condition",
+        "conditionId": "weakened",
+        "rounds": 5
+      }
+    ],
+    "focus": 3,
+    "targets": "enemies"
+  },
+  {
+    "id": "cure_wounds",
+    "name": "Cure Wounds",
+    "description": "A hand on the wound and a short, insistent word.",
+    "skillId": "religion",
+    "delivery": {
+      "kind": "touch"
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "healing",
+        "dice": "1d8"
+      }
+    ],
+    "focus": 2,
+    "targets": "allies"
+  },
+  {
+    "id": "mass_mending",
+    "name": "Mass Mending",
+    "description": "Everyone close enough to hear it is a little less broken.",
+    "skillId": "religion",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "burst",
+      "radius": 2
+    },
+    "payloads": [
+      {
+        "kind": "healing",
+        "dice": "2d6"
+      }
+    ],
+    "focus": 6,
+    "targets": "allies"
+  },
+  {
+    "id": "bless",
+    "name": "Bless",
+    "description": "Not luck. Something closer to being expected to succeed.",
+    "skillId": "religion",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "burst",
+      "radius": 2
+    },
+    "payloads": [
+      {
+        "kind": "boon",
+        "attribute": "charisma",
+        "amount": 2,
+        "rounds": 5
+      },
+      {
+        "kind": "boon",
+        "attribute": "dexterity",
+        "amount": 1,
+        "rounds": 5
+      }
+    ],
+    "focus": 3,
+    "targets": "allies"
+  },
+  {
+    "id": "shield_of_faith",
+    "name": "Shield of Faith",
+    "description": "A hand-span of warm air between them and everything else.",
+    "skillId": "religion",
+    "delivery": {
+      "kind": "touch"
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "ward",
+        "amount": 15,
+        "rounds": 5,
+        "against": "all"
+      }
+    ],
+    "focus": 3,
+    "targets": "allies"
+  },
+  {
+    "id": "ward_against_flame",
+    "name": "Ward Against Flame",
+    "description": "Fire still arrives. It simply stops mattering so much.",
+    "skillId": "alchemy",
+    "delivery": {
+      "kind": "touch"
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "ward",
+        "amount": 25,
+        "rounds": 6,
+        "against": "fire"
+      }
+    ],
+    "focus": 3,
+    "targets": "allies"
+  },
+  {
+    "id": "hasten",
+    "name": "Hasten",
+    "description": "The room slows down. It is not the room.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "touch"
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "boon",
+        "attribute": "dexterity",
+        "amount": 4,
+        "rounds": 4
+      }
+    ],
+    "focus": 5,
+    "targets": "allies"
+  },
+  {
+    "id": "draw_near",
+    "name": "Draw Near",
+    "description": "An argument for coming closer that the target does not get to make.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 6
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "shift",
+        "cells": 3,
+        "away": false
+      }
+    ],
+    "focus": 2,
+    "targets": "enemies"
+  },
+  {
+    "id": "arcane_sight",
+    "name": "Arcane Sight",
+    "description": "The dark stops being an argument about what is in it.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "light",
+        "radius": 6,
+        "rounds": 30
+      },
+      {
+        "kind": "boon",
+        "attribute": "intuition",
+        "amount": 2,
+        "rounds": 30
+      }
+    ],
+    "focus": 2,
+    "targets": "allies"
+  },
+  {
+    "id": "cleansing_draught",
+    "name": "Cleansing Draught",
+    "description": "Bitter, and over quickly. Whatever is in you decides to leave.",
+    "skillId": "alchemy",
+    "delivery": {
+      "kind": "touch"
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "cleanse"
+      }
+    ],
+    "focus": 2,
+    "targets": "allies"
+  },
+  {
+    "id": "antivenom",
+    "name": "Antivenom",
+    "description": "Named for the one thing it is good at, and it is very good at it.",
+    "skillId": "alchemy",
+    "delivery": {
+      "kind": "touch"
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "cleanse",
+        "conditionIds": [
+          "poisoned",
+          "venom"
+        ]
+      }
+    ],
+    "focus": 1,
+    "targets": "allies"
+  },
+  {
+    "id": "absolution",
+    "name": "Absolution",
+    "description": "Spoken over the whole line at once, and it takes a great deal out of you.",
+    "skillId": "religion",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "burst",
+      "radius": 2
+    },
+    "payloads": [
+      {
+        "kind": "cleanse"
+      },
+      {
+        "kind": "healing",
+        "dice": "1d6"
+      }
+    ],
+    "focus": 6,
+    "targets": "allies"
+  },
+  {
+    "id": "repulsion",
+    "name": "Repulsion",
+    "description": "The air between you and them decides there should be more of it.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "cone",
+      "length": 3
+    },
+    "payloads": [
+      {
+        "kind": "shift",
+        "cells": 3,
+        "away": true
+      }
+    ],
+    "focus": 3,
+    "targets": "enemies"
+  },
+  {
+    "id": "grasping_hand",
+    "name": "Grasping Hand",
+    "description": "Something closes round an ankle and pulls, and it is not attached to anyone.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 7
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "shift",
+        "cells": 4,
+        "away": false
+      },
+      {
+        "kind": "condition",
+        "conditionId": "entangled",
+        "rounds": 2
+      }
+    ],
+    "focus": 4,
+    "targets": "enemies"
+  },
+  {
+    "id": "avalanche",
+    "name": "Avalanche",
+    "description": "A hillside of cold that was not there a moment ago.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 6
+    },
+    "shape": {
+      "kind": "line",
+      "length": 6
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "2d8",
+        "element": "frost"
+      },
+      {
+        "kind": "shift",
+        "cells": 2,
+        "away": true
+      },
+      {
+        "kind": "condition",
+        "conditionId": "slowed",
+        "rounds": 3
+      }
+    ],
+    "focus": 6,
+    "targets": "enemies"
+  },
+  {
+    "id": "creeping_rot",
+    "name": "Creeping Rot",
+    "description": "It starts at the edges. It is not in a hurry.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 6
+    },
+    "shape": {
+      "kind": "circle",
+      "radius": 1
+    },
+    "payloads": [
+      {
+        "kind": "condition",
+        "conditionId": "corroded",
+        "rounds": 4
+      }
+    ],
+    "focus": 3,
+    "targets": "enemies"
+  },
+  {
+    "id": "blinding_flash",
+    "name": "Blinding Flash",
+    "description": "White, and then nothing, and then spots.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "burst",
+      "radius": 2
+    },
+    "payloads": [
+      {
+        "kind": "condition",
+        "conditionId": "blinded",
+        "rounds": 2
+      },
+      {
+        "kind": "light",
+        "radius": 5,
+        "rounds": 10
+      }
+    ],
+    "focus": 4,
+    "targets": "enemies"
+  },
+  {
+    "id": "quickening",
+    "name": "Quickening",
+    "description": "They arrive where they were going before they have finished leaving.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "touch"
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "condition",
+        "conditionId": "hastened",
+        "rounds": 4
+      }
+    ],
+    "focus": 5,
+    "targets": "allies"
+  },
+  {
+    "id": "litany",
+    "name": "Litany",
+    "description": "Said for everyone within hearing, which on a battlefield is not far.",
+    "skillId": "religion",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "burst",
+      "radius": 3
+    },
+    "payloads": [
+      {
+        "kind": "condition",
+        "conditionId": "blessed",
+        "rounds": 6
+      }
+    ],
+    "focus": 4,
+    "targets": "allies"
+  },
+  {
+    "id": "caustic_spray",
+    "name": "Caustic Spray",
+    "description": "Underarm, wide, and ruinous to anything with straps on it.",
+    "skillId": "alchemy",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "cone",
+      "length": 3
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "1d8",
+        "element": "acid"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "corroded",
+        "rounds": 3
+      }
+    ],
+    "focus": 4,
+    "targets": "enemies"
+  },
+  {
+    "id": "fire_breath",
+    "name": "Fire Breath",
+    "description": "Drawn in, held a moment, and let go.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "cone",
+      "length": 4
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "3d6",
+        "element": "fire"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "burning",
+        "rounds": 2
+      }
+    ],
+    "focus": 5,
+    "targets": "enemies"
+  },
+  {
+    "id": "death_wail",
+    "name": "Wail of Death",
+    "description": "Not loud. It simply does not stop, and neither do you.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "burst",
+      "radius": 3
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "2d8",
+        "element": "shadow"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "paralysed",
+        "rounds": 1
+      }
+    ],
+    "focus": 6,
+    "targets": "enemies"
+  },
+  {
+    "id": "wall_of_flame",
+    "name": "Wall of Flame",
+    "description": "A line of fire, standing where you put it. It does not care who walks into it.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 6
+    },
+    "shape": {
+      "kind": "line",
+      "length": 4
+    },
+    "payloads": [
+      {
+        "kind": "ground",
+        "element": "fire",
+        "dice": "1d6",
+        "rounds": 4
+      }
+    ],
+    "focus": 4,
+    "targets": "ground"
+  },
+  {
+    "id": "caustic_pool",
+    "name": "Caustic Pool",
+    "description": "Spreads, sticks, and eats at whatever is standing in it.",
+    "skillId": "alchemy",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 5
+    },
+    "shape": {
+      "kind": "circle",
+      "radius": 1
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "1d4",
+        "element": "acid"
+      },
+      {
+        "kind": "ground",
+        "element": "acid",
+        "dice": "1d4",
+        "rounds": 5
+      }
+    ],
+    "focus": 3,
+    "targets": "ground"
+  },
+  {
+    "id": "battle_hymn",
+    "name": "Battle Hymn",
+    "description": "Not courage exactly. Something nearer to being expected to hold.",
+    "skillId": "religion",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "burst",
+      "radius": 2
+    },
+    "payloads": [
+      {
+        "kind": "condition",
+        "conditionId": "emboldened",
+        "rounds": 5
+      }
+    ],
+    "focus": 3,
+    "targets": "allies"
+  },
+  {
+    "id": "cats_grace",
+    "name": "Cat's Grace",
+    "description": "Borrowed footing, for as long as it lasts.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "touch"
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "condition",
+        "conditionId": "nimble",
+        "rounds": 4
+      }
+    ],
+    "focus": 2,
+    "targets": "allies"
+  },
+  {
+    "id": "ill_fortune",
+    "name": "Ill Fortune",
+    "description": "Nothing happens when you cast it. That is rather the point.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 6
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "condition",
+        "conditionId": "hexed",
+        "rounds": 4
+      }
+    ],
+    "focus": 3,
+    "targets": "enemies"
+  },
+  {
+    "id": "opening_cut",
+    "name": "Opening Cut",
+    "description": "A small wound in an awkward place, kept open by nothing you can see.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 5
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "1d4",
+        "element": "force"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "bleeding",
+        "rounds": 4
+      }
+    ],
+    "focus": 2,
+    "targets": "enemies"
+  },
+  {
+    "id": "spilled_oil",
+    "name": "Spilled Oil",
+    "description": "A slick of lamp oil. Harmless, and one spark from not being.",
+    "skillId": "alchemy",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 5
+    },
+    "shape": {
+      "kind": "circle",
+      "radius": 1
+    },
+    "payloads": [
+      {
+        "kind": "ground",
+        "element": "fire",
+        "dice": "1d8",
+        "rounds": 6,
+        "fuel": true
+      }
+    ],
+    "focus": 0,
+    "targets": "ground"
+  },
+  {
+    "id": "wall_of_ice",
+    "name": "Wall of Ice",
+    "description": "Floor to ceiling, and cold enough to be worth going round.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 6
+    },
+    "shape": {
+      "kind": "line",
+      "length": 3
+    },
+    "payloads": [
+      {
+        "kind": "ground",
+        "element": "frost",
+        "dice": "1d4",
+        "rounds": 3,
+        "blocks": true
+      }
+    ],
+    "focus": 5,
+    "targets": "ground"
+  },
+  {
+    "id": "charm_person",
+    "name": "Charm",
+    "description": "Not obedience. Just a sudden and inconvenient reluctance.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 5
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "condition",
+        "conditionId": "charmed",
+        "rounds": 3
+      }
+    ],
+    "focus": 3,
+    "targets": "enemies"
+  },
+  {
+    "id": "mind_blast",
+    "name": "Mind Blast",
+    "description": "A cone of something that was never meant to be thought at you.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "cone",
+      "length": 4
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "2d6",
+        "element": "shadow"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "frightened",
+        "rounds": 2
+      }
+    ],
+    "focus": 5,
+    "targets": "enemies"
+  },
+  {
+    "id": "eye_rays",
+    "name": "Eye Rays",
+    "description": "Each one is looking at something different, and one of them is you.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 7
+    },
+    "shape": {
+      "kind": "line",
+      "length": 6
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "2d8",
+        "element": "force"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "slowed",
+        "rounds": 2
+      }
+    ],
+    "focus": 6,
+    "targets": "enemies"
+  },
+  {
+    "id": "luring_song",
+    "name": "Luring Song",
+    "description": "You are walking toward it. You have decided this, apparently.",
+    "skillId": "religion",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 6
+    },
+    "shape": {
+      "kind": "single"
+    },
+    "payloads": [
+      {
+        "kind": "shift",
+        "cells": 2,
+        "away": false
+      },
+      {
+        "kind": "condition",
+        "conditionId": "charmed",
+        "rounds": 2
+      }
+    ],
+    "focus": 4,
+    "targets": "enemies"
+  },
+  {
+    "id": "frost_breath",
+    "name": "Frost Breath",
+    "description": "A held breath let go, and the air stops moving.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "cone",
+      "length": 4
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "3d6",
+        "element": "frost"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "frozen",
+        "rounds": 2
+      }
+    ],
+    "focus": 5,
+    "targets": "enemies"
+  },
+  {
+    "id": "shock_breath",
+    "name": "Storm Breath",
+    "description": "It arrives before the sound does.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "line",
+      "length": 6
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "3d6",
+        "element": "lightning"
+      }
+    ],
+    "focus": 5,
+    "targets": "enemies"
+  },
+  {
+    "id": "consecrate",
+    "name": "Consecrated Ground",
+    "description": "A patch of floor that will not have the dead standing on it.",
+    "skillId": "religion",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 4
+    },
+    "shape": {
+      "kind": "circle",
+      "radius": 1
+    },
+    "payloads": [
+      {
+        "kind": "ground",
+        "element": "radiant",
+        "dice": "1d6",
+        "rounds": 6
+      }
+    ],
+    "focus": 4,
+    "targets": "ground"
+  },
+  {
+    "id": "boulder_throw",
+    "name": "Boulder Throw",
+    "description": "A piece of the hillside, thrown, and everyone standing where it lands.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 8
+    },
+    "shape": {
+      "kind": "circle",
+      "radius": 1
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "3d10",
+        "element": "force"
+      },
+      {
+        "kind": "shift",
+        "cells": 1,
+        "away": true
+      }
+    ],
+    "focus": 6,
+    "targets": "enemies"
+  },
+  {
+    "id": "grave_breath",
+    "name": "Grave Breath",
+    "description": "Breath out of a ribcage with nothing in it but the cold of the grave.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "cone",
+      "length": 5
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "3d8",
+        "element": "shadow"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "weakened",
+        "rounds": 2
+      }
+    ],
+    "focus": 6,
+    "targets": "enemies"
+  },
+  {
+    "id": "earthquake",
+    "name": "Earthquake",
+    "description": "The floor remembers it was once a mountainside, and moves like one.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "burst",
+      "radius": 3
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "2d10",
+        "element": "force"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "slowed",
+        "rounds": 2
+      }
+    ],
+    "focus": 6,
+    "targets": "enemies"
+  },
+  {
+    "id": "tidal_wave",
+    "name": "Tidal Wave",
+    "description": "A sea where there was none, all of it going one way.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "cone",
+      "length": 6
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "3d8",
+        "element": "force"
+      },
+      {
+        "kind": "shift",
+        "cells": 2,
+        "away": true
+      }
+    ],
+    "focus": 7,
+    "targets": "enemies"
+  },
+  {
+    "id": "tentacle_sweep",
+    "name": "Tentacle Sweep",
+    "description": "Every arm at once, round the whole of it, and whatever they find they keep.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "burst",
+      "radius": 2
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "2d8",
+        "element": "force"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "entangled",
+        "rounds": 2
+      }
+    ],
+    "focus": 5,
+    "targets": "enemies"
+  },
+  {
+    "id": "stampede",
+    "name": "Stampede",
+    "description": "It does not charge so much as arrive, all along the way it came.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 7
+    },
+    "shape": {
+      "kind": "line",
+      "length": 7
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "3d10",
+        "element": "force"
+      },
+      {
+        "kind": "shift",
+        "cells": 2,
+        "away": true
+      }
+    ],
+    "focus": 7,
+    "targets": "enemies"
+  },
+  {
+    "id": "thunderbolt",
+    "name": "Thunderbolt",
+    "description": "Thrown, not called: the storm is in its hand and it has decided where to put it.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 9
+    },
+    "shape": {
+      "kind": "circle",
+      "radius": 2
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "3d8",
+        "element": "lightning"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "paralysed",
+        "rounds": 1
+      }
+    ],
+    "focus": 7,
+    "targets": "enemies"
+  },
+  {
+    "id": "molten_rain",
+    "name": "Molten Rain",
+    "description": "Stone from the burning country, still liquid when it lands.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 8
+    },
+    "shape": {
+      "kind": "circle",
+      "radius": 2
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "3d8",
+        "element": "fire"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "burning",
+        "rounds": 2
+      }
+    ],
+    "focus": 7,
+    "targets": "enemies"
+  },
+  {
+    "id": "blizzard",
+    "name": "Blizzard",
+    "description": "A winter from before there was a world, poured into one room.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 8
+    },
+    "shape": {
+      "kind": "circle",
+      "radius": 2
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "2d10",
+        "element": "frost"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "frozen",
+        "rounds": 2
+      }
+    ],
+    "focus": 7,
+    "targets": "enemies"
+  },
+  {
+    "id": "root_eruption",
+    "name": "Root Eruption",
+    "description": "The floor splits, and what comes up through it has been waiting to hold something.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 7
+    },
+    "shape": {
+      "kind": "circle",
+      "radius": 2
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "2d8",
+        "element": "force"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "entangled",
+        "rounds": 2
+      }
+    ],
+    "focus": 6,
+    "targets": "enemies"
+  },
+  {
+    "id": "hellfire_storm",
+    "name": "Hellfire Storm",
+    "description": "Fire from somewhere fire is a punishment, falling on a room as though it were one.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "ranged",
+      "reach": 8
+    },
+    "shape": {
+      "kind": "circle",
+      "radius": 3
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "3d6",
+        "element": "fire"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "frightened",
+        "rounds": 1
+      }
+    ],
+    "focus": 8,
+    "targets": "enemies"
+  },
+  {
+    "id": "wing_gale",
+    "name": "Wing Gale",
+    "description": "One beat of wings that darken the sun, and everything in front of it is somewhere else.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "cone",
+      "length": 6
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "2d6",
+        "element": "force"
+      },
+      {
+        "kind": "shift",
+        "cells": 3,
+        "away": true
+      }
+    ],
+    "focus": 5,
+    "targets": "enemies"
+  },
+  {
+    "id": "acid_deluge",
+    "name": "Acid Deluge",
+    "description": "What a worm uses to eat rock, sprayed at things softer than rock.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "cone",
+      "length": 5
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "3d8",
+        "element": "acid"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "corroded",
+        "rounds": 3
+      }
+    ],
+    "focus": 6,
+    "targets": "enemies"
+  },
+  {
+    "id": "gas_vent",
+    "name": "Gas Vent",
+    "description": "The furnace inside it breathes out, and the air goes yellow.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "burst",
+      "radius": 3
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "2d6",
+        "element": "poison"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "poisoned",
+        "rounds": 3
+      }
+    ],
+    "focus": 5,
+    "targets": "enemies"
+  },
+  {
+    "id": "firestorm",
+    "name": "Firestorm",
+    "description": "It stops holding itself together for a moment, all the way round.",
+    "skillId": "arcana",
+    "delivery": {
+      "kind": "self"
+    },
+    "shape": {
+      "kind": "burst",
+      "radius": 3
+    },
+    "payloads": [
+      {
+        "kind": "damage",
+        "dice": "3d8",
+        "element": "fire"
+      },
+      {
+        "kind": "condition",
+        "conditionId": "burning",
+        "rounds": 2
+      }
+    ],
+    "focus": 7,
+    "targets": "enemies"
+  }
+]

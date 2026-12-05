@@ -1,0 +1,441 @@
+/*
+ * A fight, made to look like one — `docs/Combat-Experience.md`.
+ *
+ * The switch from walking about to fighting used to change one line of text in the header.
+ * Everything here is what the map wears while a fight lasts: the turn strip across the top,
+ * the pips of what is left of a turn, the word as it starts, the darkened edges, the mark on
+ * whatever noticed the party and the numbers over whoever was hit.
+ */
+
+/* ---- The board in a fight (1e) ------------------------------------------ */
+
+/* Darkened at the edges for as long as the fight lasts, over the map and under the HUD. */
+.play-stage.fighting::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  box-shadow: inset 0 0 90px 10px rgba(120, 0, 0, 0.45);
+  border-radius: 6px;
+  animation: fight-vignette-in 0.6s ease-out;
+}
+
+@keyframes fight-vignette-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* The word across the board, for a moment. */
+.combat-sting {
+  position: absolute;
+  top: 38%;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  pointer-events: none;
+  text-align: center;
+  font-size: clamp(2rem, 6vw, 4rem);
+  font-weight: 800;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 0 18px rgba(220, 38, 38, 0.9), 0 2px 4px #000;
+  background: linear-gradient(90deg, transparent, rgba(60, 0, 0, 0.75) 25%, rgba(60, 0, 0, 0.75) 75%, transparent);
+  padding: 0.4em 0;
+  animation: combat-sting 1.4s ease-out forwards;
+}
+
+@keyframes combat-sting {
+  0%   { opacity: 0; transform: translateX(-12%); }
+  20%  { opacity: 1; transform: translateX(0); }
+  75%  { opacity: 1; }
+  100% { opacity: 0; transform: translateX(6%); }
+}
+
+/* ---- The turn strip (2a, 2c) -------------------------------------------- */
+
+.turn-ribbon {
+  position: absolute;
+  top: 0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  max-width: calc(100% - 26rem);
+  overflow-x: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 10px;
+  background: rgba(20, 20, 24, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #eee;
+  font-size: 0.72rem;
+}
+
+.turn-ribbon-round {
+  font-weight: 700;
+  white-space: nowrap;
+  color: #bbb;
+}
+
+.turn-side {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+  padding: 0.15rem 0.35rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+
+.turn-side.acting.party   { border-color: rgba(37, 99, 235, 0.8);  background: rgba(37, 99, 235, 0.15); }
+.turn-side.acting.hostile { border-color: rgba(220, 38, 38, 0.8);  background: rgba(220, 38, 38, 0.15); }
+
+.turn-side-label {
+  align-self: center;
+  white-space: nowrap;
+  font-weight: 600;
+  margin-right: 0.15rem;
+}
+
+.turn-side.party .turn-side-label   { color: #8fb4ff; }
+.turn-side.hostile .turn-side-label { color: #ff8f8f; }
+
+.turn-face-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.turn-face {
+  position: relative;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid #555;
+  background: #2a2a2e;
+  cursor: default;
+  transition: transform 0.12s, border-color 0.12s;
+}
+
+.turn-side.party .turn-face   { border-color: var(--color-info); }
+.turn-side.hostile .turn-face { border-color: var(--color-error); }
+.turn-side.party.acting .turn-face:not(:disabled) { cursor: pointer; }
+
+.turn-face svg,
+.turn-face img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.turn-face.active {
+  transform: scale(1.18);
+  border-color: #ffd54a !important;
+  box-shadow: 0 0 0 2px rgba(255, 213, 74, 0.45);
+}
+
+.turn-face.hovered { box-shadow: 0 0 0 3px #fff; }
+.turn-face.spent   { opacity: 0.45; }
+.turn-face.down    { opacity: 0.3; filter: grayscale(1); }
+
+.turn-face.unseen {
+  background: #111;
+  border-style: dashed;
+}
+
+.turn-face-unknown {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #888;
+}
+
+.turn-face-health {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.turn-face-health > span {
+  display: block;
+  height: 100%;
+  background: #4ade80;
+}
+
+.turn-side.hostile .turn-face-health > span { background: #f87171; }
+
+.turn-face-auto {
+  font-size: 0.6rem;
+  line-height: 1;
+  padding: 1px 4px;
+  border-radius: 4px;
+  border: 1px solid #555;
+  background: #222;
+  color: #aaa;
+  cursor: pointer;
+}
+
+.turn-face-auto.on {
+  border-color: #4ade80;
+  color: #4ade80;
+}
+
+/* ---- What is left of a turn (4a) ---------------------------------------- */
+
+.turn-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.turn-pip.action {
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #f59e0b;
+  color: #1a1a1a;
+}
+
+.turn-pip.action.spent {
+  background: transparent;
+  color: var(--color-text-muted);
+  border: 1px dashed var(--color-border);
+  text-decoration: line-through;
+}
+
+.turn-pip.move {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.turn-pip.move > i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.turn-pip.move > i.left { background: var(--color-info); }
+.turn-pip.move > i.used { background: transparent; border: 1px solid var(--color-border); }
+
+/* ---- Ending a turn with somebody yet to act (4b) ------------------------ */
+
+.end-turn-ask {
+  position: absolute;
+  top: 4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  max-width: min(28rem, calc(100% - 2rem));
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  color: var(--color-text);
+  font-size: 0.9rem;
+}
+
+.end-turn-ask p { margin: 0 0 0.6rem; }
+
+.end-turn-ask-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.end-turn-ask-never {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+/* ---- The board itself ---------------------------------------------------- */
+
+/* What noticed the party (1a): a mark over its cell, even where the party cannot see. */
+.notice-mark {
+  position: absolute;
+  top: -0.2em;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  pointer-events: none;
+  font-size: 1.4em;
+  font-weight: 900;
+  color: #ffd54a;
+  text-shadow: 0 0 6px #000, 0 0 2px #000;
+  /* Three pulses and gone: it marks where it was seen, and the thing itself moves on. */
+  animation: notice-mark 0.9s ease-in-out 3, notice-gone 0.5s ease-in 2.7s forwards;
+}
+
+.notice-mark.unseen {
+  color: #c4b5fd;
+  top: 20%;
+}
+
+@keyframes notice-gone {
+  to { opacity: 0; visibility: hidden; }
+}
+
+@keyframes notice-mark {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50%      { transform: translateX(-50%) scale(1.4); }
+}
+
+/* A token lit because its face on the strip is pointed at. */
+.entity-token.hovered {
+  box-shadow: 0 0 0 3px #fff, 0 0 12px 3px rgba(255, 255, 255, 0.6);
+}
+
+/* Floating numbers (5b): up and away from the token, then gone. */
+.floater {
+  position: absolute;
+  top: 10%;
+  left: 50%;
+  z-index: 6;
+  pointer-events: none;
+  font-weight: 900;
+  font-size: 1.05em;
+  white-space: nowrap;
+  text-shadow: 0 0 3px #000, 0 1px 2px #000;
+  animation: floater-rise 1.1s ease-out forwards;
+}
+
+.floater.hurt { color: #ff6b6b; }
+.floater.mend { color: #6ee7a0; }
+.floater.miss { color: #e5e5e5; font-style: italic; font-size: 0.85em; }
+
+@keyframes floater-rise {
+  0%   { opacity: 0; transform: translate(-50%, 0.4em); }
+  15%  { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, -1.6em); }
+}
+
+/* A planned walk to an enemy out of reach (4c): the trail, and where it ends. */
+.dungeon-cell.on-route::before {
+  content: '';
+  position: absolute;
+  width: 22%;
+  height: 22%;
+  border-radius: 50%;
+  background: rgba(255, 213, 74, 0.85);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.dungeon-cell.route-end::before {
+  width: auto;
+  height: auto;
+  inset: 3px;
+  background: transparent;
+  border: 2px dashed #ffd54a;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .combat-sting,
+  .notice-mark,
+  .floater,
+  .play-stage.fighting::after { animation: none; }
+  .combat-sting { display: none; }
+}
+
+/* ---- The enemy's side, played out (5a) ---------------------------------- */
+
+.enemy-turn-note {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  pointer-events: none;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(60, 0, 0, 0.8);
+  color: #fff;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+/* The pace setting's three choices, in a row. */
+.settings-option .settings-choices {
+  flex-direction: row;
+  display: flex;
+  gap: 1rem;
+  margin-top: 0.35rem;
+}
+
+.settings-choices label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: #e5e5e5;
+  cursor: pointer;
+}
+
+/* ---- The action card in a fight (4c, 4d) -------------------------------- */
+
+/* The number key that presses it, bottom-left, opposite the charge badge. */
+.action-hotkey {
+  position: absolute;
+  left: 1px;
+  bottom: 0;
+  font-size: 0.55rem;
+  line-height: 1;
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: rgba(245, 158, 11, 0.9);
+  color: #1a1a1a;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.skills-toggle .action-glyph { font-size: 1.1rem; }
+
+/* What a second click on an enemy out of reach will do. */
+.enemy-turn-note.strike-note {
+  background: rgba(70, 50, 0, 0.85);
+  color: #ffe9a8;
+}
+
+/* ---- The forecast (3c) --------------------------------------------------- */
+
+/* What the next blow or spell would do, under the turn strip, clear of the action card. */
+.forecast-card {
+  position: absolute;
+  top: 5.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  pointer-events: none;
+  max-width: min(36rem, calc(100% - 2rem));
+  padding: 0.35rem 0.8rem;
+  border-radius: 8px;
+  background: rgba(20, 20, 24, 0.88);
+  border: 1px solid rgba(255, 213, 74, 0.6);
+  color: #f5f5f5;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* The cells a shot or a spell crosses on its way to where it is aimed. */
+.dungeon-cell.in-line {
+  box-shadow: inset 0 0 0 2px rgba(255, 140, 60, 0.75), inset 0 0 12px rgba(255, 140, 60, 0.35);
+}

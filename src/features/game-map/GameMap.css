@@ -1,0 +1,15 @@
+/*
+ * The game stylesheet, in six pieces.
+ *
+ * Split when the single file passed three thousand lines and became something no reader —
+ * human or otherwise — could hold in front of them while changing one rule in the middle
+ * of it. The pieces are imported in the order they were written in, which is the only
+ * ordering that leaves the cascade alone.
+ */
+
+@import './styles/Shell.css';
+@import './styles/Guild.css';
+@import './styles/Play.css';
+@import './styles/Panels.css';
+@import './styles/Hud.css';
+@import './styles/Combat.css';

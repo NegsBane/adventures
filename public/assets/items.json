@@ -1,0 +1,4965 @@
+[
+  {
+    "id": "1",
+    "name": "Longsword",
+    "weight": 8,
+    "category": "Weapon",
+    "price": {
+      "gold": 15,
+      "silver": 0,
+      "copper": 0
+    },
+    "damage": "1d8"
+  },
+  {
+    "id": "2",
+    "name": "Shortsword",
+    "weight": 4,
+    "category": "Weapon",
+    "price": {
+      "gold": 10,
+      "silver": 0,
+      "copper": 0
+    },
+    "damage": "1d6"
+  },
+  {
+    "id": "3",
+    "name": "Broadsword",
+    "weight": 9,
+    "category": "Weapon",
+    "price": {
+      "gold": 18,
+      "silver": 0,
+      "copper": 0
+    },
+    "damage": "1d8"
+  },
+  {
+    "id": "4",
+    "name": "Greatsword",
+    "weight": 15,
+    "category": "Weapon",
+    "price": {
+      "gold": 25,
+      "silver": 0,
+      "copper": 0
+    },
+    "damage": "2d6"
+  },
+  {
+    "id": "5",
+    "name": "Claymore",
+    "weight": 16,
+    "category": "Weapon",
+    "price": {
+      "gold": 30,
+      "silver": 0,
+      "copper": 0
+    },
+    "damage": "2d6"
+  },
+  {
+    "id": "6",
+    "name": "Bastard Sword",
+    "weight": 12,
+    "category": "Weapon",
+    "damage": "1d10"
+  },
+  {
+    "id": "7",
+    "name": "Scimitar",
+    "weight": 6,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "8",
+    "name": "Falchion",
+    "weight": 7,
+    "category": "Weapon",
+    "damage": "1d8"
+  },
+  {
+    "id": "9",
+    "name": "Sabre",
+    "weight": 5,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "10",
+    "name": "Katana",
+    "weight": 6.5,
+    "category": "Weapon",
+    "damage": "1d8"
+  },
+  {
+    "id": "11",
+    "name": "Tachi",
+    "weight": 7,
+    "category": "Weapon",
+    "damage": "1d8"
+  },
+  {
+    "id": "12",
+    "name": "Rapier",
+    "weight": 3.5,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "13",
+    "name": "Estoc",
+    "weight": 4,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "14",
+    "name": "Gladius",
+    "weight": 3,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "15",
+    "name": "Cutlass",
+    "weight": 5,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "16",
+    "name": "Demonblade",
+    "weight": 10,
+    "category": "Weapon",
+    "damage": "1d8+2",
+    "tier": "legendary"
+  },
+  {
+    "id": "17",
+    "name": "Soulblade",
+    "weight": 6,
+    "category": "Weapon",
+    "damage": "1d6+1",
+    "tier": "rare"
+  },
+  {
+    "id": "18",
+    "name": "Flame-tongue Sword",
+    "weight": 8.5,
+    "category": "Weapon",
+    "damage": "1d8+1d6",
+    "tier": "legendary"
+  },
+  {
+    "id": "19",
+    "name": "Vorpal Sword",
+    "weight": 9,
+    "category": "Weapon",
+    "damage": "1d8+3",
+    "tier": "mythical"
+  },
+  {
+    "id": "20",
+    "name": "Moonblade",
+    "weight": 7,
+    "category": "Weapon",
+    "damage": "1d8+1",
+    "tier": "rare"
+  },
+  {
+    "id": "21",
+    "name": "Sunblade",
+    "weight": 7,
+    "category": "Weapon",
+    "damage": "1d8+2",
+    "tier": "legendary"
+  },
+  {
+    "id": "22",
+    "name": "Runeblade",
+    "weight": 9,
+    "category": "Weapon",
+    "damage": "1d8+1",
+    "tier": "rare"
+  },
+  {
+    "id": "23",
+    "name": "Singing Sword",
+    "weight": 8,
+    "category": "Weapon",
+    "damage": "1d8+1",
+    "tier": "rare"
+  },
+  {
+    "id": "24",
+    "name": "Dagger",
+    "weight": 2,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "25",
+    "name": "Dirk",
+    "weight": 2.5,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "26",
+    "name": "Stiletto",
+    "weight": 1.5,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "27",
+    "name": "Kris",
+    "weight": 2.5,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "28",
+    "name": "Parrying Dagger",
+    "weight": 3,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "29",
+    "name": "Poisoned Fang Dagger",
+    "weight": 2,
+    "category": "Weapon",
+    "damage": "1d4+1",
+    "tier": "rare"
+  },
+  {
+    "id": "30",
+    "name": "Shadow Dagger",
+    "weight": 1.5,
+    "category": "Weapon",
+    "damage": "1d4+1",
+    "tier": "rare"
+  },
+  {
+    "id": "31",
+    "name": "Bloodletting Knife",
+    "weight": 1,
+    "category": "Weapon",
+    "damage": "1d3"
+  },
+  {
+    "id": "32",
+    "name": "Ritual Knife",
+    "weight": 2,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "33",
+    "name": "Handaxe",
+    "weight": 4,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "34",
+    "name": "Hatchet",
+    "weight": 3.5,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "35",
+    "name": "Battleaxe",
+    "weight": 10,
+    "category": "Weapon",
+    "damage": "1d8"
+  },
+  {
+    "id": "36",
+    "name": "Great Axe",
+    "weight": 18,
+    "category": "Weapon",
+    "damage": "1d12"
+  },
+  {
+    "id": "37",
+    "name": "Double-bladed Axe",
+    "weight": 12,
+    "category": "Weapon",
+    "damage": "1d10"
+  },
+  {
+    "id": "38",
+    "name": "Throwing Axe",
+    "weight": 3,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "39",
+    "name": "Rune-etched Axe",
+    "weight": 11,
+    "category": "Weapon",
+    "damage": "1d8+1",
+    "tier": "rare"
+  },
+  {
+    "id": "40",
+    "name": "Berserker Axe",
+    "weight": 13,
+    "category": "Weapon",
+    "damage": "1d8+2",
+    "tier": "masterwork"
+  },
+  {
+    "id": "41",
+    "name": "Thunder Axe",
+    "weight": 14,
+    "category": "Weapon",
+    "damage": "1d12+1",
+    "tier": "masterwork"
+  },
+  {
+    "id": "42",
+    "name": "Storm Axe",
+    "weight": 14,
+    "category": "Weapon",
+    "damage": "1d12+2",
+    "tier": "legendary"
+  },
+  {
+    "id": "43",
+    "name": "Mace",
+    "weight": 8,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "44",
+    "name": "Morningstar",
+    "weight": 9,
+    "category": "Weapon",
+    "damage": "1d8"
+  },
+  {
+    "id": "45",
+    "name": "Flail",
+    "weight": 7,
+    "category": "Weapon",
+    "damage": "1d8"
+  },
+  {
+    "id": "46",
+    "name": "Warhammer",
+    "weight": 12,
+    "category": "Weapon",
+    "damage": "1d8"
+  },
+  {
+    "id": "47",
+    "name": "Maul",
+    "weight": 20,
+    "category": "Weapon",
+    "damage": "2d6"
+  },
+  {
+    "id": "48",
+    "name": "Scepter",
+    "weight": 4,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "49",
+    "name": "Bonecrusher",
+    "weight": 25,
+    "category": "Weapon",
+    "damage": "2d8",
+    "tier": "masterwork"
+  },
+  {
+    "id": "50",
+    "name": "Spear",
+    "weight": 6,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "51",
+    "name": "Javelin",
+    "weight": 3,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "52",
+    "name": "Pike",
+    "weight": 15,
+    "category": "Weapon",
+    "damage": "1d10"
+  },
+  {
+    "id": "53",
+    "name": "Halberd",
+    "weight": 14,
+    "category": "Weapon",
+    "damage": "1d10"
+  },
+  {
+    "id": "54",
+    "name": "Glaive",
+    "weight": 12,
+    "category": "Weapon",
+    "damage": "1d10"
+  },
+  {
+    "id": "55",
+    "name": "Naginata",
+    "weight": 10,
+    "category": "Weapon",
+    "damage": "1d8"
+  },
+  {
+    "id": "56",
+    "name": "Bardiche",
+    "weight": 16,
+    "category": "Weapon",
+    "damage": "1d12"
+  },
+  {
+    "id": "57",
+    "name": "Trident",
+    "weight": 8,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "58",
+    "name": "Lance",
+    "weight": 12,
+    "category": "Weapon",
+    "damage": "1d12"
+  },
+  {
+    "id": "59",
+    "name": "Dragon-slaying Spear",
+    "weight": 8,
+    "category": "Weapon",
+    "damage": "1d6+3",
+    "tier": "legendary"
+  },
+  {
+    "id": "60",
+    "name": "Soul-piercer",
+    "weight": 5,
+    "category": "Weapon",
+    "damage": "1d6+2",
+    "tier": "masterwork"
+  },
+  {
+    "id": "61",
+    "name": "Wooden Staff",
+    "weight": 4,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "62",
+    "name": "Arcane Staff",
+    "weight": 5,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "63",
+    "name": "Crystal Staff",
+    "weight": 6,
+    "category": "Weapon",
+    "damage": "1d6+1",
+    "tier": "rare"
+  },
+  {
+    "id": "64",
+    "name": "Fire Staff",
+    "weight": 5.5,
+    "category": "Weapon",
+    "damage": "1d6+1d4",
+    "tier": "masterwork"
+  },
+  {
+    "id": "65",
+    "name": "Ice Staff",
+    "weight": 5.5,
+    "category": "Weapon",
+    "damage": "1d6+1d4",
+    "tier": "masterwork"
+  },
+  {
+    "id": "66",
+    "name": "Earth Staff",
+    "weight": 7,
+    "category": "Weapon",
+    "damage": "1d8"
+  },
+  {
+    "id": "67",
+    "name": "Staff of Necromancy",
+    "weight": 6,
+    "category": "Weapon",
+    "damage": "1d6+2",
+    "tier": "masterwork"
+  },
+  {
+    "id": "68",
+    "name": "Staff of Life",
+    "weight": 5,
+    "category": "Weapon",
+    "damage": "1d6+1",
+    "tier": "rare"
+  },
+  {
+    "id": "69",
+    "name": "Staff of Time",
+    "weight": 8,
+    "category": "Weapon",
+    "damage": "1d8+2",
+    "tier": "legendary"
+  },
+  {
+    "id": "70",
+    "name": "Staff of the Archmage",
+    "weight": 7,
+    "category": "Weapon",
+    "damage": "1d6+3",
+    "tier": "mythical"
+  },
+  {
+    "id": "71",
+    "name": "Shortbow",
+    "weight": 2,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "72",
+    "name": "Longbow",
+    "weight": 3,
+    "category": "Weapon",
+    "damage": "1d8"
+  },
+  {
+    "id": "73",
+    "name": "Recurve Bow",
+    "weight": 2.5,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "74",
+    "name": "Elven Bow",
+    "weight": 1.5,
+    "category": "Weapon",
+    "damage": "1d8+1",
+    "tier": "rare"
+  },
+  {
+    "id": "75",
+    "name": "Composite Bow",
+    "weight": 3.5,
+    "category": "Weapon",
+    "damage": "1d8"
+  },
+  {
+    "id": "76",
+    "name": "Magical Bow",
+    "weight": 2,
+    "category": "Weapon",
+    "damage": "1d6+1",
+    "tier": "rare"
+  },
+  {
+    "id": "77",
+    "name": "Bow of Fire",
+    "weight": 3,
+    "category": "Weapon",
+    "damage": "1d8+1d4",
+    "tier": "masterwork"
+  },
+  {
+    "id": "78",
+    "name": "Bow of Frost",
+    "weight": 3,
+    "category": "Weapon",
+    "damage": "1d8+1d4",
+    "tier": "masterwork"
+  },
+  {
+    "id": "79",
+    "name": "Bow of Lightning",
+    "weight": 2.5,
+    "category": "Weapon",
+    "damage": "1d8+1d6",
+    "tier": "legendary"
+  },
+  {
+    "id": "80",
+    "name": "Soulstring Bow",
+    "weight": 2,
+    "category": "Weapon",
+    "damage": "1d8+2",
+    "tier": "legendary"
+  },
+  {
+    "id": "81",
+    "name": "Moonbow",
+    "weight": 2,
+    "category": "Weapon",
+    "damage": "1d8+1",
+    "tier": "rare"
+  },
+  {
+    "id": "82",
+    "name": "Starbow",
+    "weight": 1.5,
+    "category": "Weapon",
+    "damage": "1d8+3",
+    "tier": "mythical"
+  },
+  {
+    "id": "83",
+    "name": "Light Crossbow",
+    "weight": 5,
+    "category": "Weapon",
+    "damage": "1d8"
+  },
+  {
+    "id": "84",
+    "name": "Heavy Crossbow",
+    "weight": 12,
+    "category": "Weapon",
+    "damage": "1d10"
+  },
+  {
+    "id": "85",
+    "name": "Hand Crossbow",
+    "weight": 3,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "86",
+    "name": "Repeating Crossbow",
+    "weight": 8,
+    "category": "Weapon",
+    "damage": "1d8"
+  },
+  {
+    "id": "87",
+    "name": "Dragonbone Crossbow",
+    "weight": 10,
+    "category": "Weapon",
+    "damage": "1d10+2",
+    "tier": "masterwork"
+  },
+  {
+    "id": "88",
+    "name": "Rune-fired Crossbow",
+    "weight": 7,
+    "category": "Weapon",
+    "damage": "1d8+1",
+    "tier": "rare"
+  },
+  {
+    "id": "89",
+    "name": "Throwing Knives",
+    "weight": 1,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "90",
+    "name": "Shuriken",
+    "weight": 0.5,
+    "category": "Weapon",
+    "damage": "1d3"
+  },
+  {
+    "id": "91",
+    "name": "Chakram",
+    "weight": 2,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "92",
+    "name": "Boomerang",
+    "weight": 1.5,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "93",
+    "name": "Magic-infused Javelin",
+    "weight": 3.5,
+    "category": "Weapon",
+    "damage": "1d6+1",
+    "tier": "rare"
+  },
+  {
+    "id": "94",
+    "name": "Exploding Potion",
+    "weight": 0.5,
+    "category": "Weapon",
+    "damage": "2d6"
+  },
+  {
+    "id": "95",
+    "name": "Leather Whip",
+    "weight": 2,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "96",
+    "name": "Cat-o-Nine-Tails",
+    "weight": 3,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "97",
+    "name": "Chain Whip",
+    "weight": 4,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "98",
+    "name": "Flaming Whip",
+    "weight": 3,
+    "category": "Weapon",
+    "damage": "1d4+1d4",
+    "tier": "masterwork"
+  },
+  {
+    "id": "99",
+    "name": "Spiked Chain",
+    "weight": 8,
+    "category": "Weapon",
+    "damage": "1d8"
+  },
+  {
+    "id": "100",
+    "name": "Weighted Chain",
+    "weight": 10,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "101",
+    "name": "Brass Knuckles",
+    "weight": 1,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "102",
+    "name": "Iron Claws",
+    "weight": 2,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "103",
+    "name": "Wolverine Claws",
+    "weight": 3,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "104",
+    "name": "Spiked Gauntlets",
+    "weight": 4,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "105",
+    "name": "Razor Claws",
+    "weight": 2,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "106",
+    "name": "Dragon Claws",
+    "weight": 5,
+    "category": "Weapon",
+    "damage": "1d8"
+  },
+  {
+    "id": "107",
+    "name": "Katars",
+    "weight": 3,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "108",
+    "name": "Chakram",
+    "weight": 2,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "109",
+    "name": "Nunchaku",
+    "weight": 2,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "110",
+    "name": "Sai",
+    "weight": 1.5,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "111",
+    "name": "Kama",
+    "weight": 2,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "112",
+    "name": "Tonfa",
+    "weight": 2,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "113",
+    "name": "Bolas",
+    "weight": 2,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "114",
+    "name": "Net",
+    "weight": 3,
+    "category": "Weapon",
+    "damage": "1d2"
+  },
+  {
+    "id": "115",
+    "name": "Blowgun",
+    "weight": 1,
+    "category": "Weapon",
+    "damage": "1d2"
+  },
+  {
+    "id": "116",
+    "name": "Sling",
+    "weight": 0.5,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "117",
+    "name": "Flamestrike Sword",
+    "weight": 10,
+    "category": "Weapon",
+    "damage": "1d8+1d6",
+    "tier": "legendary"
+  },
+  {
+    "id": "118",
+    "name": "Frostbite Dagger",
+    "weight": 2,
+    "category": "Weapon",
+    "damage": "1d4+1d4",
+    "tier": "masterwork"
+  },
+  {
+    "id": "119",
+    "name": "Lightning Staff",
+    "weight": 6,
+    "category": "Weapon",
+    "damage": "1d6+1d6",
+    "tier": "masterwork"
+  },
+  {
+    "id": "120",
+    "name": "Soul Reaper",
+    "weight": 12,
+    "category": "Weapon",
+    "damage": "1d10+2",
+    "tier": "legendary"
+  },
+  {
+    "id": "121",
+    "name": "Void Blade",
+    "weight": 8,
+    "category": "Weapon",
+    "damage": "1d8+3",
+    "tier": "mythical"
+  },
+  {
+    "id": "122",
+    "name": "Arcane Orb",
+    "weight": 1,
+    "category": "Weapon",
+    "damage": "1d4+1",
+    "tier": "rare"
+  },
+  {
+    "id": "123",
+    "name": "Crystal Wand",
+    "weight": 2,
+    "category": "Weapon",
+    "damage": "1d4+1",
+    "tier": "rare"
+  },
+  {
+    "id": "124",
+    "name": "Phoenix Feather Bow",
+    "weight": 4,
+    "category": "Weapon",
+    "damage": "1d8+1d6",
+    "tier": "legendary"
+  },
+  {
+    "id": "125",
+    "name": "Dragon Bone Crossbow",
+    "weight": 12,
+    "category": "Weapon",
+    "damage": "1d10+2",
+    "tier": "masterwork"
+  },
+  {
+    "id": "126",
+    "name": "Ethereal Blade",
+    "weight": 5,
+    "category": "Weapon",
+    "damage": "1d8+2",
+    "tier": "legendary"
+  },
+  {
+    "id": "132",
+    "name": "Reflection Shield",
+    "weight": 15,
+    "category": "Armor",
+    "armorValue": 3,
+    "price": {
+      "gold": 60,
+      "silver": 0,
+      "copper": 0
+    },
+    "tier": "rare"
+  },
+  {
+    "id": "133",
+    "name": "Dragon Scale Shield",
+    "weight": 18,
+    "category": "Armor",
+    "armorValue": 4,
+    "price": {
+      "gold": 150,
+      "silver": 0,
+      "copper": 0
+    },
+    "tier": "legendary"
+  },
+  {
+    "id": "134",
+    "name": "Twin Blades",
+    "weight": 6,
+    "category": "Weapon",
+    "damage": "2d4"
+  },
+  {
+    "id": "135",
+    "name": "Dual Daggers",
+    "weight": 4,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "136",
+    "name": "Twin Axes",
+    "weight": 12,
+    "category": "Weapon",
+    "damage": "2d6"
+  },
+  {
+    "id": "137",
+    "name": "Paired Swords",
+    "weight": 10,
+    "category": "Weapon",
+    "damage": "1d10"
+  },
+  {
+    "id": "138",
+    "name": "Double Scimitars",
+    "weight": 8,
+    "category": "Weapon",
+    "damage": "2d4"
+  },
+  {
+    "id": "139",
+    "name": "Ballista Bolt",
+    "weight": 5,
+    "category": "Weapon",
+    "damage": "1d8"
+  },
+  {
+    "id": "140",
+    "name": "Catapult Stone",
+    "weight": 20,
+    "category": "Weapon",
+    "damage": "1d10"
+  },
+  {
+    "id": "141",
+    "name": "Greek Fire",
+    "weight": 2,
+    "category": "Weapon",
+    "damage": "2d6"
+  },
+  {
+    "id": "142",
+    "name": "Siege Hammer",
+    "weight": 50,
+    "category": "Weapon",
+    "damage": "2d8"
+  },
+  {
+    "id": "143",
+    "name": "Chair Leg",
+    "weight": 3,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "144",
+    "name": "Broken Bottle",
+    "weight": 0.5,
+    "category": "Weapon",
+    "damage": "1d3"
+  },
+  {
+    "id": "145",
+    "name": "Frying Pan",
+    "weight": 4,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "146",
+    "name": "Pitchfork",
+    "weight": 8,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "147",
+    "name": "Shovel",
+    "weight": 6,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "148",
+    "name": "Crowbar",
+    "weight": 5,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "149",
+    "name": "Buckler",
+    "weight": 3,
+    "category": "Armor",
+    "price": {
+      "gold": 5,
+      "silver": 0,
+      "copper": 0
+    },
+    "armorValue": 1
+  },
+  {
+    "id": "150",
+    "name": "Round Shield",
+    "weight": 6,
+    "category": "Armor",
+    "price": {
+      "gold": 8,
+      "silver": 0,
+      "copper": 0
+    },
+    "armorValue": 2
+  },
+  {
+    "id": "151",
+    "name": "Heater Shield",
+    "weight": 10,
+    "category": "Armor",
+    "price": {
+      "gold": 12,
+      "silver": 0,
+      "copper": 0
+    },
+    "armorValue": 2
+  },
+  {
+    "id": "152",
+    "name": "Kite Shield",
+    "weight": 12,
+    "category": "Armor",
+    "price": {
+      "gold": 15,
+      "silver": 0,
+      "copper": 0
+    },
+    "armorValue": 2
+  },
+  {
+    "id": "153",
+    "name": "Tower Shield",
+    "weight": 18,
+    "category": "Armor",
+    "price": {
+      "gold": 25,
+      "silver": 0,
+      "copper": 0
+    },
+    "armorValue": 3
+  },
+  {
+    "id": "154",
+    "name": "Pavise",
+    "weight": 20,
+    "category": "Armor",
+    "armorValue": 3
+  },
+  {
+    "id": "155",
+    "name": "Scutum",
+    "weight": 14,
+    "category": "Armor",
+    "armorValue": 2
+  },
+  {
+    "id": "156",
+    "name": "Targe",
+    "weight": 5,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "157",
+    "name": "Aspis",
+    "weight": 8,
+    "category": "Armor",
+    "armorValue": 2
+  },
+  {
+    "id": "158",
+    "name": "Hoplon",
+    "weight": 10,
+    "category": "Armor",
+    "armorValue": 2
+  },
+  {
+    "id": "159",
+    "name": "Adarga",
+    "weight": 4,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "160",
+    "name": "Riot Shield",
+    "weight": 8,
+    "category": "Armor",
+    "armorValue": 2
+  },
+  {
+    "id": "161",
+    "name": "Wooden Shield",
+    "weight": 5,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "162",
+    "name": "Wicker Shield",
+    "weight": 2,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "163",
+    "name": "Rawhide Shield",
+    "weight": 3,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "164",
+    "name": "Steel-plated Shield",
+    "weight": 15,
+    "category": "Armor",
+    "armorValue": 3
+  },
+  {
+    "id": "165",
+    "name": "Iron-rimmed Shield",
+    "weight": 8,
+    "category": "Armor",
+    "armorValue": 2
+  },
+  {
+    "id": "166",
+    "name": "Bronze Shield",
+    "weight": 7,
+    "category": "Armor",
+    "armorValue": 2
+  },
+  {
+    "id": "167",
+    "name": "Spiked Shield",
+    "weight": 12,
+    "category": "Armor",
+    "armorValue": 2
+  },
+  {
+    "id": "168",
+    "name": "Reinforced Shield",
+    "weight": 9,
+    "category": "Armor",
+    "armorValue": 2
+  },
+  {
+    "id": "169",
+    "name": "Cap",
+    "weight": 1,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "170",
+    "name": "Coif",
+    "weight": 3,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "171",
+    "name": "Skullcap",
+    "weight": 2,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "172",
+    "name": "Kettle Hat",
+    "weight": 4,
+    "category": "Armor",
+    "armorValue": 2
+  },
+  {
+    "id": "173",
+    "name": "Open-face Helm",
+    "weight": 3,
+    "category": "Armor",
+    "armorValue": 2
+  },
+  {
+    "id": "174",
+    "name": "Nasal Helm",
+    "weight": 5,
+    "category": "Armor",
+    "armorValue": 2
+  },
+  {
+    "id": "175",
+    "name": "Spangenhelm",
+    "weight": 4,
+    "category": "Armor",
+    "armorValue": 2
+  },
+  {
+    "id": "176",
+    "name": "Sallet",
+    "weight": 6,
+    "category": "Armor",
+    "armorValue": 3
+  },
+  {
+    "id": "177",
+    "name": "Bascinet",
+    "weight": 7,
+    "category": "Armor",
+    "armorValue": 3
+  },
+  {
+    "id": "178",
+    "name": "Barbute",
+    "weight": 8,
+    "category": "Armor",
+    "armorValue": 3
+  },
+  {
+    "id": "179",
+    "name": "Morion",
+    "weight": 5,
+    "category": "Armor",
+    "armorValue": 2
+  },
+  {
+    "id": "180",
+    "name": "Burgonet",
+    "weight": 6,
+    "category": "Armor",
+    "armorValue": 3
+  },
+  {
+    "id": "181",
+    "name": "Great Helm",
+    "weight": 10,
+    "category": "Armor",
+    "armorValue": 4
+  },
+  {
+    "id": "182",
+    "name": "Barrel Helm",
+    "weight": 12,
+    "category": "Armor",
+    "armorValue": 4
+  },
+  {
+    "id": "183",
+    "name": "Armet",
+    "weight": 9,
+    "category": "Armor",
+    "armorValue": 4
+  },
+  {
+    "id": "184",
+    "name": "Close Helm",
+    "weight": 8,
+    "category": "Armor",
+    "armorValue": 4
+  },
+  {
+    "id": "185",
+    "name": "Hounskull",
+    "weight": 7,
+    "category": "Armor",
+    "armorValue": 3
+  },
+  {
+    "id": "186",
+    "name": "Pig-faced Bascinet",
+    "weight": 8,
+    "category": "Armor",
+    "armorValue": 3
+  },
+  {
+    "id": "187",
+    "name": "Visored Helm",
+    "weight": 9,
+    "category": "Armor",
+    "armorValue": 4
+  },
+  {
+    "id": "188",
+    "name": "Padded Armor",
+    "weight": 8,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "189",
+    "name": "Leather Armor",
+    "weight": 10,
+    "category": "Armor",
+    "armorValue": 2
+  },
+  {
+    "id": "190",
+    "name": "Studded Leather",
+    "weight": 13,
+    "category": "Armor",
+    "armorValue": 3
+  },
+  {
+    "id": "191",
+    "name": "Hide Armor",
+    "weight": 12,
+    "category": "Armor",
+    "armorValue": 3
+  },
+  {
+    "id": "192",
+    "name": "Jack of Plates",
+    "weight": 18,
+    "category": "Armor",
+    "armorValue": 3
+  },
+  {
+    "id": "193",
+    "name": "Chain Shirt",
+    "weight": 15,
+    "category": "Armor",
+    "armorValue": 4
+  },
+  {
+    "id": "194",
+    "name": "Scale Mail",
+    "weight": 20,
+    "category": "Armor",
+    "armorValue": 4
+  },
+  {
+    "id": "195",
+    "name": "Chainmail",
+    "weight": 25,
+    "category": "Armor",
+    "armorValue": 5
+  },
+  {
+    "id": "196",
+    "name": "Brigandine",
+    "weight": 22,
+    "category": "Armor",
+    "armorValue": 4
+  },
+  {
+    "id": "197",
+    "name": "Coat of Plates",
+    "weight": 28,
+    "category": "Armor",
+    "armorValue": 5
+  },
+  {
+    "id": "198",
+    "name": "Lamellar",
+    "weight": 18,
+    "category": "Armor",
+    "armorValue": 5
+  },
+  {
+    "id": "199",
+    "name": "Ring Mail",
+    "weight": 16,
+    "category": "Armor",
+    "armorValue": 3
+  },
+  {
+    "id": "200",
+    "name": "Splint Mail",
+    "weight": 30,
+    "category": "Armor",
+    "armorValue": 6
+  },
+  {
+    "id": "201",
+    "name": "Banded Mail",
+    "weight": 26,
+    "category": "Armor",
+    "armorValue": 6
+  },
+  {
+    "id": "202",
+    "name": "Breastplate",
+    "weight": 15,
+    "category": "Armor",
+    "armorValue": 5
+  },
+  {
+    "id": "203",
+    "name": "Half Plate",
+    "weight": 35,
+    "category": "Armor",
+    "armorValue": 6
+  },
+  {
+    "id": "204",
+    "name": "Plate Mail",
+    "weight": 45,
+    "category": "Armor",
+    "armorValue": 7
+  },
+  {
+    "id": "205",
+    "name": "Field Plate",
+    "weight": 40,
+    "category": "Armor",
+    "armorValue": 7
+  },
+  {
+    "id": "206",
+    "name": "Full Plate",
+    "weight": 50,
+    "category": "Armor",
+    "armorValue": 8
+  },
+  {
+    "id": "207",
+    "name": "Bracers",
+    "weight": 2,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "208",
+    "name": "Vambraces",
+    "weight": 4,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "209",
+    "name": "Rerebraces",
+    "weight": 6,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "210",
+    "name": "Couters",
+    "weight": 3,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "211",
+    "name": "Gauntlets",
+    "weight": 2,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "212",
+    "name": "Mitten Gauntlets",
+    "weight": 3,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "213",
+    "name": "Fingered Gauntlets",
+    "weight": 4,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "214",
+    "name": "Greaves",
+    "weight": 4,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "215",
+    "name": "Schynbalds",
+    "weight": 5,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "216",
+    "name": "Cuisses",
+    "weight": 8,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "217",
+    "name": "Poleyns",
+    "weight": 3,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "218",
+    "name": "Sabatons",
+    "weight": 4,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "219",
+    "name": "Sollerets",
+    "weight": 5,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "220",
+    "name": "Spaulders",
+    "weight": 6,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "221",
+    "name": "Pauldrons",
+    "weight": 8,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "222",
+    "name": "Besagews",
+    "weight": 2,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "223",
+    "name": "Samurai Armor",
+    "weight": 35,
+    "category": "Armor",
+    "armorValue": 5
+  },
+  {
+    "id": "224",
+    "name": "Roman Lorica",
+    "weight": 20,
+    "category": "Armor",
+    "armorValue": 5
+  },
+  {
+    "id": "225",
+    "name": "Greek Hoplite Armor",
+    "weight": 18,
+    "category": "Armor",
+    "armorValue": 4
+  },
+  {
+    "id": "226",
+    "name": "Viking Byrnie",
+    "weight": 16,
+    "category": "Armor",
+    "armorValue": 4
+  },
+  {
+    "id": "227",
+    "name": "Celtic Armor",
+    "weight": 14,
+    "category": "Armor",
+    "armorValue": 3
+  },
+  {
+    "id": "228",
+    "name": "Mongol Armor",
+    "weight": 19,
+    "category": "Armor",
+    "armorValue": 4
+  },
+  {
+    "id": "229",
+    "name": "Arabian Mail",
+    "weight": 17,
+    "category": "Armor",
+    "armorValue": 4
+  },
+  {
+    "id": "230",
+    "name": "Byzantine Cataphract",
+    "weight": 42,
+    "category": "Armor",
+    "armorValue": 6
+  },
+  {
+    "id": "231",
+    "name": "Elven Chain",
+    "weight": 12,
+    "category": "Armor",
+    "tier": "rare",
+    "armorValue": 4
+  },
+  {
+    "id": "232",
+    "name": "Dwarven Plate",
+    "weight": 48,
+    "category": "Armor",
+    "tier": "masterwork",
+    "armorValue": 7
+  },
+  {
+    "id": "233",
+    "name": "Dragon Scale Mail",
+    "weight": 22,
+    "category": "Armor",
+    "tier": "legendary",
+    "armorValue": 6
+  },
+  {
+    "id": "234",
+    "name": "Mithril Shirt",
+    "weight": 5,
+    "category": "Armor",
+    "tier": "legendary",
+    "armorValue": 4
+  },
+  {
+    "id": "235",
+    "name": "Robes of Protection",
+    "weight": 3,
+    "category": "Armor",
+    "tier": "rare",
+    "armorValue": 2
+  },
+  {
+    "id": "236",
+    "name": "Bark Armor",
+    "weight": 8,
+    "category": "Armor",
+    "tier": "uncommon",
+    "armorValue": 3
+  },
+  {
+    "id": "237",
+    "name": "Crystal Armor",
+    "weight": 15,
+    "category": "Armor",
+    "tier": "masterwork",
+    "armorValue": 5
+  },
+  {
+    "id": "238",
+    "name": "Shadow Cloak",
+    "weight": 2,
+    "category": "Armor",
+    "tier": "rare",
+    "armorValue": 1
+  },
+  {
+    "id": "239",
+    "name": "Parade Armor",
+    "weight": 55,
+    "category": "Armor",
+    "armorValue": 3
+  },
+  {
+    "id": "240",
+    "name": "Jousting Armor",
+    "weight": 60,
+    "category": "Armor",
+    "armorValue": 7
+  },
+  {
+    "id": "241",
+    "name": "Ceremonial Robes",
+    "weight": 4,
+    "category": "Armor"
+  },
+  {
+    "id": "242",
+    "name": "Gladiator Armor",
+    "weight": 12,
+    "category": "Armor",
+    "armorValue": 3
+  },
+  {
+    "id": "243",
+    "name": "Dress Uniform",
+    "weight": 6,
+    "category": "Armor"
+  },
+  {
+    "id": "244",
+    "name": "Kevlar Vest",
+    "weight": 4,
+    "category": "Armor",
+    "armorValue": 4
+  },
+  {
+    "id": "245",
+    "name": "Tactical Armor",
+    "weight": 8,
+    "category": "Armor",
+    "armorValue": 5
+  },
+  {
+    "id": "246",
+    "name": "Power Armor",
+    "weight": 120,
+    "category": "Armor",
+    "tier": "mythical",
+    "armorValue": 8
+  },
+  {
+    "id": "247",
+    "name": "Energy Shield",
+    "weight": 1,
+    "category": "Armor",
+    "armorValue": 3,
+    "price": {
+      "gold": 90,
+      "silver": 0,
+      "copper": 0
+    },
+    "tier": "legendary"
+  },
+  {
+    "id": "248",
+    "name": "Hearth Bread",
+    "weight": 1,
+    "category": "Food",
+    "price": {
+      "gold": 0,
+      "silver": 2,
+      "copper": 0
+    }
+  },
+  {
+    "id": "249",
+    "name": "Rye Bread",
+    "weight": 1,
+    "category": "Food",
+    "price": {
+      "gold": 0,
+      "silver": 1,
+      "copper": 5
+    }
+  },
+  {
+    "id": "250",
+    "name": "Barley Bread",
+    "weight": 1,
+    "category": "Food",
+    "price": {
+      "gold": 0,
+      "silver": 1,
+      "copper": 0
+    }
+  },
+  {
+    "id": "251",
+    "name": "Oatcakes",
+    "weight": 0.5,
+    "category": "Food",
+    "price": {
+      "gold": 0,
+      "silver": 0,
+      "copper": 8
+    }
+  },
+  {
+    "id": "252",
+    "name": "Flatbread",
+    "weight": 0.5,
+    "category": "Food",
+    "price": {
+      "gold": 0,
+      "silver": 0,
+      "copper": 5
+    }
+  },
+  {
+    "id": "253",
+    "name": "Seeded Loaves",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "254",
+    "name": "Honey-glazed Buns",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "255",
+    "name": "Black Bread",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "256",
+    "name": "Peasant Bread",
+    "weight": 1.5,
+    "category": "Food"
+  },
+  {
+    "id": "257",
+    "name": "Trenchers",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "258",
+    "name": "Barley Porridge",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "259",
+    "name": "Oat Porridge",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "260",
+    "name": "Millet Mash",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "261",
+    "name": "Wheat Mash",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "262",
+    "name": "Buckwheat Stew",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "263",
+    "name": "Rice",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "264",
+    "name": "Spelt Cakes",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "265",
+    "name": "Egg Noodles",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "266",
+    "name": "Root Dumplings",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "267",
+    "name": "Potato Dumplings",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "268",
+    "name": "Herb Dumplings",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "269",
+    "name": "Spaetzle",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "270",
+    "name": "Roast Chicken",
+    "weight": 3,
+    "category": "Food"
+  },
+  {
+    "id": "271",
+    "name": "Boiled Beef",
+    "weight": 4,
+    "category": "Food"
+  },
+  {
+    "id": "272",
+    "name": "Pork Belly",
+    "weight": 3,
+    "category": "Food"
+  },
+  {
+    "id": "273",
+    "name": "Smoked Ham",
+    "weight": 5,
+    "category": "Food"
+  },
+  {
+    "id": "274",
+    "name": "Roast Lamb",
+    "weight": 4,
+    "category": "Food"
+  },
+  {
+    "id": "275",
+    "name": "Salt Pork",
+    "weight": 3,
+    "category": "Food"
+  },
+  {
+    "id": "276",
+    "name": "Bacon Strips",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "277",
+    "name": "Duck Confit",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "278",
+    "name": "Sausages",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "279",
+    "name": "Meat Pies",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "280",
+    "name": "Venison",
+    "weight": 4,
+    "category": "Food"
+  },
+  {
+    "id": "281",
+    "name": "Boar",
+    "weight": 6,
+    "category": "Food"
+  },
+  {
+    "id": "282",
+    "name": "Rabbit",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "283",
+    "name": "Pheasant",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "284",
+    "name": "Partridge",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "285",
+    "name": "Quail",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "286",
+    "name": "Goose",
+    "weight": 4,
+    "category": "Food"
+  },
+  {
+    "id": "287",
+    "name": "Bear",
+    "weight": 8,
+    "category": "Food"
+  },
+  {
+    "id": "288",
+    "name": "Smoked Trout",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "289",
+    "name": "Baked Carp",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "290",
+    "name": "Pickled Herring",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "291",
+    "name": "Steamed Mussels",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "292",
+    "name": "Grilled River Fish",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "293",
+    "name": "Salted Sardines",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "294",
+    "name": "Oyster Stew",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "295",
+    "name": "Clam Broth",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "296",
+    "name": "Salted Cod",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "297",
+    "name": "Farm-fresh Eggs",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "298",
+    "name": "Poached Eggs in Vinegar",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "299",
+    "name": "Boiled Goose Egg",
+    "weight": 0.8,
+    "category": "Food"
+  },
+  {
+    "id": "300",
+    "name": "Soft Cheese",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "301",
+    "name": "Hard Cheese",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "302",
+    "name": "Cream Curds",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "303",
+    "name": "Buttermilk",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "304",
+    "name": "Churned Butter",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "305",
+    "name": "Clotted Cream",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "306",
+    "name": "Sour Cream",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "307",
+    "name": "Onions",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "308",
+    "name": "Garlic",
+    "weight": 0.2,
+    "category": "Food"
+  },
+  {
+    "id": "309",
+    "name": "Leeks",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "310",
+    "name": "Carrots",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "311",
+    "name": "Turnips",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "312",
+    "name": "Parsnips",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "313",
+    "name": "Cabbage",
+    "weight": 3,
+    "category": "Food"
+  },
+  {
+    "id": "314",
+    "name": "Kale",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "315",
+    "name": "Spinach",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "316",
+    "name": "Beets",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "317",
+    "name": "Mushrooms",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "318",
+    "name": "Peas",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "319",
+    "name": "Lentils",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "320",
+    "name": "Beans",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "321",
+    "name": "Radishes",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "322",
+    "name": "Wild Greens",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "323",
+    "name": "Apples",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "324",
+    "name": "Pears",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "325",
+    "name": "Cherries",
+    "weight": 0.3,
+    "category": "Food"
+  },
+  {
+    "id": "326",
+    "name": "Plums",
+    "weight": 0.3,
+    "category": "Food"
+  },
+  {
+    "id": "327",
+    "name": "Grapes",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "328",
+    "name": "Figs",
+    "weight": 0.3,
+    "category": "Food"
+  },
+  {
+    "id": "329",
+    "name": "Pomegranates",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "330",
+    "name": "Melons",
+    "weight": 3,
+    "category": "Food"
+  },
+  {
+    "id": "331",
+    "name": "Berries",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "332",
+    "name": "Dried Apples",
+    "weight": 0.2,
+    "category": "Food"
+  },
+  {
+    "id": "333",
+    "name": "Dried Figs",
+    "weight": 0.2,
+    "category": "Food"
+  },
+  {
+    "id": "334",
+    "name": "Raisins",
+    "weight": 0.3,
+    "category": "Food"
+  },
+  {
+    "id": "335",
+    "name": "Honey Cakes",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "336",
+    "name": "Fruit Tarts",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "337",
+    "name": "Nut Pies",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "338",
+    "name": "Seed Buns",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "339",
+    "name": "Fig Rolls",
+    "weight": 0.3,
+    "category": "Food"
+  },
+  {
+    "id": "340",
+    "name": "Apple Turnovers",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "341",
+    "name": "Shortbread",
+    "weight": 0.3,
+    "category": "Food"
+  },
+  {
+    "id": "342",
+    "name": "Gingerbread",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "343",
+    "name": "Pottage",
+    "weight": 3,
+    "category": "Food"
+  },
+  {
+    "id": "344",
+    "name": "Root Vegetable Stew",
+    "weight": 3,
+    "category": "Food"
+  },
+  {
+    "id": "345",
+    "name": "Lentil and Barley Soup",
+    "weight": 3,
+    "category": "Food"
+  },
+  {
+    "id": "346",
+    "name": "Hunter's Stew",
+    "weight": 3,
+    "category": "Food"
+  },
+  {
+    "id": "347",
+    "name": "Fish Chowder",
+    "weight": 3,
+    "category": "Food"
+  },
+  {
+    "id": "348",
+    "name": "Mutton Stew",
+    "weight": 3,
+    "category": "Food"
+  },
+  {
+    "id": "349",
+    "name": "Garlic Broth with Egg",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "350",
+    "name": "Onion and Leek Soup",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "351",
+    "name": "Cabbage and Pork Stew",
+    "weight": 3,
+    "category": "Food"
+  },
+  {
+    "id": "352",
+    "name": "Salt",
+    "weight": 0.1,
+    "category": "Food"
+  },
+  {
+    "id": "353",
+    "name": "Mustard Seed Paste",
+    "weight": 0.2,
+    "category": "Food"
+  },
+  {
+    "id": "354",
+    "name": "Vinegar",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "355",
+    "name": "Lard",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "356",
+    "name": "Honey",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "357",
+    "name": "Herbal Mixes",
+    "weight": 0.1,
+    "category": "Food"
+  },
+  {
+    "id": "358",
+    "name": "Pickles",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "359",
+    "name": "Fermented Sauces",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "360",
+    "name": "Cheese Spread",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "361",
+    "name": "Horseradish Root",
+    "weight": 0.3,
+    "category": "Food"
+  },
+  {
+    "id": "362",
+    "name": "Fresh Water",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "363",
+    "name": "Herbal Teas",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "364",
+    "name": "Fermented Milk",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "365",
+    "name": "Fruit Cordial",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "366",
+    "name": "Cider",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "367",
+    "name": "Mulled Cider",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "368",
+    "name": "Ale",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "369",
+    "name": "Lager",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "370",
+    "name": "Mead",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "371",
+    "name": "Wine",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "372",
+    "name": "Grog",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "373",
+    "name": "Brandy",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "374",
+    "name": "Hardtack",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "375",
+    "name": "Jerky",
+    "weight": 0.3,
+    "category": "Food"
+  },
+  {
+    "id": "376",
+    "name": "Dried Fruit",
+    "weight": 0.3,
+    "category": "Food"
+  },
+  {
+    "id": "377",
+    "name": "Cheese Wheels",
+    "weight": 3,
+    "category": "Food"
+  },
+  {
+    "id": "378",
+    "name": "Smoked Sausage",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "379",
+    "name": "Nuts",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "380",
+    "name": "Walnuts",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "381",
+    "name": "Hazelnuts",
+    "weight": 0.3,
+    "category": "Food"
+  },
+  {
+    "id": "382",
+    "name": "Chestnuts",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "383",
+    "name": "Traveler's Pies",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "384",
+    "name": "Foraged Berries",
+    "weight": 0.3,
+    "category": "Food"
+  },
+  {
+    "id": "385",
+    "name": "Backpack",
+    "weight": 0,
+    "category": "General Gear"
+  },
+  {
+    "id": "386",
+    "name": "Bedroll",
+    "weight": 7,
+    "category": "General Gear"
+  },
+  {
+    "id": "387",
+    "name": "Blanket (wool or fur)",
+    "weight": 3,
+    "category": "General Gear"
+  },
+  {
+    "id": "388",
+    "name": "Tent (canvas or hide)",
+    "weight": 20,
+    "category": "General Gear"
+  },
+  {
+    "id": "389",
+    "name": "Bed mat / Sleeping pad",
+    "weight": 2,
+    "category": "General Gear"
+  },
+  {
+    "id": "390",
+    "name": "Waterskin / Canteen",
+    "weight": 4,
+    "category": "General Gear"
+  },
+  {
+    "id": "391",
+    "name": "Rations (dried meat, hardtack, fruit)",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "392",
+    "name": "Mess kit (tin cup, bowl, fork/spoon)",
+    "weight": 1,
+    "category": "General Gear"
+  },
+  {
+    "id": "393",
+    "name": "Cooking pot / Kettle",
+    "weight": 4,
+    "category": "General Gear"
+  },
+  {
+    "id": "394",
+    "name": "Flint and steel / Firestarter",
+    "weight": 0.5,
+    "category": "General Gear"
+  },
+  {
+    "id": "395",
+    "name": "Whetstone (for sharpening)",
+    "weight": 1,
+    "category": "General Gear"
+  },
+  {
+    "id": "396",
+    "name": "Small mirror (steel or polished bronze)",
+    "weight": 0.5,
+    "category": "General Gear"
+  },
+  {
+    "id": "397",
+    "name": "Tinderbox",
+    "weight": 1,
+    "category": "General Gear"
+  },
+  {
+    "id": "398",
+    "name": "Lantern (hooded, bullseye, shuttered)",
+    "weight": 2,
+    "category": "General Gear"
+  },
+  {
+    "id": "399",
+    "name": "Oil flask (lamp fuel or trap use)",
+    "weight": 1,
+    "category": "General Gear"
+  },
+  {
+    "id": "400",
+    "name": "Torches",
+    "weight": 1,
+    "category": "General Gear"
+  },
+  {
+    "id": "401",
+    "name": "Candle stubs",
+    "weight": 0.1,
+    "category": "General Gear"
+  },
+  {
+    "id": "402",
+    "name": "Compass (rare/expensive in low-tech worlds)",
+    "weight": 0.5,
+    "category": "General Gear"
+  },
+  {
+    "id": "403",
+    "name": "Map case",
+    "weight": 0,
+    "category": "General Gear"
+  },
+  {
+    "id": "404",
+    "name": "Scroll case",
+    "weight": 0,
+    "category": "General Gear"
+  },
+  {
+    "id": "405",
+    "name": "Chalk (marking walls or floors)",
+    "weight": 0.1,
+    "category": "General Gear"
+  },
+  {
+    "id": "406",
+    "name": "Notebook or field journal",
+    "weight": 1,
+    "category": "General Gear"
+  },
+  {
+    "id": "407",
+    "name": "Charcoal sticks / Ink and quill",
+    "weight": 0.5,
+    "category": "General Gear"
+  },
+  {
+    "id": "408",
+    "name": "Traveler's cloak / Hood",
+    "weight": 3,
+    "category": "Armor"
+  },
+  {
+    "id": "409",
+    "name": "Bandana / Mask / Scarf",
+    "weight": 0.5,
+    "category": "General Gear"
+  },
+  {
+    "id": "410",
+    "name": "Sewing kit",
+    "weight": 1,
+    "category": "General Gear"
+  },
+  {
+    "id": "411",
+    "name": "Signal whistle",
+    "weight": 0.1,
+    "category": "General Gear"
+  },
+  {
+    "id": "412",
+    "name": "Empty sacks / Pouches",
+    "weight": 0,
+    "category": "General Gear"
+  },
+  {
+    "id": "413",
+    "name": "Leather belt (tool loops)",
+    "weight": 0,
+    "category": "General Gear"
+  },
+  {
+    "id": "414",
+    "name": "Rope (silk or hemp, 50 ft)",
+    "weight": 10,
+    "category": "General Gear"
+  },
+  {
+    "id": "415",
+    "name": "Grappling hook",
+    "weight": 4,
+    "category": "General Gear"
+  },
+  {
+    "id": "416",
+    "name": "Fishing kit (line, hooks, sinker)",
+    "weight": 2,
+    "category": "Survival Gear"
+  },
+  {
+    "id": "417",
+    "name": "Folding stool or camp seat",
+    "weight": 5,
+    "category": "General Gear"
+  },
+  {
+    "id": "418",
+    "name": "Hammer",
+    "weight": 3,
+    "category": "Crafting Tools"
+  },
+  {
+    "id": "419",
+    "name": "Mallet (wood or stone)",
+    "weight": 2,
+    "category": "Crafting Tools"
+  },
+  {
+    "id": "420",
+    "name": "Chisel",
+    "weight": 1,
+    "category": "Crafting Tools"
+  },
+  {
+    "id": "421",
+    "name": "Tongs",
+    "weight": 2,
+    "category": "Crafting Tools"
+  },
+  {
+    "id": "422",
+    "name": "Pliers",
+    "weight": 1,
+    "category": "Crafting Tools"
+  },
+  {
+    "id": "423",
+    "name": "Awl (hole puncher)",
+    "weight": 0.5,
+    "category": "Crafting Tools"
+  },
+  {
+    "id": "424",
+    "name": "Needle & thread",
+    "weight": 0.1,
+    "category": "Crafting Tools"
+  },
+  {
+    "id": "425",
+    "name": "Nails or iron spikes",
+    "weight": 3,
+    "category": "Crafting Tools"
+  },
+  {
+    "id": "426",
+    "name": "Handsaw",
+    "weight": 2,
+    "category": "Crafting Tools"
+  },
+  {
+    "id": "427",
+    "name": "Wrench (rare, for gnome/dwarf tech)",
+    "weight": 2,
+    "category": "Crafting Tools"
+  },
+  {
+    "id": "428",
+    "name": "Carpenter's tools",
+    "weight": 8,
+    "category": "Crafting Tools"
+  },
+  {
+    "id": "429",
+    "name": "Tinker's tools",
+    "weight": 5,
+    "category": "Crafting Tools"
+  },
+  {
+    "id": "430",
+    "name": "Smithing tools (miniature forge kit)",
+    "weight": 15,
+    "category": "Crafting Tools"
+  },
+  {
+    "id": "431",
+    "name": "Alchemist's tools (non-magical use)",
+    "weight": 8,
+    "category": "Crafting Tools"
+  },
+  {
+    "id": "432",
+    "name": "Leatherworking tools",
+    "weight": 6,
+    "category": "Crafting Tools"
+  },
+  {
+    "id": "433",
+    "name": "Glassblower's pipe",
+    "weight": 3,
+    "category": "Crafting Tools"
+  },
+  {
+    "id": "434",
+    "name": "Hunting knife / Skinning knife",
+    "weight": 1,
+    "category": "Survival Gear"
+  },
+  {
+    "id": "435",
+    "name": "Game snare / Traps",
+    "weight": 2,
+    "category": "Survival Gear"
+  },
+  {
+    "id": "436",
+    "name": "Fishing line and hook",
+    "weight": 0.5,
+    "category": "Survival Gear"
+  },
+  {
+    "id": "437",
+    "name": "Meat hooks",
+    "weight": 2,
+    "category": "Survival Gear"
+  },
+  {
+    "id": "438",
+    "name": "Bait pouch",
+    "weight": 0,
+    "category": "Survival Gear"
+  },
+  {
+    "id": "439",
+    "name": "Salt (for curing meat)",
+    "weight": 2,
+    "category": "Survival Gear"
+  },
+  {
+    "id": "440",
+    "name": "Sling / Pouch for stones",
+    "weight": 1,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "441",
+    "name": "Water purifier (sand/filter cloth)",
+    "weight": 3,
+    "category": "Survival Gear"
+  },
+  {
+    "id": "442",
+    "name": "Raincatcher",
+    "weight": 2,
+    "category": "Survival Gear"
+  },
+  {
+    "id": "443",
+    "name": "Cooking spit / Tripod",
+    "weight": 4,
+    "category": "Survival Gear"
+  },
+  {
+    "id": "444",
+    "name": "Herbal pouch (foraging use)",
+    "weight": 0,
+    "category": "Survival Gear"
+  },
+  {
+    "id": "445",
+    "name": "Mortar & pestle (grinding herbs)",
+    "weight": 3,
+    "category": "Survival Gear"
+  },
+  {
+    "id": "446",
+    "name": "Camouflage netting",
+    "weight": 5,
+    "category": "Survival Gear"
+  },
+  {
+    "id": "447",
+    "name": "Scent masker (animal dung, mud, herbs)",
+    "weight": 1,
+    "category": "Survival Gear"
+  },
+  {
+    "id": "448",
+    "name": "Animal call (bird, deer, etc.)",
+    "weight": 0.5,
+    "category": "Survival Gear"
+  },
+  {
+    "id": "449",
+    "name": "Fur-lined gloves / boots",
+    "weight": 2,
+    "category": "Armor"
+  },
+  {
+    "id": "450",
+    "name": "Snowshoes / Crampons",
+    "weight": 6,
+    "category": "Survival Gear"
+  },
+  {
+    "id": "451",
+    "name": "Climbing spikes / Pitons",
+    "weight": 3,
+    "category": "Exploration Tools"
+  },
+  {
+    "id": "452",
+    "name": "Ice axe or pick",
+    "weight": 5,
+    "category": "Survival Gear"
+  },
+  {
+    "id": "453",
+    "name": "10-foot pole (trap checking)",
+    "weight": 8,
+    "category": "Exploration Tools"
+  },
+  {
+    "id": "454",
+    "name": "Crowbar",
+    "weight": 5,
+    "category": "Exploration Tools"
+  },
+  {
+    "id": "455",
+    "name": "Pickaxe / Mattock",
+    "weight": 10,
+    "category": "Exploration Tools"
+  },
+  {
+    "id": "456",
+    "name": "Shovel (folding or full-sized)",
+    "weight": 8,
+    "category": "Exploration Tools"
+  },
+  {
+    "id": "457",
+    "name": "Chalk or wax pencil",
+    "weight": 0.1,
+    "category": "Exploration Tools"
+  },
+  {
+    "id": "458",
+    "name": "Ball bearings (detect slants/traps)",
+    "weight": 2,
+    "category": "Exploration Tools"
+  },
+  {
+    "id": "459",
+    "name": "Trowel",
+    "weight": 2,
+    "category": "Exploration Tools"
+  },
+  {
+    "id": "460",
+    "name": "Sledgehammer",
+    "weight": 15,
+    "category": "Exploration Tools"
+  },
+  {
+    "id": "461",
+    "name": "Pulley system",
+    "weight": 8,
+    "category": "Exploration Tools"
+  },
+  {
+    "id": "462",
+    "name": "Portable ladder or rope ladder",
+    "weight": 25,
+    "category": "Exploration Tools"
+  },
+  {
+    "id": "463",
+    "name": "Measuring cord or chain",
+    "weight": 3,
+    "category": "Exploration Tools"
+  },
+  {
+    "id": "464",
+    "name": "Plumb line",
+    "weight": 1,
+    "category": "Exploration Tools"
+  },
+  {
+    "id": "465",
+    "name": "Glass marbles (for checking slopes)",
+    "weight": 1,
+    "category": "Exploration Tools"
+  },
+  {
+    "id": "466",
+    "name": "Lockpicks",
+    "weight": 1,
+    "category": "Intrusion Tools"
+  },
+  {
+    "id": "467",
+    "name": "Glass cutter",
+    "weight": 1,
+    "category": "Intrusion Tools"
+  },
+  {
+    "id": "468",
+    "name": "Wire saw",
+    "weight": 0.5,
+    "category": "Intrusion Tools"
+  },
+  {
+    "id": "469",
+    "name": "Pry bar",
+    "weight": 3,
+    "category": "Intrusion Tools"
+  },
+  {
+    "id": "470",
+    "name": "Small mirror on stick",
+    "weight": 1,
+    "category": "Intrusion Tools"
+  },
+  {
+    "id": "471",
+    "name": "Ear horn (to listen through walls)",
+    "weight": 2,
+    "category": "Intrusion Tools"
+  },
+  {
+    "id": "472",
+    "name": "Tripwire (to detect movement)",
+    "weight": 1,
+    "category": "Intrusion Tools"
+  },
+  {
+    "id": "473",
+    "name": "Smoke sticks (visibility manipulation)",
+    "weight": 2,
+    "category": "Intrusion Tools"
+  },
+  {
+    "id": "474",
+    "name": "Black cloth / Hood (stealth wear)",
+    "weight": 1,
+    "category": "Intrusion Tools"
+  },
+  {
+    "id": "475",
+    "name": "False keys / Skeleton keys",
+    "weight": 0.5,
+    "category": "Intrusion Tools"
+  },
+  {
+    "id": "476",
+    "name": "Grease / Oil for squeaky hinges",
+    "weight": 1,
+    "category": "Intrusion Tools"
+  },
+  {
+    "id": "477",
+    "name": "Dust pouch (detect footprints)",
+    "weight": 0.5,
+    "category": "Intrusion Tools"
+  },
+  {
+    "id": "478",
+    "name": "Fake coin pouch",
+    "weight": 1,
+    "category": "Intrusion Tools"
+  },
+  {
+    "id": "479",
+    "name": "Bandages",
+    "weight": 1,
+    "category": "Medical Supplies"
+  },
+  {
+    "id": "480",
+    "name": "Tourniquet",
+    "weight": 1,
+    "category": "Medical Supplies"
+  },
+  {
+    "id": "481",
+    "name": "Splint",
+    "weight": 2,
+    "category": "Medical Supplies"
+  },
+  {
+    "id": "482",
+    "name": "Sewing needle (for wounds)",
+    "weight": 0.1,
+    "category": "Medical Supplies"
+  },
+  {
+    "id": "483",
+    "name": "Alcohol (cleaning wounds)",
+    "weight": 2,
+    "category": "Medical Supplies"
+  },
+  {
+    "id": "484",
+    "name": "Salves & poultices (herbal only)",
+    "weight": 1,
+    "category": "Medical Supplies"
+  },
+  {
+    "id": "485",
+    "name": "Tweezers / Forceps",
+    "weight": 0.5,
+    "category": "Medical Supplies"
+  },
+  {
+    "id": "486",
+    "name": "Bone saw",
+    "weight": 3,
+    "category": "Medical Supplies"
+  },
+  {
+    "id": "487",
+    "name": "Sling (for arms)",
+    "weight": 1,
+    "category": "Medical Supplies"
+  },
+  {
+    "id": "488",
+    "name": "Herb grinder",
+    "weight": 2,
+    "category": "Medical Supplies"
+  },
+  {
+    "id": "489",
+    "name": "Water boiling pot",
+    "weight": 4,
+    "category": "Medical Supplies"
+  },
+  {
+    "id": "490",
+    "name": "Surgical scalpel / Knife",
+    "weight": 0.5,
+    "category": "Medical Supplies"
+  },
+  {
+    "id": "491",
+    "name": "Saddlebags",
+    "weight": 0,
+    "category": "Trade Goods"
+  },
+  {
+    "id": "492",
+    "name": "Harness / Reins",
+    "weight": 6,
+    "category": "Trade Goods"
+  },
+  {
+    "id": "493",
+    "name": "Pack saddle",
+    "weight": 15,
+    "category": "Trade Goods"
+  },
+  {
+    "id": "494",
+    "name": "Feed bag",
+    "weight": 0,
+    "category": "Trade Goods"
+  },
+  {
+    "id": "495",
+    "name": "Tether rope",
+    "weight": 5,
+    "category": "Trade Goods"
+  },
+  {
+    "id": "496",
+    "name": "Blanket roll",
+    "weight": 4,
+    "category": "Trade Goods"
+  },
+  {
+    "id": "497",
+    "name": "Spare horseshoes",
+    "weight": 4,
+    "category": "Trade Goods"
+  },
+  {
+    "id": "498",
+    "name": "Cart grease",
+    "weight": 2,
+    "category": "Trade Goods"
+  },
+  {
+    "id": "499",
+    "name": "Wagon tools",
+    "weight": 10,
+    "category": "Trade Goods"
+  },
+  {
+    "id": "500",
+    "name": "Animal bell",
+    "weight": 1,
+    "category": "Trade Goods"
+  },
+  {
+    "id": "501",
+    "name": "Coin pouch",
+    "weight": 0,
+    "category": "Social Items"
+  },
+  {
+    "id": "502",
+    "name": "Signet ring (non-magical)",
+    "weight": 0.1,
+    "category": "Social Items"
+  },
+  {
+    "id": "503",
+    "name": "Wax seal + candle",
+    "weight": 1,
+    "category": "Social Items"
+  },
+  {
+    "id": "504",
+    "name": "Paper sheets / Scrolls",
+    "weight": 1,
+    "category": "Social Items"
+  },
+  {
+    "id": "505",
+    "name": "Official writs / Charters",
+    "weight": 1,
+    "category": "Social Items"
+  },
+  {
+    "id": "506",
+    "name": "Musical instrument (lute, flute, etc.)",
+    "weight": 3,
+    "category": "Social Items"
+  },
+  {
+    "id": "507",
+    "name": "Dice / Playing cards",
+    "weight": 0.5,
+    "category": "Social Items"
+  },
+  {
+    "id": "508",
+    "name": "Flask (for alcohol)",
+    "weight": 1,
+    "category": "Social Items"
+  },
+  {
+    "id": "509",
+    "name": "Pipe & tobacco pouch",
+    "weight": 1,
+    "category": "Social Items"
+  },
+  {
+    "id": "510",
+    "name": "Soap / Sand",
+    "weight": 1,
+    "category": "Social Items"
+  },
+  {
+    "id": "511",
+    "name": "Comb / Brush",
+    "weight": 0.5,
+    "category": "Social Items"
+  },
+  {
+    "id": "512",
+    "name": "Perfume vial (rare)",
+    "weight": 0.5,
+    "category": "Social Items"
+  },
+  {
+    "id": "513",
+    "name": "Handkerchief",
+    "weight": 0.1,
+    "category": "Social Items"
+  },
+  {
+    "id": "514",
+    "name": "Disguise materials (face paint, wigs)",
+    "weight": 3,
+    "category": "Social Items"
+  },
+  {
+    "id": "515",
+    "name": "Anvil (miniature or travel)",
+    "weight": 50,
+    "category": "Worker Tools"
+  },
+  {
+    "id": "516",
+    "name": "Bellows",
+    "weight": 10,
+    "category": "Worker Tools"
+  },
+  {
+    "id": "517",
+    "name": "Forge tongs",
+    "weight": 3,
+    "category": "Worker Tools"
+  },
+  {
+    "id": "518",
+    "name": "Coal pouch",
+    "weight": 5,
+    "category": "Worker Tools"
+  },
+  {
+    "id": "519",
+    "name": "Nails / Rivets",
+    "weight": 2,
+    "category": "Worker Tools"
+  },
+  {
+    "id": "520",
+    "name": "Files / Rasps",
+    "weight": 2,
+    "category": "Worker Tools"
+  },
+  {
+    "id": "521",
+    "name": "Whetstone / Grindwheel",
+    "weight": 8,
+    "category": "Worker Tools"
+  },
+  {
+    "id": "522",
+    "name": "Bucket of sand or water",
+    "weight": 12,
+    "category": "Worker Tools"
+  },
+  {
+    "id": "523",
+    "name": "Iron ingots / Bars",
+    "weight": 2,
+    "category": "Worker Tools"
+  },
+  {
+    "id": "524",
+    "name": "Gold Coin",
+    "weight": 0.02,
+    "category": "Currency",
+    "price": {
+      "gold": 1,
+      "silver": 0,
+      "copper": 0
+    }
+  },
+  {
+    "id": "525",
+    "name": "Silver Coin",
+    "weight": 0.02,
+    "category": "Currency",
+    "price": {
+      "gold": 0,
+      "silver": 1,
+      "copper": 0
+    }
+  },
+  {
+    "id": "526",
+    "name": "Copper Coin",
+    "weight": 0.02,
+    "category": "Currency",
+    "price": {
+      "gold": 0,
+      "silver": 0,
+      "copper": 1
+    }
+  },
+  {
+    "id": "527",
+    "name": "Potion of Healing",
+    "weight": 0.5,
+    "category": "Medical Supplies",
+    "price": {
+      "gold": 25,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "spellId": "cure_wounds",
+      "use": "consumed"
+    }
+  },
+  {
+    "id": "528",
+    "name": "Draught of Mending",
+    "weight": 1,
+    "category": "Medical Supplies",
+    "price": {
+      "gold": 90,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "spellId": "mass_mending",
+      "use": "consumed"
+    }
+  },
+  {
+    "id": "529",
+    "name": "Flask of Fire",
+    "weight": 1,
+    "category": "Medical Supplies",
+    "price": {
+      "gold": 40,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "spellId": "fireball",
+      "use": "consumed"
+    }
+  },
+  {
+    "id": "530",
+    "name": "Vial of Venom",
+    "weight": 0.5,
+    "category": "Medical Supplies",
+    "price": {
+      "gold": 30,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "spellId": "serpent_venom",
+      "use": "consumed"
+    }
+  },
+  {
+    "id": "531",
+    "name": "Scroll of Lightning",
+    "weight": 0.2,
+    "category": "General Gear",
+    "price": {
+      "gold": 60,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "spellId": "lightning_lance",
+      "use": "consumed"
+    }
+  },
+  {
+    "id": "532",
+    "name": "Scroll of Webs",
+    "weight": 0.2,
+    "category": "General Gear",
+    "price": {
+      "gold": 35,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "spellId": "web",
+      "use": "consumed"
+    }
+  },
+  {
+    "id": "533",
+    "name": "Scroll of Blessing",
+    "weight": 0.2,
+    "category": "General Gear",
+    "price": {
+      "gold": 45,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "spellId": "bless",
+      "use": "consumed"
+    }
+  },
+  {
+    "id": "534",
+    "name": "Scroll of Unmaking",
+    "weight": 0.2,
+    "category": "General Gear",
+    "price": {
+      "gold": 200,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "spellId": "disintegrate",
+      "use": "consumed"
+    }
+  },
+  {
+    "id": "535",
+    "name": "Wand of Embers",
+    "weight": 1,
+    "category": "General Gear",
+    "price": {
+      "gold": 120,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "spellId": "fire_bolt",
+      "use": "charges",
+      "maxCharges": 8
+    }
+  },
+  {
+    "id": "536",
+    "name": "Staff of Healing",
+    "weight": 4,
+    "category": "General Gear",
+    "price": {
+      "gold": 300,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "spellId": "cure_wounds",
+      "use": "charges",
+      "maxCharges": 10
+    }
+  },
+  {
+    "id": "537",
+    "name": "Rod of Winter",
+    "weight": 3,
+    "category": "General Gear",
+    "price": {
+      "gold": 260,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "spellId": "cone_of_frost",
+      "use": "charges",
+      "maxCharges": 5
+    }
+  },
+  {
+    "id": "538",
+    "name": "Wand of Holding",
+    "weight": 1,
+    "category": "General Gear",
+    "price": {
+      "gold": 180,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "spellId": "hold_person",
+      "use": "charges",
+      "maxCharges": 4
+    }
+  },
+  {
+    "id": "539",
+    "name": "Ring of Giant Strength",
+    "weight": 0.1,
+    "category": "General Gear",
+    "slot": "ring_1",
+    "price": {
+      "gold": 450,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "use": "passive",
+      "attributeBonuses": {
+        "strength": 5
+      }
+    },
+    "tier": "rare"
+  },
+  {
+    "id": "540",
+    "name": "Circlet of the Adept",
+    "weight": 0.5,
+    "category": "General Gear",
+    "slot": "head",
+    "price": {
+      "gold": 380,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "use": "passive",
+      "attributeBonuses": {
+        "knowledge": 3
+      },
+      "saveBonuses": {
+        "intuition": 10
+      }
+    },
+    "tier": "rare"
+  },
+  {
+    "id": "541",
+    "name": "Salamander Band",
+    "weight": 0.1,
+    "category": "General Gear",
+    "slot": "ring_2",
+    "price": {
+      "gold": 320,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "use": "passive",
+      "resistances": [
+        "fire"
+      ]
+    },
+    "tier": "uncommon"
+  },
+  {
+    "id": "542",
+    "name": "Amulet of the Steadfast",
+    "weight": 0.4,
+    "category": "General Gear",
+    "slot": "neck",
+    "price": {
+      "gold": 400,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "use": "passive",
+      "saveBonuses": {
+        "constitution": 10,
+        "strength": 10
+      }
+    },
+    "tier": "uncommon"
+  },
+  {
+    "id": "543",
+    "name": "Cloak of the Quick",
+    "weight": 1.5,
+    "category": "General Gear",
+    "slot": "back",
+    "price": {
+      "gold": 350,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "use": "passive",
+      "attributeBonuses": {
+        "dexterity": 3
+      },
+      "saveBonuses": {
+        "dexterity": 10
+      }
+    },
+    "tier": "rare"
+  },
+  {
+    "id": "544",
+    "name": "Antidote",
+    "weight": 0.4,
+    "category": "Medical Supplies",
+    "price": {
+      "gold": 20,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "spellId": "antivenom",
+      "use": "consumed"
+    }
+  },
+  {
+    "id": "545",
+    "name": "Cleansing Draught",
+    "weight": 0.5,
+    "category": "Medical Supplies",
+    "price": {
+      "gold": 45,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "spellId": "cleansing_draught",
+      "use": "consumed"
+    }
+  },
+  {
+    "id": "546",
+    "name": "Scroll of Absolution",
+    "weight": 0.2,
+    "category": "General Gear",
+    "price": {
+      "gold": 150,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "spellId": "absolution",
+      "use": "consumed"
+    }
+  },
+  {
+    "id": "547",
+    "name": "Rod of Repulsion",
+    "weight": 3,
+    "category": "General Gear",
+    "price": {
+      "gold": 220,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "spellId": "repulsion",
+      "use": "charges",
+      "maxCharges": 6
+    }
+  },
+  {
+    "id": "548",
+    "name": "Staff of Quickening",
+    "weight": 4,
+    "category": "General Gear",
+    "price": {
+      "gold": 340,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "spellId": "quickening",
+      "use": "charges",
+      "maxCharges": 4
+    }
+  },
+  {
+    "id": "549",
+    "name": "Flask of Lamp Oil",
+    "weight": 1,
+    "category": "General Gear",
+    "price": {
+      "gold": 8,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "spellId": "spilled_oil",
+      "use": "consumed"
+    }
+  },
+  {
+    "id": "550",
+    "name": "Scroll of the Ice Wall",
+    "weight": 0.2,
+    "category": "General Gear",
+    "price": {
+      "gold": 160,
+      "silver": 0,
+      "copper": 0
+    },
+    "magic": {
+      "spellId": "wall_of_ice",
+      "use": "consumed"
+    }
+  },
+  {
+    "id": "551",
+    "name": "Quiver of Broadhead Arrows",
+    "weight": 3,
+    "category": "Weapon",
+    "slot": "ammunition",
+    "price": {
+      "gold": 25,
+      "silver": 0,
+      "copper": 0
+    },
+    "damageBonus": 1
+  },
+  {
+    "id": "552",
+    "name": "Quiver of Bodkin Arrows",
+    "weight": 3,
+    "category": "Weapon",
+    "slot": "ammunition",
+    "price": {
+      "gold": 60,
+      "silver": 0,
+      "copper": 0
+    },
+    "damageBonus": 2
+  },
+  {
+    "id": "553",
+    "name": "Quiver of Fire Arrows",
+    "weight": 3,
+    "category": "Weapon",
+    "slot": "ammunition",
+    "price": {
+      "gold": 90,
+      "silver": 0,
+      "copper": 0
+    },
+    "element": "fire"
+  },
+  {
+    "id": "554",
+    "name": "Quiver of Frost Arrows",
+    "weight": 3,
+    "category": "Weapon",
+    "slot": "ammunition",
+    "price": {
+      "gold": 90,
+      "silver": 0,
+      "copper": 0
+    },
+    "element": "ice"
+  },
+  {
+    "id": "555",
+    "name": "Quiver of Silvered Arrows",
+    "weight": 3,
+    "category": "Weapon",
+    "slot": "ammunition",
+    "price": {
+      "gold": 120,
+      "silver": 0,
+      "copper": 0
+    },
+    "damageBonus": 1,
+    "element": "radiant"
+  },
+  {
+    "id": "556",
+    "name": "Case of Steel Bolts",
+    "weight": 4,
+    "category": "Weapon",
+    "slot": "ammunition",
+    "price": {
+      "gold": 30,
+      "silver": 0,
+      "copper": 0
+    },
+    "damageBonus": 1
+  },
+  {
+    "id": "557",
+    "name": "Case of Barbed Bolts",
+    "weight": 4,
+    "category": "Weapon",
+    "slot": "ammunition",
+    "price": {
+      "gold": 70,
+      "silver": 0,
+      "copper": 0
+    },
+    "damageBonus": 2
+  },
+  {
+    "id": "558",
+    "name": "Case of Incendiary Bolts",
+    "weight": 4,
+    "category": "Weapon",
+    "slot": "ammunition",
+    "price": {
+      "gold": 95,
+      "silver": 0,
+      "copper": 0
+    },
+    "element": "fire"
+  },
+  {
+    "id": "559",
+    "name": "Case of Thunder Quarrels",
+    "weight": 4,
+    "category": "Weapon",
+    "slot": "ammunition",
+    "price": {
+      "gold": 110,
+      "silver": 0,
+      "copper": 0
+    },
+    "element": "lightning"
+  },
+  {
+    "id": "560",
+    "name": "Pouch of Lead Shot",
+    "weight": 2,
+    "category": "Weapon",
+    "slot": "ammunition",
+    "price": {
+      "gold": 12,
+      "silver": 0,
+      "copper": 0
+    },
+    "damageBonus": 1
+  },
+  {
+    "id": "561",
+    "name": "Pouch of Riverworn Stones",
+    "weight": 2,
+    "category": "Weapon",
+    "slot": "ammunition",
+    "price": {
+      "gold": 40,
+      "silver": 0,
+      "copper": 0
+    },
+    "damageBonus": 2
+  },
+  {
+    "id": "562",
+    "name": "Roll of Venomed Needles",
+    "weight": 1,
+    "category": "Weapon",
+    "slot": "ammunition",
+    "price": {
+      "gold": 55,
+      "silver": 0,
+      "copper": 0
+    },
+    "element": "poison"
+  },
+  {
+    "id": "563",
+    "name": "Bandolier of Throwing Knives",
+    "weight": 4,
+    "category": "Weapon",
+    "slot": "ammunition",
+    "price": {
+      "gold": 35,
+      "silver": 0,
+      "copper": 0
+    },
+    "damageBonus": 1
+  },
+  {
+    "id": "564",
+    "name": "Wheat Flour",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "565",
+    "name": "Rye Flour",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "566",
+    "name": "Oats",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "567",
+    "name": "Pearl Barley",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "568",
+    "name": "Millet",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "569",
+    "name": "Buckwheat",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "570",
+    "name": "Spelt",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "571",
+    "name": "Milk",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "572",
+    "name": "Potatoes",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "573",
+    "name": "Chicken",
+    "weight": 3,
+    "category": "Food"
+  },
+  {
+    "id": "574",
+    "name": "Beef",
+    "weight": 4,
+    "category": "Food"
+  },
+  {
+    "id": "575",
+    "name": "Mutton",
+    "weight": 4,
+    "category": "Food"
+  },
+  {
+    "id": "576",
+    "name": "River Fish",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "577",
+    "name": "Mussels",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "578",
+    "name": "Oysters",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "579",
+    "name": "Clams",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "580",
+    "name": "Rice Pudding",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "581",
+    "name": "Bear Steak",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "582",
+    "name": "Scotch Egg",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "583",
+    "name": "Sausages and Mash",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "584",
+    "name": "Spit-roast Quail",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "585",
+    "name": "Duck with Cherries",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "586",
+    "name": "Roast Venison",
+    "weight": 3,
+    "category": "Food"
+  },
+  {
+    "id": "587",
+    "name": "Spit-roast Boar",
+    "weight": 4,
+    "category": "Food"
+  },
+  {
+    "id": "588",
+    "name": "Roast Pheasant",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "589",
+    "name": "Braised Partridge",
+    "weight": 1.5,
+    "category": "Food"
+  },
+  {
+    "id": "590",
+    "name": "Rabbit Stew",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "591",
+    "name": "Roast Goose",
+    "weight": 4,
+    "category": "Food"
+  },
+  {
+    "id": "592",
+    "name": "Herring and Onions",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "593",
+    "name": "Smoked Trout with Horseradish",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "594",
+    "name": "Fisherman's Pie",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "595",
+    "name": "Curds and Honey",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "596",
+    "name": "Ploughman's Lunch",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "597",
+    "name": "Cheese and Onion Pasty",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "598",
+    "name": "Cream Scones",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "599",
+    "name": "Pickled Beets",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "600",
+    "name": "Braised Greens",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "601",
+    "name": "Wild Greens Salad",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "602",
+    "name": "Roast Potatoes",
+    "weight": 1.5,
+    "category": "Food"
+  },
+  {
+    "id": "603",
+    "name": "Mushroom Soup",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "604",
+    "name": "Bean Soup",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "605",
+    "name": "Roasted Nuts",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "606",
+    "name": "Roast Chestnuts",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "607",
+    "name": "Chilled Melon",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "608",
+    "name": "Baked Apples",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "609",
+    "name": "Candied Fruits",
+    "weight": 0.3,
+    "category": "Food"
+  },
+  {
+    "id": "610",
+    "name": "Honeyed Nuts",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "611",
+    "name": "Honeyed Figs",
+    "weight": 0.5,
+    "category": "Food"
+  },
+  {
+    "id": "612",
+    "name": "Poached Pears",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "613",
+    "name": "Spiced Compote",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "614",
+    "name": "Stewed Fruits with Honey",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "615",
+    "name": "Pomegranate Salad",
+    "weight": 1,
+    "category": "Food"
+  },
+  {
+    "id": "616",
+    "name": "Pomegranate Juice",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "617",
+    "name": "Hot Milk with Honey",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "618",
+    "name": "Kvass",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "619",
+    "name": "Wassail",
+    "weight": 2,
+    "category": "Food"
+  },
+  {
+    "id": "620",
+    "name": "Copper Ore",
+    "weight": 2,
+    "category": "Materials"
+  },
+  {
+    "id": "621",
+    "name": "Tin Ore",
+    "weight": 2,
+    "category": "Materials"
+  },
+  {
+    "id": "622",
+    "name": "Iron Ore",
+    "weight": 2,
+    "category": "Materials"
+  },
+  {
+    "id": "623",
+    "name": "Silver Ore",
+    "weight": 2,
+    "category": "Materials"
+  },
+  {
+    "id": "624",
+    "name": "Coal",
+    "weight": 1,
+    "category": "Materials"
+  },
+  {
+    "id": "625",
+    "name": "Stone",
+    "weight": 3,
+    "category": "Materials"
+  },
+  {
+    "id": "626",
+    "name": "Rough Gems",
+    "weight": 0.2,
+    "category": "Materials"
+  },
+  {
+    "id": "627",
+    "name": "Clay",
+    "weight": 2,
+    "category": "Materials"
+  },
+  {
+    "id": "628",
+    "name": "Timber",
+    "weight": 4,
+    "category": "Materials"
+  },
+  {
+    "id": "629",
+    "name": "Raw Hide",
+    "weight": 3,
+    "category": "Materials"
+  },
+  {
+    "id": "630",
+    "name": "Wool",
+    "weight": 1,
+    "category": "Materials"
+  },
+  {
+    "id": "631",
+    "name": "Feathers",
+    "weight": 0.1,
+    "category": "Materials"
+  },
+  {
+    "id": "632",
+    "name": "Healing Moss",
+    "weight": 0.1,
+    "category": "Materials"
+  },
+  {
+    "id": "633",
+    "name": "Feverfew",
+    "weight": 0.1,
+    "category": "Materials"
+  },
+  {
+    "id": "634",
+    "name": "Copper Ingot",
+    "weight": 2,
+    "category": "Materials"
+  },
+  {
+    "id": "635",
+    "name": "Bronze Ingot",
+    "weight": 2,
+    "category": "Materials"
+  },
+  {
+    "id": "636",
+    "name": "Steel Ingot",
+    "weight": 2,
+    "category": "Materials"
+  },
+  {
+    "id": "637",
+    "name": "Silver Ingot",
+    "weight": 2,
+    "category": "Materials"
+  },
+  {
+    "id": "638",
+    "name": "Leather",
+    "weight": 2,
+    "category": "Materials"
+  },
+  {
+    "id": "639",
+    "name": "Bowstring",
+    "weight": 0.1,
+    "category": "Materials"
+  },
+  {
+    "id": "640",
+    "name": "Glass",
+    "weight": 1,
+    "category": "Materials"
+  },
+  {
+    "id": "641",
+    "name": "Glass Vial",
+    "weight": 0.2,
+    "category": "Materials"
+  },
+  {
+    "id": "642",
+    "name": "Nightshade",
+    "weight": 0.1,
+    "category": "Materials"
+  },
+  {
+    "id": "643",
+    "name": "Silk Slippers",
+    "weight": 0.5,
+    "category": "Armor",
+    "armorValue": 1
+  },
+  {
+    "id": "644",
+    "name": "Field Dressing Kit",
+    "weight": 2,
+    "category": "Medical Supplies"
+  },
+  {
+    "id": "645",
+    "name": "Physician's Kit",
+    "weight": 4,
+    "category": "Medical Supplies"
+  },
+  {
+    "id": "646",
+    "name": "Surgeon's Kit",
+    "weight": 6,
+    "category": "Medical Supplies"
+  },
+  {
+    "id": "647",
+    "name": "Nightrunner's Kit",
+    "weight": 3,
+    "category": "Intrusion Tools"
+  },
+  {
+    "id": "648",
+    "name": "Muffled Boots",
+    "weight": 2,
+    "category": "Armor",
+    "armorValue": 2
+  },
+  {
+    "id": "649",
+    "name": "Wizard's Hat",
+    "weight": 0.5,
+    "category": "Armor",
+    "slot": "head"
+  },
+  {
+    "id": "650",
+    "name": "Monk's Headband",
+    "weight": 0.1,
+    "category": "Armor",
+    "slot": "head"
+  },
+  {
+    "id": "651",
+    "name": "Leaf Crown",
+    "weight": 0.2,
+    "category": "Armor",
+    "slot": "head"
+  },
+  {
+    "id": "652",
+    "name": "Lute",
+    "weight": 3,
+    "category": "Weapon",
+    "damage": "1d4"
+  },
+  {
+    "id": "653",
+    "name": "Druid's Staff",
+    "weight": 4,
+    "category": "Weapon",
+    "damage": "1d6"
+  },
+  {
+    "id": "654",
+    "name": "Eldritch Flame",
+    "weight": 0.1,
+    "category": "Weapon",
+    "damage": "1d6",
+    "element": "fire"
+  },
+  {
+    "id": "655",
+    "name": "Spellbook",
+    "weight": 2,
+    "category": "General Gear",
+    "slot": "off_hand"
+  },
+  {
+    "id": "656",
+    "name": "Tar",
+    "weight": 2,
+    "category": "Materials"
+  },
+  {
+    "id": "657",
+    "name": "Base Charter",
+    "weight": 0,
+    "category": "General Gear",
+    "price": {
+      "gold": 500,
+      "silver": 0,
+      "copper": 0
+    }
+  },
+  {
+    "id": "658",
+    "name": "Felling Axe",
+    "weight": 5,
+    "category": "Worker Tools",
+    "price": {
+      "gold": 4,
+      "silver": 0,
+      "copper": 0
+    }
+  },
+  {
+    "id": "659",
+    "name": "Steel Felling Axe",
+    "weight": 6,
+    "category": "Worker Tools",
+    "price": {
+      "gold": 15,
+      "silver": 0,
+      "copper": 0
+    }
+  },
+  {
+    "id": "660",
+    "name": "Steel Pickaxe",
+    "weight": 8,
+    "category": "Worker Tools",
+    "price": {
+      "gold": 15,
+      "silver": 0,
+      "copper": 0
+    }
+  },
+  {
+    "id": "661",
+    "name": "Dwarven Drill",
+    "weight": 12,
+    "category": "Worker Tools",
+    "price": {
+      "gold": 45,
+      "silver": 0,
+      "copper": 0
+    }
+  },
+  {
+    "id": "662",
+    "name": "Steel Spade",
+    "weight": 6,
+    "category": "Worker Tools",
+    "price": {
+      "gold": 9,
+      "silver": 0,
+      "copper": 0
+    }
+  },
+  {
+    "id": "663",
+    "name": "Sickle",
+    "weight": 2,
+    "category": "Worker Tools",
+    "price": {
+      "gold": 1,
+      "silver": 5,
+      "copper": 0
+    }
+  },
+  {
+    "id": "664",
+    "name": "Scythe",
+    "weight": 6,
+    "category": "Worker Tools",
+    "price": {
+      "gold": 5,
+      "silver": 0,
+      "copper": 0
+    }
+  },
+  {
+    "id": "665",
+    "name": "Hoe",
+    "weight": 4,
+    "category": "Worker Tools",
+    "price": {
+      "gold": 1,
+      "silver": 5,
+      "copper": 0
+    }
+  },
+  {
+    "id": "666",
+    "name": "Crude clay forge",
+    "weight": 10,
+    "category": "Crafting Tools",
+    "wearsOut": 5
+  },
+  {
+    "id": "667",
+    "name": "Crude stone anvil",
+    "weight": 9,
+    "category": "Crafting Tools",
+    "wearsOut": 5
+  },
+  {
+    "id": "668",
+    "name": "Crude stone hammer",
+    "weight": 2,
+    "category": "Crafting Tools",
+    "wearsOut": 5
+  },
+  {
+    "id": "669",
+    "name": "Crude wooden tongs",
+    "weight": 1,
+    "category": "Crafting Tools",
+    "wearsOut": 5
+  },
+  {
+    "id": "670",
+    "name": "Crude rubbing stone",
+    "weight": 1,
+    "category": "Crafting Tools",
+    "wearsOut": 5
+  },
+  {
+    "id": "671",
+    "name": "Crude stone adze",
+    "weight": 2,
+    "category": "Crafting Tools",
+    "wearsOut": 5
+  },
+  {
+    "id": "672",
+    "name": "Crude hide scraper",
+    "weight": 1,
+    "category": "Crafting Tools",
+    "wearsOut": 5
+  },
+  {
+    "id": "673",
+    "name": "Crude thorn needle",
+    "weight": 0.2,
+    "category": "Crafting Tools",
+    "wearsOut": 5
+  },
+  {
+    "id": "674",
+    "name": "Crude stone chisel",
+    "weight": 1,
+    "category": "Crafting Tools",
+    "wearsOut": 5
+  },
+  {
+    "id": "675",
+    "name": "Crude flint saw",
+    "weight": 1.5,
+    "category": "Crafting Tools",
+    "wearsOut": 5
+  },
+  {
+    "id": "676",
+    "name": "Crude stone awl",
+    "weight": 0.3,
+    "category": "Crafting Tools",
+    "wearsOut": 5
+  },
+  {
+    "id": "677",
+    "name": "Crude stone pot",
+    "weight": 6,
+    "category": "Crafting Tools",
+    "wearsOut": 5
+  },
+  {
+    "id": "678",
+    "name": "Crude stone mortar",
+    "weight": 4,
+    "category": "Crafting Tools",
+    "wearsOut": 5
+  },
+  {
+    "id": "679",
+    "name": "Crude reed blowpipe",
+    "weight": 1,
+    "category": "Crafting Tools",
+    "wearsOut": 5
+  },
+  {
+    "id": "680",
+    "name": "Crude stone pickaxe",
+    "weight": 6,
+    "category": "Worker Tools",
+    "wearsOut": 8
+  },
+  {
+    "id": "681",
+    "name": "Crude stone hatchet",
+    "weight": 3,
+    "category": "Worker Tools",
+    "wearsOut": 8
+  },
+  {
+    "id": "682",
+    "name": "Crude wooden shovel",
+    "weight": 4,
+    "category": "Worker Tools",
+    "wearsOut": 8
+  },
+  {
+    "id": "683",
+    "name": "Seed Grain",
+    "weight": 0.2,
+    "category": "Materials",
+    "price": {
+      "gold": 0,
+      "silver": 8,
+      "copper": 0
+    },
+    "description": "Sown on tilled ground at a base, as a field."
+  },
+  {
+    "id": "684",
+    "name": "Vegetable Seeds",
+    "weight": 0.2,
+    "category": "Materials",
+    "price": {
+      "gold": 0,
+      "silver": 6,
+      "copper": 0
+    },
+    "description": "Sown on tilled ground at a base, as a field."
+  },
+  {
+    "id": "685",
+    "name": "Herb Seeds",
+    "weight": 0.2,
+    "category": "Materials",
+    "price": {
+      "gold": 0,
+      "silver": 8,
+      "copper": 0
+    },
+    "description": "Sown on tilled ground at a base, as a field."
+  },
+  {
+    "id": "686",
+    "name": "Mushroom Spawn",
+    "weight": 0.2,
+    "category": "Materials",
+    "price": {
+      "gold": 0,
+      "silver": 10,
+      "copper": 0
+    },
+    "description": "Sown on tilled ground at a base, as a field."
+  },
+  {
+    "id": "687",
+    "name": "Berry Cuttings",
+    "weight": 0.2,
+    "category": "Materials",
+    "price": {
+      "gold": 0,
+      "silver": 8,
+      "copper": 0
+    },
+    "description": "Sown on tilled ground at a base, as a field."
+  },
+  {
+    "id": "688",
+    "name": "Vine Cuttings",
+    "weight": 0.2,
+    "category": "Materials",
+    "price": {
+      "gold": 0,
+      "silver": 12,
+      "copper": 0
+    },
+    "description": "Sown on tilled ground at a base, as a field."
+  },
+  {
+    "id": "689",
+    "name": "Desert Fruit Seeds",
+    "weight": 0.2,
+    "category": "Materials",
+    "price": {
+      "gold": 0,
+      "silver": 12,
+      "copper": 0
+    },
+    "description": "Sown on tilled ground at a base, as a field."
+  }
+]
