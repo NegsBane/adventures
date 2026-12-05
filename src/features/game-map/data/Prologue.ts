@@ -35,8 +35,8 @@ export const PROLOGUE: StoryScreen[] = [
     {
         id: 'before',
         title: 'Before',
-        image: '/story/screen1.jpg',
-        audio: '/story/screen1.mp3',
+        image: 'story/screen1.jpg',
+        audio: 'story/screen1.mp3',
         body: [
             'You were never the hero of anything.',
             'You were the one who fixed things. Night shift at the rail yard, third track '
@@ -55,8 +55,8 @@ export const PROLOGUE: StoryScreen[] = [
     {
         id: 'moment',
         title: 'The Moment',
-        image: '/story/screen2.jpg',
-        audio: '/story/screen2.mp3',
+        image: 'story/screen2.jpg',
+        audio: 'story/screen2.mp3',
         body: [
             'Tonight the storm came early. You were crossing the yard on your last round, '
             + 'collar up, thermos empty, thinking about breakfast, when the signal lamp at '
@@ -77,8 +77,8 @@ export const PROLOGUE: StoryScreen[] = [
     {
         id: 'arrival',
         title: 'Arrival',
-        image: '/story/screen3.jpg',
-        audio: '/story/screen3.mp3',
+        image: 'story/screen3.jpg',
+        audio: 'story/screen3.mp3',
         body: [
             'Cold. Wet stone against your cheek.',
             'You wake on cobblestones at the edge of a crossroads. Your boots are still on. '
@@ -103,8 +103,8 @@ export const PROLOGUE: StoryScreen[] = [
     {
         id: 'call',
         title: 'The Call',
-        image: '/story/screen4.jpg',
-        audio: '/story/screen4.mp3',
+        image: 'story/screen4.jpg',
+        audio: 'story/screen4.mp3',
         body: [
             'You could sit here. The world would let you.',
             'But you know one thing about yourself: when something is broken, you don’t wait '

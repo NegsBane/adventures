@@ -10,6 +10,19 @@ React 18 · TypeScript · Vite · Jest
 
 ## Playing it
 
+Two ways, the same game:
+
+### In your browser, installable
+
+Open **<https://negsbane.github.io/adventures/>**. It works on any computer with a modern
+browser. To install it, click the install icon at the end of Chrome's or Edge's address bar, or
+choose *Install* from the browser's menu. It then opens in its own window, from the Start menu or
+dock, and plays offline once it has loaded. It updates itself when a new version is published.
+
+Saves are kept by the browser, for that site. Clearing the browser's data for it deletes them.
+
+### On Windows, as a desktop app
+
 Download **`Adventures-Setup-1.0.0.exe`** from the
 [Releases](https://github.com/NegsBane/adventures/releases) page and run it. It installs for
 your Windows account only, so it does not need administrator rights, and it adds Start menu and desktop shortcuts.
@@ -19,6 +32,8 @@ The installer is not code-signed yet, so Windows may show *"Windows protected yo
 
 Your saves are kept in `%APPDATA%\Adventures`. They survive updates, and uninstalling leaves
 them in place. In the game, **Alt** shows a small menu (full screen, zoom), and Settings shows the version.
+
+The two keep separate saves: a game started in the browser is not in the desktop app, and the other way round.
 
 ## Running it from source
 
@@ -32,6 +47,8 @@ npm run dev        # http://localhost:5173
 | `npm run dev` | Dev server |
 | `npm run app` | Build, and open it in the desktop app window |
 | `npm run dist:win` | Build the Windows installer into `release/` |
+| `npm run build:web` | Build the installable web app into `dist/` (what GitHub Pages publishes, on every push to `main`) |
+| `npm run preview:web` | Serve that build locally, to try installing it |
 | `npm run build` | Type-check, then production build |
 | `npm test` | Test suite |
 | `npm run test:ci` | Suite plus coverage thresholds |

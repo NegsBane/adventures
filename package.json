@@ -22,7 +22,9 @@
     "test:update": "jest --updateSnapshot",
     "preview": "vite preview",
     "app": "vite build && electron .",
-    "dist:win": "npm run build && electron-builder --win"
+    "dist:win": "npm run build && electron-builder --win",
+    "build:web": "tsc && vite build --mode web",
+    "preview:web": "vite preview --mode web"
   },
   "dependencies": {
     "react": "^18.2.0",
@@ -53,7 +55,8 @@
     "ts-jest": "^29.4.0",
     "tsx": "^4.23.15",
     "typescript": "^5.2.2",
-    "vite": "^5.2.0"
+    "vite": "^5.2.0",
+    "vite-plugin-pwa": "^2.0.0"
   },
   "build": {
     "appId": "io.github.negsbane.adventures",

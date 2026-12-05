@@ -24,8 +24,15 @@
  * rules out. It says so loudly in the console, which is where a developer will look.
  */
 
-/** Where the catalogue lives — `public/assets/`, the one copy, which the editor writes in place. */
-export const ASSET_PATH = '/assets';
+/**
+ * Where the catalogue lives — `public/assets/`, the one copy, which the editor writes in place.
+ *
+ * Relative to the page, not to the site's root, so the same build works wherever it is served:
+ * at `/` in development, under `/adventures/` on GitHub Pages, and at `app://adventures/` in
+ * the desktop app. The game is a single page that never changes its address, so "relative to
+ * the page" always means the folder `index.html` is in.
+ */
+export const ASSET_PATH = 'assets';
 
 /**
  * One catalogue, fetched, with the shipped table as the floor.
