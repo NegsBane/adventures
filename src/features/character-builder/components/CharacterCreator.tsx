@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Character, ControlType, Avatar } from '../types/Character';
+import { Character, Avatar } from '../types/Character';
 import { RACES } from '../data/Races';
 import { CLASSES } from '../data/Classes';
 import { PROFESSIONS } from '../data/Professions';
@@ -17,13 +17,15 @@ interface CharacterCreatorProps {
     onClose: () => void;
 }
 
+/** Every character made here is the player's to control: nobody else makes characters. */
+const PLAYER = 'user' as const;
+
 export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
     onCharacterCreated,
     onClose
 }) => {
     const [formData, setFormData] = useState({
         name: '',
-        controlType: 'user' as ControlType,
         raceId: '',
         classId: '',
         professionId: '',
@@ -62,7 +64,7 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
             try {
                 const character = CharacterStorage.createBaseCharacter(
                     data.name,
-                    data.controlType,
+                    PLAYER,
                     data.raceId,
                     data.classId,
                     data.professionId,
@@ -85,7 +87,7 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
         try {
             const character = CharacterStorage.createBaseCharacter(
                 formData.name,
-                formData.controlType,
+                PLAYER,
                 formData.raceId,
                 formData.classId,
                 formData.professionId,
@@ -140,7 +142,7 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
 
     const canProceed = () => {
         switch (currentStep) {
-            case 1: return formData.name && formData.controlType;
+            case 1: return formData.name;
             case 2: return formData.raceId;
             case 3: return formData.classId;
             case 4: return formData.professionId;
@@ -184,31 +186,6 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
                                             placeholder="Enter character name"
                                             maxLength={50}
                                         />
-                                    </div>
-                                    <div className="form-group">
-                                        <label>Control Type *</label>
-                                        <div className="radio-group">
-                                            <label className="radio-option">
-                                                <input
-                                                    type="radio"
-                                                    value="user"
-                                                    checked={formData.controlType === 'user'}
-                                                    onChange={(e) => handleInputChange('controlType', e.target.value)}
-                                                />
-                                                User Controlled
-                                                <span className="radio-description">You directly control this character</span>
-                                            </label>
-                                            <label className="radio-option">
-                                                <input
-                                                    type="radio"
-                                                    value="ai"
-                                                    checked={formData.controlType === 'ai'}
-                                                    onChange={(e) => handleInputChange('controlType', e.target.value)}
-                                                />
-                                                AI Controlled
-                                                <span className="radio-description">Computer controls this character</span>
-                                            </label>
-                                        </div>
                                     </div>
                                 </div>
                             )}
@@ -398,7 +375,6 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
                                 </div>
                                 <div className="preview-info">
                                     <h4>{previewCharacter.name}</h4>
-                                    <p>{formData.controlType === 'ai' ? 'AI Controlled' : 'User Controlled'}</p>
                                     {selectedRace && <p>Race: {selectedRace.name}</p>}
                                     {selectedClass && <p>Class: {selectedClass.name}</p>}
                                     {selectedProfession && <p>Profession: {selectedProfession.name}</p>}

@@ -1,5 +1,5 @@
 /**
- * The character creator, played through: a name and who controls them, a race, a class, a
+ * The character creator, played through: a name, a race, a class, a
  * profession, a background and a figure, each step held until it is answered, a step back and
  * forward again, and the character made, saved and handed back.
  */
@@ -22,12 +22,10 @@ describe('the character creator', () => {
         const onClose = jest.fn();
         render(<CharacterCreator onCharacterCreated={onCharacterCreated} onClose={onClose} />);
 
-        /* 1: a name, and who controls them. Nothing goes on without a name. */
+        /* 1: a name. Nothing goes on without one. */
         expect((screen.getByRole('button', { name: 'Previous' }) as HTMLButtonElement).disabled).toBe(true);
         expect(next().disabled).toBe(true);
         fireEvent.change(screen.getByPlaceholderText('Enter character name'), { target: { value: 'Wren' } });
-        fireEvent.click(screen.getByRole('radio', { name: /AI Controlled/ }));
-        expect((screen.getByRole('radio', { name: /AI Controlled/ }) as HTMLInputElement).checked).toBe(true);
         fireEvent.click(next());
 
         /* 2: a race, held until one is chosen. */
@@ -62,18 +60,18 @@ describe('the character creator', () => {
 
         await waitFor(() => expect(onCharacterCreated).toHaveBeenCalledTimes(1));
         const made = onCharacterCreated.mock.calls[0][0];
-        expect(made).toMatchObject({ name: 'Wren', controlType: 'ai' });
+        expect(made).toMatchObject({ name: 'Wren', controlType: 'user' });
         expect(made.race.id).toBe(race.id);
         expect(made.characterClass.id).toBe(characterClass.id);
         expect(save).toHaveBeenCalledWith(made);
         expect(onClose).toHaveBeenCalled();
     });
 
-    /* Players make characters, not monsters: no Monster/NPC choice, and only playable races. */
-    it('offers no way to make a monster', () => {
+    /* Players make their own characters: no choice of who controls them, and only playable races. */
+    it('asks only for a name, and offers only playable races', () => {
         render(<CharacterCreator onCharacterCreated={jest.fn()} onClose={jest.fn()} />);
-        expect(screen.queryByRole('radio', { name: /Monster/ })).toBeNull();
-        expect(screen.getAllByRole('radio')).toHaveLength(2);
+        expect(screen.queryAllByRole('radio')).toHaveLength(0);
+        expect(screen.queryByText(/Control Type|AI Controlled|Monster/)).toBeNull();
 
         fireEvent.change(screen.getByPlaceholderText('Enter character name'), { target: { value: 'Wren' } });
         fireEvent.click(next());
