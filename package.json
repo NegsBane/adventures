@@ -2,7 +2,7 @@
   "name": "adventures",
   "productName": "Adventures",
   "private": true,
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "An open-world, party-based RPG: build a character, explore a seeded world, gather a party.",
   "author": "NegsBane",
   "type": "module",

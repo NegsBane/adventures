@@ -3,6 +3,12 @@
 What changed in each version of Adventures, newest first. Downloads for every version are on the
 [Releases](https://github.com/NegsBane/adventures/releases) page.
 
+## 1.0.4 — 2026-12-06
+
+- **Crafting recipes offer the crude tools.** When nobody has a tool a recipe needs, the recipe now
+  names the crude tool that can stand in for it, with a link to its recipe. Crude tools are made
+  from gathered materials with no tools at all, and break after a few uses.
+
 ## 1.0.3 — 2026-12-06
 
 - **Shop items explain themselves.** Hover over (or tab to) an item in a shopkeeper's lists to read
