@@ -795,6 +795,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                 conveyances={conveyances}
                 lostMembers={lostMembers}
                 onMove={movePartyMember}
+                purse={purse}
             />
         )
     });

@@ -14,8 +14,16 @@
 import { Item, formatPrice } from '../types/Item';
 import { TIER_NAMES } from './Tiers';
 
+/**
+ * How much to say. `price: false` leaves out the catalogue price — for a shop, whose own price
+ * is on its button, and would contradict a second figure beside it.
+ */
+export interface DescribeOptions {
+    price?: boolean;
+}
+
 /** The short line: what it is and what it weighs. */
-export const summariseItem = (item: Item): string => {
+export const summariseItem = (item: Item, options: DescribeOptions = {}): string => {
     const parts: string[] = [item.category];
     /* The tier, where it is not the ordinary one — see `Tiers.ts`. */
     if (item.tier && item.tier !== 'common') parts.push(TIER_NAMES[item.tier]);
@@ -25,7 +33,7 @@ export const summariseItem = (item: Item): string => {
     if (item.armorValue) parts.push(`${item.armorValue} armour`);
 
     parts.push(`${item.weight} lb`);
-    if (item.price) parts.push(formatPrice(item.price));
+    if (item.price && options.price !== false) parts.push(formatPrice(item.price));
 
     return parts.join(' · ');
 };
@@ -40,13 +48,14 @@ export const summariseItem = (item: Item): string => {
  */
 export const describeItem = (
     item: Item,
-    describeMagic?: (item: Item) => string | null
+    describeMagic?: (item: Item) => string | null,
+    options: DescribeOptions = {}
 ): string => {
     /*
      * The summary is a run of facts with no full stop, and the sentences after it start with a
      * capital, so joined bare it read *6 lb On the belt…*. A full stop makes it the first of them.
      */
-    const lines: string[] = [`${summariseItem(item)}.`];
+    const lines: string[] = [`${summariseItem(item, options)}.`];
 
     if (item.damage) {
         lines.push(`Swung, it rolls ${item.damage}`

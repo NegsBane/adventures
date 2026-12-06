@@ -271,6 +271,15 @@
   white-space: nowrap;
 }
 
+/* A row that can be read on hover (`trade/components/ItemTip.tsx`): a hint that it answers. */
+.shop-row.has-tip {
+  cursor: help;
+}
+
+.shop-row.has-tip:hover {
+  background: var(--color-background-alt);
+}
+
 /*
  * A stable sells four things and says a sentence about each. So does a teacher.
  *
@@ -450,6 +459,17 @@
   border-radius: 6px;
   background: var(--color-background-alt);
   font-size: 0.85rem;
+}
+
+/* Each attribute says what it does on hover (`utils/AttributeEffects.ts`): a hint that it answers. */
+.attribute-grid li.has-tip {
+  cursor: help;
+}
+
+.attribute-grid li.has-tip:hover,
+.attribute-grid li.has-tip:focus-visible {
+  border-color: var(--color-primary);
+  outline: none;
 }
 
 /*

@@ -8,7 +8,7 @@
 
 import React from 'react';
 import { Character } from '../../character-builder/types/Character';
-import { Item } from '../../items/types/Item';
+import { Item, Price, formatPrice } from '../../items/types/Item';
 import { PARTY_LIMITS } from '../../party/types/Party';
 import { conveyancesOwned, isPulled } from '../../party/types/Conveyance';
 import { partyStealth, stealthAvoidance } from '../../items/utils/StealthGear';
@@ -54,10 +54,18 @@ interface PartyPanelProps {
      * is a tactical decision and there was no way to make it.
      */
     onMove?: (characterId: string, by: -1 | 1) => void;
+    /**
+     * The party's money: one purse, shared by everybody, spent at any shop.
+     *
+     * Here because, like the boats and mounts, it is the group's rather than any one person's,
+     * and until now it showed only once a shopkeeper was talking — a player could not see what
+     * they had before walking into a shop to find out.
+     */
+    purse?: Price;
 }
 
 export const PartyPanel: React.FC<PartyPanelProps> = ({
-    members, items, onOpenMember, conveyances, lostMembers = 0, onMove
+    members, items, onOpenMember, conveyances, lostMembers = 0, onMove, purse
 }) => (
     <aside className="party-panel">
         <header className="party-panel-header">
@@ -65,6 +73,12 @@ export const PartyPanel: React.FC<PartyPanelProps> = ({
             <span className="party-count">
                 {members.length} / {PARTY_LIMITS.MAX_ACTIVE_MEMBERS}
             </span>
+            {purse && (
+                <span className="party-purse" title="The party's purse: shared by everybody, spent at any shop">
+                    <span className="party-purse-label">Purse</span>
+                    <strong>{formatPrice(purse)}</strong>
+                </span>
+            )}
         </header>
 
         {lostMembers > 0 && (

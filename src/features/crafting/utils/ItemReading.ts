@@ -13,7 +13,7 @@
  */
 
 import { Item } from '../../items/types/Item';
-import { describeItem } from '../../items/utils/Describe';
+import { describeItem, DescribeOptions } from '../../items/utils/Describe';
 import { describeMagic } from '../../magic/utils/DescribeGear';
 import { describeContainer } from '../../items/utils/Containers';
 import { describeGatheringTool } from '../../items/utils/GatheringTools';
@@ -29,8 +29,9 @@ import { describeFood } from './Kitchen';
  *
  * Magic or food when it is either, since nothing is both. Otherwise every slot it does something
  * in, joined — a herbal pouch holds things and forages, a hood is a belt tool and stealth wear.
+ * `options` as `describeItem` takes them: a shop leaves out the catalogue price.
  */
-export const readItem = (item: Item): string =>
+export const readItem = (item: Item, options: DescribeOptions = {}): string =>
     describeItem(item, one => {
         const carried = [
             isTool(one) ? `On the belt: ${describeTool(one)}` : null,
@@ -38,4 +39,4 @@ export const readItem = (item: Item): string =>
             describeSocialItem(one), describeStealthWear(one), describeExplorationGear(one)
         ].filter(Boolean).join(' ');
         return describeMagic(one) ?? describeFood(one) ?? (carried || null);
-    });
+    }, options);

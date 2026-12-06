@@ -238,6 +238,32 @@ describe('MemberSheet', () => {
     });
 });
 
+/* Asked for 2026-12-06: hover an attribute to read what it does, and what a point would buy. */
+describe('the attributes, on hover', () => {
+    const attribute = (name: string) => screen.getByText(name, { selector: '.attribute-grid span' }).closest('li')!;
+
+    it('says what an attribute does, what one more point would change, and its skills', () => {
+        renderSheet();
+        fireEvent.mouseEnter(attribute('Knowledge'));
+
+        const tip = screen.getByRole('tooltip');
+        expect(tip).toHaveTextContent(/Focus/);
+        expect(tip).toHaveTextContent('One more point');
+        expect(tip).toHaveTextContent('Arcana');
+        expect(attribute('Knowledge')).toHaveAttribute('aria-describedby', tip.id);
+    });
+
+    it('goes when the pointer leaves, and comes with the keyboard', () => {
+        renderSheet();
+        fireEvent.mouseEnter(attribute('Strength'));
+        fireEvent.mouseLeave(attribute('Strength'));
+        expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+        fireEvent.focus(attribute('Dexterity'));
+        expect(screen.getByRole('tooltip')).toHaveTextContent('initiative');
+    });
+});
+
 describe('PartyPanel', () => {
     it('opens the sheet when a card is clicked', () => {
         const onOpenMember = jest.fn();
@@ -259,6 +285,19 @@ describe('PartyPanel', () => {
     it('is not a button when there is nothing to open', () => {
         render(<PartyPanel members={[ada()]} items={items} />);
         expect(screen.queryByRole('button', { name: /Ada/ })).not.toBeInTheDocument();
+    });
+
+    /* Asked for 2026-12-06: the party's money, where the party is, not only in a shop. */
+    it('shows the party purse', () => {
+        render(<PartyPanel members={[ada()]} items={items} purse={{ gold: 50, silver: 9, copper: 9 }} />);
+        const purse = screen.getByTitle(/party's purse/);
+        expect(purse).toHaveTextContent('Purse');
+        expect(purse).toHaveTextContent('50g 9s 9c');
+    });
+
+    it('says an empty purse is empty, rather than leaving it blank', () => {
+        render(<PartyPanel members={[ada()]} items={items} purse={{ gold: 0, silver: 0, copper: 0 }} />);
+        expect(screen.getByTitle(/party's purse/)).toHaveTextContent('0c');
     });
 });
 

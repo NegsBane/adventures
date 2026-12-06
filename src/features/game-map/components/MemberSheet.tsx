@@ -48,6 +48,8 @@ import { empower, powerOf, spellOfItem } from '../../magic/utils/Power';
 import { traitsOf, describeTraits } from '../../character-builder/utils/Abilities';
 import { describeSpell, spellFacts } from '../../magic/utils/Describe';
 import { SKILLS } from '../../character-builder/types/Skills';
+import { useHoverTip } from '../../../shared/components/HoverTip/HoverTip';
+import { Attribute, attributeRules, baseJobsOf, nextPointGains, skillsOf } from '../utils/AttributeEffects';
 import { calculateWeightLoad, getWeightLoadDisplay } from '../../character-builder/utils/WeightSystem';
 import { activeInjuries, scars, tallyScars } from '../../character-builder/utils/Injuries';
 import {
@@ -630,6 +632,39 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
      */
     const nextLevel = calculateTotalExperienceRequired(member.level + 1);
 
+    /*
+     * What each attribute does, on hover: the rules it feeds, what one more point would change
+     * for this character, and the skills and base jobs it carries (`utils/AttributeEffects.ts`).
+     * Asked for so a player spending a point can tell which one raises focus.
+     */
+    const attributeTip = useHoverTip<Attribute>(attribute => attribute, attribute => {
+        const label = ATTRIBUTE_LABELS.find(([key]) => key === attribute)?.[1] ?? attribute;
+        const skills = skillsOf(attribute);
+        const jobs = baseJobsOf(attribute);
+        return (
+            <>
+                <strong className="hover-tip-title">{label} {member.attributes[attribute]}</strong>
+                <ul className="hover-tip-list">
+                    {attributeRules(attribute).map(rule => <li key={rule}>{rule}</li>)}
+                </ul>
+                <span className="hover-tip-heading">One more point</span>
+                {nextPointGains(member, attribute).map(gain => <p key={gain} className="hover-tip-gain">{gain}</p>)}
+                {skills.length > 0 && (
+                    <>
+                        <span className="hover-tip-heading">Skills</span>
+                        <p className="hover-tip-text">{skills.join(', ')}</p>
+                    </>
+                )}
+                {jobs.length > 0 && (
+                    <>
+                        <span className="hover-tip-heading">At a base</span>
+                        <p className="hover-tip-text">{jobs.join(', ')}</p>
+                    </>
+                )}
+            </>
+        );
+    });
+
     return (
         <div className="npc-overlay" role="dialog" aria-modal="true" aria-label={member.name}>
             <div className="member-sheet">
@@ -890,7 +925,7 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
                                             const food = fedAttributeBonus(member, key);
 
                                             return (
-                                                <li key={key}>
+                                                <li key={key} className="has-tip" tabIndex={0} {...attributeTip.targetProps(key)}>
                                                     <span>{label}</span>
                                                     <strong>
                                                         {member.attributes[key]}
@@ -1617,6 +1652,7 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
 
                 {notice && <p className="npc-notice" role="status">{notice}</p>}
             </div>
+            {attributeTip.tip}
         </div>
     );
 };

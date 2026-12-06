@@ -55,6 +55,7 @@ import {
 } from '../../magic/utils/Teaching';
 import { describeSpell } from '../../magic/utils/Describe';
 import { isClaimedElsewhere } from '../../../shared/utils/KeyTargets';
+import { useItemTip } from './ItemTip';
 
 /** Everything a town conversation needs that the map itself does not know. */
 export interface TownContext {
@@ -296,6 +297,8 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
 
     /** Bought items are marked here rather than removed, so the shelf shows what is gone. */
     const [sold, setSold] = useState<Record<string, number>>({});
+    /* Point at a shelf's item, or one they will buy, to read it; the shop's price is on its button. */
+    const itemTip = useItemTip({ price: false });
     /* What buying an animal said. */
     const [livestockSaid, setLivestockSaid] = useState<string | null>(null);
 
@@ -711,7 +714,7 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
                                 {stock.map(entry => {
                                     const left = entry.quantity - (sold[entry.item.id] ?? 0);
                                     return (
-                                        <li key={entry.item.id} className="shop-row">
+                                        <li key={entry.item.id} className="shop-row has-tip" {...itemTip.rowProps(entry.item)}>
                                             <span className="shop-name">{entry.item.name}</span>
                                             <span className="shop-meta">
                                                 {entry.item.category} · {left} left
@@ -738,7 +741,7 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
                         ) : (
                             <ul className="shop-list">
                                 {sellable.map(entry => (
-                                    <li key={entry.item.id} className="shop-row">
+                                    <li key={entry.item.id} className="shop-row has-tip" {...itemTip.rowProps(entry.item)}>
                                         <span className="shop-name">{entry.item.name}</span>
                                         <span className="shop-meta">{entry.quantity} carried</span>
                                         <Button
@@ -975,6 +978,7 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
 
                 {notice && <p className="npc-notice" role="status">{notice}</p>}
             </div>
+            {itemTip.tip}
         </div>
     );
 };

@@ -14,6 +14,7 @@ import { FactionId } from '../../factions/types/Faction';
 import { makeCharacter } from '../../../test/characterFactory';
 import { addToInventory } from '../../character-builder/utils/EquipmentManager';
 import { toCopper } from '../utils/Pricing';
+import { placeTip } from '../components/ItemTip';
 
 const catalog: Item[] = [
     { id: 'sword', name: 'Arming Sword', weight: 3, category: 'Weapon', price: { gold: 0, silver: 8, copper: 0 } },
@@ -178,6 +179,51 @@ describe('a shop', () => {
 
         screen.getAllByRole('button', { name: /\d+[gsc]/ })
             .forEach(button => expect(button).toBeDisabled());
+    });
+
+    /* Asked for 2026-12-06: point at an item in a shop's lists to read what it is. */
+    describe('reading an item on hover', () => {
+        const sharp: Item[] = catalog.map(item => item.id === 'sword' ? { ...item, damage: '1d8' } : item);
+        const shelfRow = (name: string) => screen.getByText(name, { selector: '.shop-name' }).closest('li')!;
+
+        it('says what a shelf item is and does, without a second price beside the shop\'s', () => {
+            talkTo('smith', town({ items: sharp }));
+            fireEvent.mouseEnter(shelfRow('Arming Sword'));
+
+            const tip = screen.getByRole('tooltip');
+            expect(tip).toHaveTextContent('Arming Sword');
+            expect(tip).toHaveTextContent('1d8 damage');
+            expect(tip).toHaveTextContent('3 lb');
+            expect(tip).not.toHaveTextContent('8s');
+            expect(shelfRow('Arming Sword')).toHaveAttribute('aria-describedby', tip.id);
+        });
+
+        it('goes when the pointer leaves, and comes with the keyboard too', () => {
+            talkTo('smith', town({ items: sharp }));
+            fireEvent.mouseEnter(shelfRow('Arming Sword'));
+            fireEvent.mouseLeave(shelfRow('Arming Sword'));
+            expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+            fireEvent.focus(shelfRow('Ring Mail'));
+            expect(screen.getByRole('tooltip')).toHaveTextContent('Ring Mail');
+        });
+
+        it('reads what they will buy, too', () => {
+            talkTo('smith', town({
+                items: sharp,
+                members: [addToInventory(makeCharacter({ id: 'ada', name: 'Ada' }), 'sword', 1)]
+            }));
+            const sellRow = screen.getByText(/1 carried/).closest('li')!;
+            fireEvent.mouseEnter(sellRow);
+            expect(screen.getByRole('tooltip')).toHaveTextContent('1d8 damage');
+        });
+
+        it('opens below a row in the top half of the window, above it in the bottom half, and inside its sides', () => {
+            const window = { width: 1000, height: 800 };
+            expect(placeTip({ top: 100, bottom: 130, left: 50 }, window)).toEqual({ left: 50, width: 320, top: 136 });
+            expect(placeTip({ top: 600, bottom: 630, left: 50 }, window)).toEqual({ left: 50, width: 320, bottom: 206 });
+            expect(placeTip({ top: 100, bottom: 130, left: 900 }, window).left).toBe(1000 - 320 - 8);
+        });
     });
 
     describe('selling to them', () => {
