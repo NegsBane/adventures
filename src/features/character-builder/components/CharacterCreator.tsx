@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Character, ControlType, Avatar } from '../types/Character';
 import { RACES } from '../data/Races';
-import { MONSTER_RACES } from '../data/MonsterRaces';
 import { CLASSES } from '../data/Classes';
 import { PROFESSIONS } from '../data/Professions';
 import { BACKGROUNDS } from '../data/Backgrounds';
@@ -40,31 +39,12 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
     const handleInputChange = (field: string, value: string) => {
         const newData = { ...formData, [field]: value };
 
-        // If control type changes, reset race selection since available races are different
-        if (field === 'controlType') {
-            newData.raceId = '';
-            newData.avatarId = '';
-        }
-
         // If race changes, auto-select an appropriate avatar
         if (field === 'raceId' && value) {
-            const availableRaces = newData.controlType === 'monster' ? MONSTER_RACES : RACES;
-            const selectedRace = availableRaces.find(r => r.id === value);
+            const selectedRace = RACES.find(r => r.id === value);
 
             if (selectedRace) {
-                let raceAvatars = [];
-
-                if (newData.controlType === 'monster') {
-                    // For monsters, try to get avatar by race ID first
-                    raceAvatars = getAvatarsByCategory(selectedRace.id);
-                    if (raceAvatars.length === 0) {
-                        // Fallback to general monster avatars
-                        raceAvatars = getAvatarsByCategory('monster');
-                    }
-                } else {
-                    // For regular characters, get avatars by race category
-                    raceAvatars = getAvatarsByCategory(selectedRace.id);
-                }
+                const raceAvatars = getAvatarsByCategory(selectedRace.id);
 
                 // Auto-select the first available avatar
                 if (raceAvatars.length > 0) {
@@ -127,7 +107,8 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
         }
     };
 
-    const availableRaces = formData.controlType === 'monster' ? MONSTER_RACES : RACES;
+    /* Only the playable races: players make characters, not monsters. */
+    const availableRaces = RACES;
     const selectedRace = availableRaces.find(r => r.id === formData.raceId);
     const selectedClass = CLASSES.find(c => c.id === formData.classId);
     const selectedProfession = PROFESSIONS.find(p => p.id === formData.professionId);
@@ -141,10 +122,9 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
      * gnome, a dragonborn or a tiefling hit: `getAvatarsByCategory` matches the race id
      * against `avatar.category`, and those three had no drawings at all.
      *
-     * Drawings for them are the obvious half of the fix and not the important half. Monster
-     * races are **authored** now — anyone can add one to `races.json` with any
-     * id they like — so there will always be a race with no avatar of its own, and a chain
-     * that ends in the whole catalogue is the only version of this that cannot break again.
+     * Drawings for them are the obvious half of the fix and not the important half. A race
+     * added later can always arrive without a drawing of its own, and a chain that ends in
+     * the whole catalogue is the only version of this that cannot break again.
      */
     const avatarsFor = (categories: string[]): Avatar[] => {
         for (const category of categories) {
@@ -155,9 +135,7 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
     };
 
     const availableAvatars = selectedRace
-        ? avatarsFor(formData.controlType === 'monster'
-            ? [selectedRace.id, 'monster']
-            : [selectedRace.id, 'other'])
+        ? avatarsFor([selectedRace.id, 'other'])
         : AVATARS;
 
     const canProceed = () => {
@@ -230,16 +208,6 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
                                                 AI Controlled
                                                 <span className="radio-description">Computer controls this character</span>
                                             </label>
-                                            <label className="radio-option">
-                                                <input
-                                                    type="radio"
-                                                    value="monster"
-                                                    checked={formData.controlType === 'monster'}
-                                                    onChange={(e) => handleInputChange('controlType', e.target.value)}
-                                                />
-                                                Monster/NPC
-                                                <span className="radio-description">Non-player character or monster</span>
-                                            </label>
                                         </div>
                                     </div>
                                 </div>
@@ -248,9 +216,6 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
                             {currentStep === 2 && (
                                 <div className="step-panel">
                                     <h3>Choose Race</h3>
-                                    {formData.controlType === 'monster' && (
-                                        <p className="step-description">Select a monster race for your creature</p>
-                                    )}
                                     <div className="selection-grid">
                                         {availableRaces.map(race => (
                                             <div
@@ -433,7 +398,7 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
                                 </div>
                                 <div className="preview-info">
                                     <h4>{previewCharacter.name}</h4>
-                                    <p>{formData.controlType === 'user' ? 'User Controlled' : formData.controlType === 'ai' ? 'AI Controlled' : 'Monster/NPC'}</p>
+                                    <p>{formData.controlType === 'ai' ? 'AI Controlled' : 'User Controlled'}</p>
                                     {selectedRace && <p>Race: {selectedRace.name}</p>}
                                     {selectedClass && <p>Class: {selectedClass.name}</p>}
                                     {selectedProfession && <p>Profession: {selectedProfession.name}</p>}

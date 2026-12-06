@@ -69,6 +69,18 @@ describe('the character creator', () => {
         expect(onClose).toHaveBeenCalled();
     });
 
+    /* Players make characters, not monsters: no Monster/NPC choice, and only playable races. */
+    it('offers no way to make a monster', () => {
+        render(<CharacterCreator onCharacterCreated={jest.fn()} onClose={jest.fn()} />);
+        expect(screen.queryByRole('radio', { name: /Monster/ })).toBeNull();
+        expect(screen.getAllByRole('radio')).toHaveLength(2);
+
+        fireEvent.change(screen.getByPlaceholderText('Enter character name'), { target: { value: 'Wren' } });
+        fireEvent.click(next());
+        const offered = screen.getAllByRole('heading', { level: 4 }).map(heading => heading.textContent);
+        expect(offered.sort()).toEqual(RACES.map(race => race.name).sort());
+    });
+
     it('closes without making anybody', () => {
         const onCharacterCreated = jest.fn();
         const onClose = jest.fn();
