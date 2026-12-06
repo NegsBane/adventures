@@ -10,9 +10,9 @@
 
 import { smithyFor, TOOL_ROLES, ToolRole } from '../data/Smithy';
 import { RECIPES } from '../data/Recipes';
-import { make, toolFor } from '../utils/Workshop';
+import { make, toolFor, toolOptions } from '../utils/Workshop';
 import { NODE_KINDS } from '../../gathering/data/Nodes';
-import { TILE_KINDS } from '../../bases/data/TileKinds';
+import { TILE_KINDS, tileKind } from '../../bases/data/TileKinds';
 import { TOOL_TIERS, bestTool, toolShortfall, crudeToolFor } from '../../bases/data/Tools';
 import { ALL_ITEMS } from '../../items/data';
 import { Item } from '../../items/types/Item';
@@ -23,7 +23,6 @@ import { rollChestContents } from '../../game-map/utils/Loot';
 import { clearStep } from '../../bases/utils/Clearing';
 import { createBase } from '../../bases/utils/Founding';
 import { generatedTileAt } from '../../bases/data/BaseMap';
-import { tileKind } from '../../bases/data/TileKinds';
 import { Biome } from '../../world/types/Biome';
 import { Character } from '../../character-builder/types/Character';
 import { createRng } from '../../../shared/utils/Rng';
@@ -99,6 +98,15 @@ describe('the way into crafting', () => {
             const chest = rollChestContents({ rng: createRng(`chest-${i}`), catalog: ITEMS, difficulty: 3 });
             expect(chest.some(wearsOut)).toBe(false);
         }
+    });
+});
+
+describe('a crude tool offered in a recipe', () => {
+    it('splits a role into its proper tools and its crude stand-in', () => {
+        const hammer = toolOptions('hammer', ITEMS);
+        expect(hammer.proper).toEqual(['Hammer', 'Smithing tools (miniature forge kit)']);
+        expect(hammer.crude?.name).toBe('Crude stone hammer');
+        expect(toolOptions('pliers', ITEMS)).toEqual({ proper: ['Pliers'], crude: null });
     });
 });
 

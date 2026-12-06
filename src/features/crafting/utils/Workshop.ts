@@ -76,6 +76,19 @@ export const toolFor = (
     return null;
 };
 
+/**
+ * The tools that fill a role, split for a recipe to list: the proper ones, and the crude stand-in
+ * (`items/utils/Wear.ts`) when the role has one. The stand-in matters to a party with nothing,
+ * because it is made from gathered things alone with no tools, so a recipe that only named the
+ * proper tool hid the one it could make today.
+ */
+export const toolOptions = (role: ToolRole, items: Item[]): { proper: string[]; crude: Item | null } => {
+    const named = (name: string) => items.find(item => item.name === name);
+    const names = TOOL_ROLES[role].items;
+    const crude = names.map(named).find(item => wearsOut(item)) ?? null;
+    return { proper: names.filter(name => !wearsOut(named(name))), crude };
+};
+
 /** How many things go into it: every distinct material and every tool. */
 export const blueprintTier = (blueprint: Blueprint): number =>
     blueprint.consumes.length + blueprint.tools.length;

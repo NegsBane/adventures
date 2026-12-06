@@ -122,6 +122,15 @@
 .kitchen-ingredients .missing { color: var(--color-text-muted); }
 .kitchen-ingredients .missing .kitchen-tick { color: var(--color-error, #f7768e); }
 
+/* A missing tool's crude stand-in, under it: an option, not a second thing missing. */
+.kitchen-ingredients .tool-alternative { padding-top: 0; font-size: 0.8rem; }
+.kitchen-ingredients .tool-alternative .kitchen-tick {
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+  font-style: italic;
+  text-align: center;
+}
+
 .kitchen-result {
   margin-top: 0.75rem;
   padding: 0.5rem 0.65rem;

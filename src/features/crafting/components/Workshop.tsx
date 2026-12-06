@@ -24,7 +24,7 @@ import { Button } from '../../../shared';
 import { Blueprint, Discipline, TOOL_ROLES, smithyFor } from '../data/Smithy';
 import {
     stockOf, countOf, toolFor, blueprintTier, craftDifficulty, craftChance, canMake,
-    shortfallFor, describeShortfall, make
+    shortfallFor, describeShortfall, make, toolOptions
 } from '../utils/Workshop';
 import { PREPARE_MS } from '../utils/Kitchen';
 import { FocusToggle, IngredientSource, RecipeNav } from './RecipeNav';
@@ -332,26 +332,43 @@ export const Workshop: React.FC<WorkshopProps> = ({
                                     <ul className="kitchen-ingredients">
                                         {blueprint.tools.map(role => {
                                             const found = toolFor(role, everyone, items);
+                                            const { proper, crude } = toolOptions(role, items);
                                             /* A crude tool's uses left on the one in use (`items/utils/Wear.ts`). */
                                             const crudeUses = (tool: { name: string; holder: Character }) => {
                                                 const item = items.find(one => one.name === tool.name);
                                                 return item ? usesLeft(tool.holder, item) : null;
                                             };
                                             return (
-                                                <li key={role} className={found ? 'have' : 'missing'}>
-                                                    <span className="kitchen-tick" aria-hidden="true">{found ? '✓' : '✗'}</span>
-                                                    <span className="shop-name">{TOOL_ROLES[role].label}</span>
-                                                    <IngredientSource
-                                                        name={TOOL_ROLES[role].items[0]}
-                                                        nav={nav}
-                                                        maker={TOOL_ROLES[role].items.find(nav.makes)}
-                                                    />
-                                                    <span className="shop-meta" title={TOOL_ROLES[role].items.join(' or ')}>
-                                                        {found
-                                                            ? `${found.name}, ${found.holder.name}${crudeUses(found) !== null ? ` (${crudeUses(found)} uses left)` : ''}`
-                                                            : TOOL_ROLES[role].items[0]}
-                                                    </span>
-                                                </li>
+                                                <React.Fragment key={role}>
+                                                    <li className={found ? 'have' : 'missing'}>
+                                                        <span className="kitchen-tick" aria-hidden="true">{found ? '✓' : '✗'}</span>
+                                                        <span className="shop-name">{TOOL_ROLES[role].label}</span>
+                                                        <IngredientSource
+                                                            name={proper[0] ?? TOOL_ROLES[role].items[0]}
+                                                            nav={nav}
+                                                            maker={proper.find(nav.makes)}
+                                                        />
+                                                        <span className="shop-meta" title={TOOL_ROLES[role].items.join(' or ')}>
+                                                            {found
+                                                                ? `${found.name}, ${found.holder.name}${crudeUses(found) !== null ? ` (${crudeUses(found)} uses left)` : ''}`
+                                                                : proper[0] ?? TOOL_ROLES[role].items[0]}
+                                                        </span>
+                                                    </li>
+                                                    {/*
+                                                      * Nobody has one: the crude stand-in, made from gathered things with
+                                                      * no tools, is offered as well, with its own way to its recipe.
+                                                      */}
+                                                    {!found && crude && (
+                                                        <li className="missing tool-alternative">
+                                                            <span className="kitchen-tick">or</span>
+                                                            <span className="shop-name">{crude.name}</span>
+                                                            <IngredientSource name={crude.name} nav={nav} />
+                                                            <span className="shop-meta">
+                                                                Makeshift: breaks after {crude.wearsOut} uses
+                                                            </span>
+                                                        </li>
+                                                    )}
+                                                </React.Fragment>
                                             );
                                         })}
                                     </ul>

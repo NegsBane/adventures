@@ -61,6 +61,44 @@ describe('the smithy on the Crafting tab', () => {
         expect(screen.getByRole('button', { name: 'Make' })).toBeDisabled();
     });
 
+    /*
+     * Asked for 2026-12-06: a missing tool that a crude one can stand in for names the crude one
+     * too, since it is made from gathered things with no tools — the way in for a party with nothing.
+     */
+    it('offers the crude stand-in for a tool nobody has, with the way to its recipe', async () => {
+        const wren = makeCharacter({ id: 'wren', name: 'Wren' });
+        renderSheet(wren, [wren]);
+
+        await userEvent.click(screen.getByRole('tab', { name: 'Crafting' }));
+        await userEvent.selectOptions(screen.getByRole('combobox', { name: 'What to craft' }), 'armour');
+        await userEvent.type(screen.getByRole('searchbox', { name: 'Find in armour' }), 'leather');
+        await userEvent.click(screen.getByRole('button', { name: 'Leather Armor' }));
+
+        const option = screen.getByText('Crude hide scraper').closest('li')!;
+        expect(option).toHaveClass('tool-alternative');
+        expect(option).toHaveTextContent(/^or/);
+        expect(option).toHaveTextContent(/Makeshift: breaks after \d+ uses/);
+
+        await userEvent.click(within(option).getByRole('button', { name: 'Go to the recipe for Crude hide scraper' }));
+        expect(screen.getByRole('combobox', { name: 'What to craft' })).toHaveValue('gear');
+        expect(screen.getByRole('heading', { name: /^Crude hide scraper/ })).toBeInTheDocument();
+    });
+
+    it('does not offer the crude stand-in when somebody has the proper tool', async () => {
+        const wren = makeCharacter({
+            id: 'wren', name: 'Wren', inventoryItems: [{ itemId: idOf('Leatherworking tools'), quantity: 1 }]
+        });
+        renderSheet(wren, [wren]);
+
+        await userEvent.click(screen.getByRole('tab', { name: 'Crafting' }));
+        await userEvent.selectOptions(screen.getByRole('combobox', { name: 'What to craft' }), 'armour');
+        await userEvent.type(screen.getByRole('searchbox', { name: 'Find in armour' }), 'leather');
+        await userEvent.click(screen.getByRole('button', { name: 'Leather Armor' }));
+
+        expect(screen.getAllByText(/Leatherworking tools, Wren/)).toHaveLength(1);
+        expect(screen.queryByText('Crude hide scraper')).not.toBeInTheDocument();
+    });
+
     /** What it makes, in the same words the pack uses — and what a very good roll would make instead. */
     it('gives the stats of what it makes', async () => {
         const wren = makeCharacter();
