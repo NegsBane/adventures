@@ -23,7 +23,7 @@ Saves are kept by the browser, for that site. Clearing the browser's data for it
 
 ### On Windows, as a desktop app
 
-Download **`Adventures-Setup-1.0.0.exe`** from the
+Download the latest **`Adventures-Setup-<version>.exe`** from the
 [Releases](https://github.com/NegsBane/adventures/releases) page and run it. It installs for
 your Windows account only, so it does not need administrator rights, and it adds Start menu and desktop shortcuts.
 
@@ -32,6 +32,8 @@ The installer is not code-signed yet, so Windows may show *"Windows protected yo
 
 Your saves are kept in `%APPDATA%\Adventures`. They survive updates, and uninstalling leaves
 them in place. In the game, **Alt** shows a small menu (full screen, zoom), and Settings shows the version.
+
+What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 The two keep separate saves: a game started in the browser is not in the desktop app, and the other way round.
 
