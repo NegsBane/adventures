@@ -12,8 +12,8 @@
  * - every build that added content had to reconcile itself with whatever was already in the
  *   store, which is what all the `missingBuiltIns` merging was for.
  *
- * The editors are a **development tool** and are not part of the game. So the game reads
- * files, the tool writes files, and IndexedDB goes back to holding only what a *run*
+ * Authoring is not part of the game. So the game reads
+ * files, and IndexedDB goes back to holding only what a *run*
  * produces: parties, sessions, the characters a player made, worlds.
  *
  * ## Failure is survivable, deliberately
@@ -25,7 +25,7 @@
  */
 
 /**
- * Where the catalogue lives — `public/assets/`, the one copy, which the editor writes in place.
+ * Where the catalogue lives — `public/assets/`, the one copy, edited in place.
  *
  * Relative to the page, not to the site's root, so the same build works wherever it is served:
  * at `/` in development, under `/adventures/` on GitHub Pages, and at `app://adventures/` in

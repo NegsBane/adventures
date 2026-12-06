@@ -2,7 +2,7 @@
  * A spell, in words.
  *
  * **The only description of a spell anywhere.** Nothing writes a spell's prose by hand — not the
- * book, not the editor's preview, not the card in a fight, not the tooltip on a wand. That is
+ * book, not a preview, not the card in a fight, not the tooltip on a wand. That is
  * the point rather than a tidiness preference: a written description is a second copy of what
  * the spell does, and a second copy drifts. A generated one is read from the same record the
  * resolver reads, so it cannot.

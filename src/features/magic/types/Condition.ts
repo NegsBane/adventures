@@ -13,8 +13,8 @@
  * **no per-condition code**.
  *
  * That is deliberate and it is the same bargain the spell facets make: what the vocabulary
- * cannot say, it cannot say. The prize is the same too — a vocabulary can have an editor, so
- * a player can add a condition and the spell editor will offer it. A `switch` on condition id
+ * cannot say, it cannot say. The prize is the same too — a vocabulary can be authored as data, so
+ * anyone can add a condition and spells can use it. A `switch` on condition id
  * could express more and could be authored by nobody.
  *
  * ## Every condition ends, and none deepens itself
@@ -27,7 +27,7 @@
  *    is chosen by what kind of thing it is (`saveFor`): poison is fought off with constitution,
  *    a web with strength. A poison that sapped constitution would make each application harder
  *    to resist than the last — a death spiral assembled out of parts that each look reasonable.
- *    `conditionProblems` checks this, and the editor refuses a definition that breaks it.
+ *    `conditionProblems` checks this, so a definition that breaks it can be refused.
  */
 
 import { CharacterAttributes } from '../../character-builder/types/Character';

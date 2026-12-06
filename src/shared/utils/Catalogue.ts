@@ -11,7 +11,7 @@
  *
  * ## A startup audit rather than a test
  *
- * The lists that matter are not only the shipped ones. A player can add a spell in the editor
+ * The lists that matter are not only the shipped ones. Anyone can add a spell to the file
  * and give it the id of one that already exists; a save can carry a catalogue seeded by an
  * older build. A test over `BUILT_IN_SPELLS` would catch the first kind and none of the rest,
  * so this runs over **what the game is actually about to use**, every start.
@@ -61,15 +61,14 @@ export const catalogueProblems = (
 /**
  * Whether saving this record under this id would make a second one.
  *
- * The editor half of the same rule the startup audit reports on. The audit tells a
- * developer that a catalogue is already wrong; this is what stops a player making it
- * wrong — the spell, condition and race forms all validate a record before saving and
- * none of them asked whether the name was already spoken for.
+ * The authoring half of the same rule the startup audit reports on. The audit tells a
+ * developer that a catalogue is already wrong; this is what stops a new record making it
+ * wrong, by asking whether its id is already spoken for before it is saved.
  *
  * Compares against **everything else in the list**, so re-saving a record under its own
  * id is fine and only a collision with a *different* one is refused. That distinction is
  * the whole reason this cannot be `duplicateIds` applied to the list plus the draft: the
- * commonest save in any of these editors is an edit to something that already exists.
+ * commonest save of any of these is an edit to something that already exists.
  */
 export const idTaken = <T extends { id: string }>(
     id: string,

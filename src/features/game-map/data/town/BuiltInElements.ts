@@ -3,8 +3,8 @@
  * `public/assets/rooms.json`. See `../rooms.ts`.
  *
  * They were drawn as ASCII sketches in `Dwellings.ts` and its siblings and converted into these
- * rooms at build time; the asset file is the only copy now, and the editor's room screens are
- * where a design is drawn or changed.
+ * rooms at build time; the asset file is the only copy now, and it
+ * is where a design is drawn or changed.
  *
  * Ids are derived and stable — `element_inn_ell` is the same room across every run and every
  * build — so an edited inn is never overwritten and a design added later appears without

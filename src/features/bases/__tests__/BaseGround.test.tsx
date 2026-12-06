@@ -115,7 +115,7 @@ describe('biome tile tables', () => {
 describe('set pieces', () => {
     const pieces = setPieces();
 
-    it('are rooms in the catalogue the editor writes, tagged for the biomes they belong in', () => {
+    it('are rooms in the room catalogue, tagged for the biomes they belong in', () => {
         expect(pieces.map(room => room.name).sort()).toEqual(['Cave entrance', 'Ruined tower', 'Spring']);
         pieces.forEach(room => {
             expect(room.tags?.some(tag => tag.startsWith('biome:'))).toBe(true);

@@ -4,7 +4,7 @@
  * Reported: Twin Blades listed as a weapon with no damage. 42 of the catalogue's weapons had
  * none — the knuckles and claws, the exotic and improvised ones, the paired weapons, and ten
  * magic ones. One loading path guessed a die from the name, but the catalogue itself is what
- * the shop, the tiers and the editor read, so they showed nothing.
+ * the shop and the tiers read, so they showed nothing.
  *
  * Ammunition is left out: it adds to the weapon that fires it rather than hitting on its own.
  */

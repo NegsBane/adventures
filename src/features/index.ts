@@ -3,7 +3,7 @@
  *
  * One screen now. The five that were here beside it — items, rooms, spells, conditions,
  * characters — were **authoring** tools that a player could open from a menu, and they have
- * moved to a project of their own. See `../../Adventures-Editor`.
+ * been removed: what they wrote lives in `public/assets/`, as files the game reads.
  */
 
 export { GameMap } from './game-map';

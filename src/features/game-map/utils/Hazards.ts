@@ -19,7 +19,7 @@
  *
  * ## Built on a marker that already existed
  *
- * `trap` has been a paintable `PlacementType` in the Room Editor since long before this, and
+ * `trap` has been a paintable `PlacementType` in room designs since long before this, and
  * nothing read it. Hazards are those cells. That means every hand-authored map already
  * supports this, and the generators can opt in by painting one marker — no new map format,
  * no second source of truth about what a cell is.

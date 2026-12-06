@@ -3887,7 +3887,7 @@ export const usePlaySession = (options: {
              *
              * A rat has no pockets; a goblin has both pockets and a reason. The rule is
              * in `rollMonsterCoin`, keyed off the roster’s `category` — which it has
-             * carried since it was written and which nothing outside the editor read.
+             * carried since it was written and which nothing had read.
              */
             const coin = rollMonsterCoin({
                 rng: createRng(session?.seed ?? 0).derive(`coin:${defenderEntity.id}`),

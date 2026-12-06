@@ -30,7 +30,7 @@
  *
  * The same arrangement every open list in this codebase uses, and for the same reason: the
  * catalogue is the player's to edit. A rule keyed to the twenty bows that shipped would stop
- * working the moment somebody drew a twenty-first, and an editor cannot author a `switch`.
+ * working the moment somebody drew a twenty-first, and a `switch` cannot be authored as data.
  *
  * Order matters here and so does the weapon pattern, which is a trap worth naming: *Heavy
  * Crossbow* contains *bow*. Asking about bolts first decides what the **ammunition** is and

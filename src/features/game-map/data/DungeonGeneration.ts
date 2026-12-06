@@ -1,7 +1,7 @@
 /**
  * Procedural dungeon levels.
  *
- * A level is assembled from **elements** — ordinary rooms in the Room Editor, marked
+ * A level is assembled from **elements** — ordinary rooms in `rooms.json`, marked
  * `Room.element` with scope `dungeon`, read out of storage through an `ElementLibrary`. Same
  * arrangement as towns, and for the same reason: a design can be opened and tweaked, and a new
  * kind of chamber drawn without a line of code changing.

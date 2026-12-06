@@ -938,10 +938,10 @@ export const useGameSession = (): GameSessionState => {
     const [templates, setTemplates] = useState<Map<string, Room>>(new Map());
 
     /**
-     * The building blocks towns are generated from, read out of the Room Editor's storage.
+     * The building blocks towns are generated from, read out of the room catalogue.
      *
      * Held in state rather than imported, because the whole point is that it is the *player's*
-     * library: a design edited in the editor changes the next town generated from it.
+     * library: a design edited there changes the next town generated from it.
      */
     /**
      * Every building block in the player's library, as rooms.
@@ -983,12 +983,12 @@ export const useGameSession = (): GameSessionState => {
                 EnhancedItemStorage.loadItemsWithValidation(),
                 /*
                  * The building blocks towns and dungeons are made of, read from the asset
-                 * file the editor tool writes.
+                 * file, `rooms.json`.
                  *
-                 * This used to read the Room Editor's own IndexedDB store and seed it with
+                 * This used to read its own IndexedDB store and seed it with
                  * whatever designs were missing — additively, on id, so an edited inn stayed
                  * edited. That merge existed because storage owned the library and the
-                 * editor wrote into it. Nothing in the game writes designs now, so there is
+                 * in-app screens wrote into it. Nothing in the game writes designs now, so there is
                  * nothing to merge: the file is the library.
                  */
                 loadCatalogue<Room>('rooms.json', () => [

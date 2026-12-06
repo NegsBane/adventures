@@ -221,7 +221,7 @@ describe('the compiled map', () => {
         expect(desert.cellAt({ x: 1, y: 1 })?.type).toBe('sand');
     });
 
-    it('draws the chest and bedroll, and names them for the editor', () => {
+    it('draws the chest and bedroll, and names them', () => {
         expect(TERRAIN_TILES.chest).toBeDefined();
         expect(TERRAIN_TILES.bedroll).toBeDefined();
         expect(CELL_TYPES.chest.walkable).toBe(false);

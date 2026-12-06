@@ -14,7 +14,7 @@
  * sentence-builder and understood by one monster AI.
  *
  * It is also the only shape that can satisfy the requirement that spells be **editable assets**,
- * like rooms and items. A vocabulary can have an editor; a `switch` cannot.
+ * like rooms and items. A vocabulary can be authored as data; a `switch` cannot.
  *
  * This module is types and pure functions. Nothing here rolls a die, reads storage or knows
  * what a turn is.

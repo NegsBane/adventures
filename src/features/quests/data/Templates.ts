@@ -11,8 +11,8 @@
  * A template is that story as **a list of step builders**. `hunt_the_source` is *find out
  * where they are coming from, go there, and put a stop to it*, and it reads that way in the
  * log because the log now shows all three. The vocabulary lesson the spell system and the
- * creature traits both learned applies here too: a vocabulary can have an editor, a `switch`
- * cannot, and these are records.
+ * creature traits both learned applies here too: a vocabulary can be authored as data, a
+ * `switch` cannot, and these are records.
  *
  * ## What a template may ask for
  *

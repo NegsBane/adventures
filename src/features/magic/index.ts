@@ -1,8 +1,8 @@
 /**
  * Magic — spells as sets of facets, and the means to author them.
  *
- * See `docs/Magic-System-Plan.md`. The **book** that authored them has moved to the editor
- * tool, along with the storage it wrote to; what is left is the vocabulary, the catalogue and
+ * See `docs/Magic-System-Plan.md`. The **book** that authored them is gone from
+ * the game, along with the storage it wrote to; what is left is the vocabulary, the catalogue and
  * the resolver.
  */
 

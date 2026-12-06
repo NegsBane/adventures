@@ -5,7 +5,7 @@
  * system converges on and is not worth being clever about. What is worth being careful about
  * is the two things a help panel usually gets wrong:
  *
- *   1. **It opens where you are.** F1 from the Room Editor opens at the Room Editor, not at
+ *   1. **It opens where you are.** F1 opens at the screen you are on, not at
  *      a welcome page. Everything else stays listed, because *help* sometimes means *help
  *      with the thing I read about yesterday*.
  *   2. **It does not trap you.** Escape closes it, clicking outside closes it, and the key

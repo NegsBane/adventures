@@ -221,7 +221,7 @@ export const npcPortrait = (name: string, role?: string): string => {
 /**
  * A stand-in portrait for somebody with a trade and no name yet.
  *
- * For the room editor, where a design says *a smith stands here* and the game names them on
+ * For a room design that says *a smith stands here*: the game names them on
  * the day. The clothes are the trade's, and the face is the same for everyone of that trade —
  * which is what marks it as a placeholder rather than a person.
  */

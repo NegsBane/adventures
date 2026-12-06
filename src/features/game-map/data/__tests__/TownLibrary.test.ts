@@ -1,7 +1,7 @@
 /**
  * The generator builds from the player's library, not from code.
  *
- * This is the test that holds the whole arrangement up. The designs live in the Room Editor's
+ * This is the test that holds the whole arrangement up. The designs live in
  * storage as ordinary rooms; if the generator quietly fell back to a built-in list, everything
  * about editing and adding elements would silently stop working and nothing would say so.
  */

@@ -1,7 +1,7 @@
 /**
  * Populating a map from its authored placement markers.
  *
- * The Room Editor has been able to paint `spawn_point`, `npc_location`, `treasure_chest`,
+ * Room designs have been able to mark `spawn_point`, `npc_location`, `treasure_chest`,
  * `fixed_item` and `random_item_spot` since June, and nothing has ever read them. This is
  * where they finally do something.
  *

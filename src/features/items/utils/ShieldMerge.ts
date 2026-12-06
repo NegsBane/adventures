@@ -5,7 +5,7 @@
  * two entries — one in the weapon block (ids 127–131) and one in the armour block. The weapon
  * copies were miscategorised with no `armorValue`, which is why equipping a kite shield did
  * nothing; that was corrected in place on 2026-09-21, leaving two working entries with the
- * same name and slightly different numbers in every shop and editor list.
+ * same name and slightly different numbers in every shop list.
  *
  * ## Why this needs a migration rather than a delete
  *

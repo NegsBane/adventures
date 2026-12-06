@@ -3,7 +3,7 @@
  *
  * Measured off the shipped designs in `public/assets/rooms.json` (`BuiltInElements.ts`) rather
  * than asserted beside them: a part's footprint is the range of sizes its designs come in, so a
- * design drawn bigger in the editor makes room for itself. These were ASCII sketches until
+ * design drawn bigger makes room for itself. These were ASCII sketches until
  * 2026-09-29; the measuring is unchanged, and so are the numbers it gives.
  */
 

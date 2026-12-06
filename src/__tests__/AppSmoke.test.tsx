@@ -9,7 +9,7 @@
  *
  * Two of these tests opened a menu and switched between sections — Game Map, Items, Room
  * Editor, Character Builder, Spells, Conditions. Five of those six were authoring tools that
- * a **player** could open, and they are a separate project now. With one entry left the menu
+ * a **player** could open, and they are gone now. With one entry left the menu
  * went with them, so what is worth asserting is the opposite: that the game is the whole of
  * what mounts, and that none of the tools can be reached from it.
  */

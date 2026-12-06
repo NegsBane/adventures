@@ -65,7 +65,7 @@ export const tradeTagFor = (item: Item): string => TRADE_TAG[item.category] ?? '
  * and the hedgewitch has nothing to her name that the pedlar has not.
  *
  * A **word** rather than a predicate on the service, for the usual reason: a vocabulary
- * can have an editor and a closure cannot, and `Services.ts` stays a table that names
+ * can be authored as data and a closure cannot, and `Services.ts` stays a table that names
  * things rather than a table that contains code.
  */
 export interface StockFilter {

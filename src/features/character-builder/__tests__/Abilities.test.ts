@@ -137,7 +137,7 @@ describe('the numbers stay inside their ceilings', () => {
     /**
      * And it holds when *everything* stacks, which no creature does and an author might.
      *
-     * The editor lets somebody write any list of abilities they like. Handing the table all
+     * An author can write any list of abilities they like. Handing the table all
      * two hundred at once is the worst case it can ever be asked, and the ceilings have to
      * survive it — because a creature that shrugged off every blow would be the hard fail the
      * charter rules out, arrived at by typing.

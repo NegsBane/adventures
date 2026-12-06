@@ -1,7 +1,7 @@
 /**
  * Doors that are not doors, caches that are not floor, and traps, until somebody notices them.
  *
- * `secret_door` has been a cell type since the room editor shipped, and it has always been an
+ * `secret_door` has been a cell type since rooms were first designed, and it has always been an
  * ordinary door painted a different colour: walkable, drawn, and obvious. This is the half
  * that was missing — a secret door reads as **wall** and cannot be walked through until the
  * party has found it.

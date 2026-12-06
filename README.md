@@ -81,19 +81,15 @@ public/assets/
   items.json  rooms.json  spells.json  conditions.json  races.json  voices.json
 ```
 
-They are written by a separate tool — **[Adventures-Editor](../Adventures-Editor)** — which
-runs on its own port and syncs its output into that folder. Every building and chamber in
-the game is an ordinary room in there marked as an *element*: draw one, give it a kind and a
-scope, sync, and the generator will place it without a line of code changing.
+Every building and chamber in the game is an ordinary room in `rooms.json` marked as an
+*element*: add one, give it a kind and a scope, and the generator will place it without a
+line of code changing.
 
-Those editors used to be sections of this app, reachable from a menu beside the map. Two
-things were wrong with that: a player could open a screen that edits monster races, and the
-catalogue lived in the **browser's own database**, so content authored on one machine
-existed nowhere else. The game reads files now, and IndexedDB holds only what a run
-produces — parties, sessions, characters, worlds.
+The game only reads these files. IndexedDB holds only what a run produces — parties,
+sessions, characters, worlds.
 
-Creating a character is the one piece of authoring a player does, so it is the one piece
-that stayed: it happens when a new game begins, and nowhere else.
+Creating a character is the one piece of authoring a player does: it happens when a new game
+begins, and nowhere else.
 
 ### Underground
 
@@ -173,8 +169,7 @@ src/
 │   ├── world/            # Chunked generation, biomes, weather, danger
 │   ├── character-builder/  # The character domain, and the creator a new game uses
 │   ├── items/
-│   ├── room-editor/        # `Room`, `RoomCell` and how a cell is drawn. Named after
-│   │                       # an editor that now lives in its own project.
+│   ├── room-editor/        # `Room`, `RoomCell` and how a cell is drawn
 │   ├── party/
 │   ├── quests/
 │   ├── guild/
@@ -190,9 +185,9 @@ Two distinctions the codebase takes seriously:
 
 - **Authored content vs runtime state (ADR-004).** A `Room` is a read-only template. A room
   being *played* is a `MapInstance` — a placement of that template plus mutable state. Blur
-  this and the editor starts writing into save games. The split into two projects is the same
-  distinction drawn one level up: authored content is files the game only reads, and the save
-  is a database only the game writes.
+  this and authored content starts leaking into save games. The same distinction holds one
+  level up: authored content is files the game only reads, and the save is a database only
+  the game writes.
 - **Derived vs stored (ADR-005, ADR-010).** Anything reproducible from a seed is
   regenerated, not saved. Only what the player changed is persisted.
 
@@ -220,14 +215,9 @@ throws nothing. If you add a store, read straight through.
 
 ## Testing
 
-2,246 tests across 105 suites. Coverage thresholds in `jest.config.js` are a **ratchet** set
-at measured figures — they exist to catch coverage going backwards, and should be raised as
-it improves.
-
-[`Adventures-Editor`](../Adventures-Editor) has its own smaller suite. Those tests fake the
-**transport** and leave the store real: a `fetch` that answers and keeps what is posted back.
-Mocking the store would remove one of the three things they exist to join — a form, a store
-and a file.
+Over 3,000 tests across more than 230 suites. Coverage thresholds in `jest.config.js` are a
+**ratchet** set at measured figures — they exist to catch coverage going backwards, and should
+be raised as it improves.
 
 Tests are expected to say *why* a rule exists, not just assert it. Several guard specific
 charter rules — that a generated town is always crossable, that a captured party can always

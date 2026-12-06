@@ -141,7 +141,7 @@ export const applyRespec = (
     /*
      * Health moves with constitution, so the ratio is preserved rather than the absolute.
      * A character at half health who respecs into more constitution should still be at
-     * half — coming out of an edit fully healed would make the editor a healing item, and
+     * half — coming out of an edit fully healed would make editing a healing item, and
      * coming out at the old absolute would be a silent nerf.
      */
     const edited: Character = {

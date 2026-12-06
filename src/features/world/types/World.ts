@@ -13,8 +13,8 @@
  * monsters are alive, which chests are opened, who is standing where).
  *
  * This split is required by three separate vision features: factions changing city maps,
- * saving a run, and reproducing a map from a seed. Blur it and the Room Editor starts
- * writing into save games.
+ * saving a run, and reproducing a map from a seed. Blur it and authored rooms start
+ * leaking into save games.
  *
  * Types only at this stage. Generation arrives in Slice 3; Slice 1 hand-authors one city
  * and one dungeon.
@@ -30,9 +30,9 @@ import { Position } from '../../room-editor/types/Room';
 /**
  * An explicit link between two cells, in either direction unless `oneWay` is set.
  *
- * Deliberately explicit rather than inferred from adjacency: the Room Editor is freeform,
- * so rooms do not tile predictably, and inferred doorways would fight the author. The
- * editor already lets you paint `door`, `stairs_up`, `entrance` and so on — those cells
+ * Deliberately explicit rather than inferred from adjacency: room design is freeform,
+ * so rooms do not tile predictably, and inferred doorways would fight the author. A
+ * design can already paint `door`, `stairs_up`, `entrance` and so on — those cells
  * become the endpoints referenced here.
  */
 export interface Connection {

@@ -114,7 +114,7 @@ export const rollMonsterDrops = (options: {
  * of small dishonesty that teaches a player to stop reading the world.
  *
  * Read off `race.category`, which the roster has carried since it was written and which
- * nothing outside the editor has ever consulted.
+ * nothing had ever consulted.
  *
  * ## The three that are not obvious
  *

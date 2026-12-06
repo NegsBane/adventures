@@ -18,7 +18,7 @@
  *
  * The last four markers came with step 12 of the tile plan: something lying on the floor
  * (`♦`), a heap worth searching (`?`), writing (`✎`) and a spawn point (`✦`). A person is not
- * drawn here: in play they are their portrait, and in the editor a stand-in dressed for their
+ * drawn here: in play they are their portrait, and in a design a stand-in dressed for their
  * trade (`NpcPortraits.ts`).
  */
 
@@ -414,7 +414,7 @@ export const cellPicture = (
             case 'random_item_spot': return HEAP;
             case 'lore_fragment': return PAGE;
             case 'spawn_point': return SPAWN_MARK;
-            // A person: a portrait in play, and their glyph in the editor.
+            // A person: a portrait in play, and their glyph in a design.
             default: return null;
         }
     }

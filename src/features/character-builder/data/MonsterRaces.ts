@@ -4,8 +4,8 @@
  * ## One source: `public/assets/races.json`
  *
  * Three hundred-odd races, which (when there were ninety) used to be written here as a TypeScript table and generated into the
- * asset file — with a third copy in the editor, synced back over it. The asset file is the
- * roster now: the editor writes it in place, the game fetches it, and this module imports it
+ * asset file. The asset file is the
+ * roster now: it is edited in place, the game fetches it, and this module imports it
  * for everything that needs the roster synchronously (map generation, tests). The playable
  * races are not in it — they are `Races.ts`, and have only ever been there.
  */

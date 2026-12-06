@@ -4,8 +4,8 @@
  * ## One source: `public/assets/rooms.json`
  *
  * The designs were drawn as ASCII sketches in about twenty TypeScript files, converted to cell
- * grids by `npm run assets`, and copied a third time into the editor. The asset file is the only
- * copy now: the editor's room screens write it in place, the game fetches it at runtime, and
+ * grids by `npm run assets`. The asset file is the only
+ * copy now: it is edited in place, the game fetches it at runtime, and
  * this module imports it for everything that needs the designs synchronously — the generators'
  * default libraries, the building footprints, tests. The sketch files are retired; the note on
  * the change is in the Change-Log for 2026-09-29.

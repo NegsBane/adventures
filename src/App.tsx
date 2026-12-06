@@ -3,14 +3,14 @@
  *
  * ## It used to be six things
  *
- * There was a menu across the top: **Game Map**, and beside it Items, Room Editor, Character
- * Builder, Spells and Conditions. Those five were authoring tools kept where they were
+ * There was a menu across the top: **Game Map**, and beside it Items, Rooms, Characters,
+ * Spells and Conditions. Those five were authoring tools kept where they were
  * convenient to write rather than where they belonged — a player could open a screen that
  * edits monster races, and the catalogue they wrote to was the **browser's own database**,
  * which meant content authored on one machine existed nowhere else.
  *
- * They are a separate project now (`../../Adventures-Editor`), which writes asset files; the
- * game reads those files and writes none of them. With the five gone the menu had one entry
+ * They are gone from the game. What they wrote is asset files now, which the game reads
+ * and never writes. With the five gone the menu had one entry
  * left, so the menu went too. This component is the game, and the game is the map.
  *
  * ## What is left here
@@ -76,8 +76,8 @@ function App() {
          * The authored catalogue, read from asset files.
          *
          * It used to be seeded into IndexedDB from the shipped tables and read back out, so
-         * that the in-app editors could write over it. The editors are a development tool in
-         * a project of their own now, and this is the half of that decision the game sees:
+         * that the in-app editors could write over it. Those screens are gone, and this is the
+         * half of that decision the game sees:
          * files in, nothing written, and storage left holding only what a *run* produces.
          * See `shared/utils/Assets.ts`.
          *
@@ -142,9 +142,8 @@ function App() {
          * warlock's spells.
          *
          * Over the **loaded** lists rather than the shipped ones, which is the whole reason
-         * it is here and not in a test: an asset file synced from the editor can carry a
-         * duplicate that no source file has. The editor's own sync refuses one, so this is
-         * the second of two nets rather than the only one.
+         * it is here and not in a test: an asset file edited by hand can carry a
+         * duplicate that no source file has, and nothing else would catch it.
          *
          * Reports and carries on. A duplicate is a content fault, not a broken engine.
          */

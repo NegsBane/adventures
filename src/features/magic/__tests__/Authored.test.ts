@@ -14,8 +14,8 @@
  * ## The middle changed, the promise did not
  *
  * It used to be *ship in code, seed storage once, read storage thereafter*, and the spell
- * went into `fake-indexeddb` and came back out. The editors are a separate project now and
- * the catalogue is an **asset file**, so the chain is: a file the editor wrote, fetched by
+ * went into `fake-indexeddb` and came back out. The in-app screens are gone and
+ * the catalogue is an **asset file**, so the chain is: a file as authored, fetched by
  * `loadCatalogue`, into the running spellbook, named by a race, resolved by a monster, chosen
  * by the AI. One link is different; the other four are untouched, which is the point of
  * testing the chain rather than the links.
@@ -91,7 +91,7 @@ const token = (
 ): MapEntity => ({ id, characterId, position: at, roomInstanceId: 'r', faction });
 
 /**
- * The catalogue as the editor would have written it: the shipped spells, plus one more.
+ * The catalogue as an author would have written it: the shipped spells, plus one more.
  *
  * Served through a stubbed `fetch` rather than a stubbed loader, so the thing under test is
  * the path the game actually takes on startup — including the parsing and the shape check.
@@ -186,7 +186,7 @@ describe('a spell the player wrote', () => {
      * rewriting the spell rewrites what every creature that knows it does.
      */
     it('changes what the monster does when it is edited', async () => {
-        /* The file as the editor left it after the second edit — which is all a file has. */
+        /* The file as it was left after the second edit — which is all a file has. */
         asFileContaining({
             ...BORROWED_THUNDER,
             payloads: [{ kind: 'damage', dice: '4d10', element: 'fire' }]

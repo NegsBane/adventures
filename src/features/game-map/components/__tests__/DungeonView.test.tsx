@@ -219,7 +219,7 @@ describe('resolved markers', () => {
         expect(titles(container).some(title => title?.includes('A chest'))).toBe(false);
     });
 
-    /** The editor's words for a marker are the editor's; a player saw "Random Item on Floor". */
+    /** A marker's authoring name is not a player's; a player saw "Random Item on Floor". */
     it('names markers the way a player would', () => {
         const { container } = renderMarked([]);
         const all = titles(container).join('\n');

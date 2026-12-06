@@ -10,7 +10,7 @@
  * properties. Anything carrying the same circuit answers when the lever is worked, and what
  * *answering* means for a given marker is read out of the table below rather than decided by
  * a `switch` — the same arrangement the quest steps use to name a role, and for the same
- * reason. A vocabulary can have an editor; a `switch` cannot.
+ * reason. A vocabulary can be authored as data; a `switch` cannot.
  *
  * ## One way, deliberately
  *

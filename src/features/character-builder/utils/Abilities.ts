@@ -10,7 +10,7 @@
  * ## A vocabulary, not a switch
  *
  * The temptation is a `switch` over 194 names. That is unwritable and, worse, unextendable:
- * the Monster Race editor lets a player type a new ability, and a `switch` can only ever know
+ * anyone adding a race can type a new ability, and a `switch` can only ever know
  * about the ones that shipped. So this borrows the shape the magic system settled on — a small
  * set of **facets**, and a table of keyword rules that maps names onto them. Nine facets cover
  * the roster. `Thick Hide`, `Bone Armor`, `Natural Armor`, `Troll Hide` and `Thick Bark` are
@@ -18,7 +18,7 @@
  * saying *harder to hurt*.
  *
  * The same rules run over an ability nobody has written yet. Somebody who types `Iron Scales`
- * into the editor gets toughness, because the word *scales* is in the table — no code change,
+ * into a race gets toughness, because the word *scales* is in the table — no code change,
  * which is the whole point of doing it this way.
  *
  * ## What it deliberately does not do
@@ -513,7 +513,7 @@ const merge = (into: Traits, add: Partial<Traits>): void => {
 /**
  * Read the traits off a list of ability names.
  *
- * Exported for the editor, which wants to show an author what the words they just typed will
+ * Exported so an authoring tool can show an author what the words they just typed will
  * actually do — the surest way to stop the roster drifting back into decoration is to make
  * the mechanical reading visible while it is being written.
  */

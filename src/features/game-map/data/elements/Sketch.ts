@@ -174,16 +174,16 @@ export const glyphWalkable = (glyph: string): boolean => {
 };
 
 /**
- * Turn a sketch into an ordinary `Room` the editor can open.
+ * Turn a sketch into an ordinary `Room`.
  *
  * This is the bridge between how these are *written* and how they are *used*. ASCII is by
  * far the best way to author two hundred and sixty floor plans by hand — you can see the
  * building. It is a terrible way to let a player tweak one. So the sketches remain the source
- * the game ships, and this converts them into rooms that go into storage, appear in the Room
- * Editor's list, and can be edited, duplicated or deleted like anything else.
+ * the game ships, and this converts them into rooms that go into storage, and
+ * can be edited, duplicated or deleted like anything else.
  *
- * A transparent cell becomes a `void` cell, which is the same idea made explicit: the editor
- * has a Nothing brush, and painting it carves the corner out of a building.
+ * A transparent cell becomes a `void` cell, which is the same idea made explicit: a `void`
+ * cell carves the corner out of a building.
  */
 export const roomFromSketch = (
     template: TownTemplate,

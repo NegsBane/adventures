@@ -4,9 +4,9 @@
  *
  * ## Authored, not coded
  *
- * They are ordinary rooms in `public/assets/rooms.json`, the file Adventures-Editor writes,
+ * They are ordinary rooms in `public/assets/rooms.json`, the room catalogue,
  * tagged `base_set_piece` and with a `biome:<id>` tag for each biome they belong in. A new one
- * drawn in the editor with those tags is placed without a line of code changing. `void` cells
+ * added with those tags is placed without a line of code changing. `void` cells
  * are see-through: the generated ground shows there.
  *
  * ## Placed during generation

@@ -142,7 +142,7 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
      * against `avatar.category`, and those three had no drawings at all.
      *
      * Drawings for them are the obvious half of the fix and not the important half. Monster
-     * races are **authored** now — a player can add one in the Monster Race Editor with any
+     * races are **authored** now — anyone can add one to `races.json` with any
      * id they like — so there will always be a race with no avatar of its own, and a chain
      * that ends in the whole catalogue is the only version of this that cannot break again.
      */

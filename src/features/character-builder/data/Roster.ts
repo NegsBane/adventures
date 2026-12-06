@@ -31,7 +31,7 @@
  * A draw is `rng.pick(pool)` — an index into a list. Two runs that hold the same races in a
  * different order pick different monsters from the same seed. So `setRoster` sorts by id,
  * which is stable across a code list, a storage read and a player's edits alike. Sorting for
- * *display* is the editor's business and is done there.
+ * *display* is a different question, answered where the list is shown.
  */
 
 import { Race } from '../types/Character';

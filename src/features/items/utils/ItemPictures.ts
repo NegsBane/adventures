@@ -543,7 +543,7 @@ const PICTURES: Record<string, string> = {
 const TIER_WORDS = /^(Uncommon|Rare|Masterwork|Legendary|Mythical) /;
 const cache = new Map<string, string>();
 
-/** The names drawn here, for tests and for the item editor. */
+/** The names drawn here, for tests and for authoring. */
 export const PICTURED_NAMES: string[] = Object.keys(PICTURES);
 
 /** A drawn picture for an item, by name, as a data URI; `undefined` when none is drawn here. */

@@ -1,5 +1,5 @@
 /**
- * Fresh, valid values of each facet — what the editor reaches for when a kind changes.
+ * Fresh, valid values of each facet — what authoring reaches for when a kind changes.
  *
  * ## Why these are constructed rather than spread
  *

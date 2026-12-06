@@ -4,13 +4,13 @@
  * ## One source: `public/assets/items.json`
  *
  * The catalogue used to exist three times — five TypeScript tables here, the game's asset file
- * generated from them by `npm run assets`, and the editor's own working copy synced back over
- * the asset file by `npm run sync`. A build regenerated the asset from the tables, so anything
- * the editor had written was one build from being lost.
+ * generated from them by `npm run assets`, and a working copy synced back over
+ * the asset file by `npm run sync`. A build regenerated the asset from the tables, so any
+ * edit was one build from being lost.
  *
- * Now the asset file **is** the catalogue. The editor reads and writes it in place, the game
+ * Now the asset file **is** the catalogue. It is edited in place, the game
  * fetches it at runtime, and this module imports the same file for everything that needs the
- * list without a fetch — tests, the fallback when a fetch fails, and the editor's lookups.
+ * list without a fetch — tests, and the fallback when a fetch fails.
  *
  * ## The groups
  *

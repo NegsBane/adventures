@@ -182,7 +182,7 @@ describe('applyRespec', () => {
     });
 
     /**
-     * Coming out of an edit fully healed would make the editor a healing item; coming out
+     * Coming out of an edit fully healed would make editing a healing item; coming out
      * at the old absolute would be a silent nerf. The ratio is what is preserved.
      */
     it('keeps a wounded character wounded, proportionally', () => {

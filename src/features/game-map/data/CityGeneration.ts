@@ -12,7 +12,7 @@
  * an inn was still a hollow rectangle with a door in one side, and the shape of an inn is
  * part of what an inn *is*.
  *
- * Buildings are now **elements**: ordinary rooms in the Room Editor, marked `Room.element`,
+ * Buildings are now **elements**: ordinary rooms in `rooms.json`, marked `Room.element`,
  * read out of storage through an `ElementLibrary`. The generator stamps them; it does not
  * design them. That is what makes a design something a player can open and tweak, and a new
  * kind of building something a player can draw rather than something that needs a code

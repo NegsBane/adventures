@@ -26,7 +26,7 @@
  *
  * Two, and it used to be seven. Five of them named authoring screens — items, rooms,
  * characters, spells, conditions — that a player could open from a menu, and those have
- * moved to the editor tool along with the topics that explained them. Help for a screen
+ * gone, along with the topics that explained them. Help for a screen
  * nobody can reach is worse than no help: it describes a game that is not the one being
  * played.
  */

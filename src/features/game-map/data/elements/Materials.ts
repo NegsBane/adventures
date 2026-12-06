@@ -57,7 +57,7 @@ export const CONSTRUCTION_PROSE: Record<ConstructionLevel, string> = {
     8: 'Nothing about how this was made ought to be possible.'
 };
 
-/** What each level is called, for reading a diff and the editor. */
+/** What each level is called, for reading a diff. */
 export const CONSTRUCTION_NAMES: Record<ConstructionLevel, string> = {
     0: 'completely natural',
     1: 'naturally occupied',

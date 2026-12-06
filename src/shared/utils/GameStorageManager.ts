@@ -66,7 +66,7 @@ export class GameStorageManager {
      * They held the authored catalogue, which is files now — `public/assets/*.json`, read at
      * startup and never written. A database that still carried a copy would be a second
      * answer to the same question, and the stale one, since nothing in the game has written
-     * to it since the editors left. So the upgrade deletes them: the data is not lost, it is
+     * to it since the in-app editors were removed. So the upgrade deletes them: the data is not lost, it is
      * in the files, and the browser reclaims the space.
      *
      * The number has to go up or `onupgradeneeded` never fires — the reason it was raised

@@ -488,8 +488,8 @@ export class EnhancedItemStorage {
      * ## Two halves that used to be one
      *
      * This read the whole catalogue out of IndexedDB and seeded any shipped item the store
-     * was missing, because storage owned the catalogue and the in-app Item editor wrote to
-     * it. The editors are a development tool now, so the **authored** half is an asset file
+     * was missing, because storage owned the catalogue and an in-app Item screen wrote to
+     * it. That screen is gone, so the **authored** half is an asset file
      * and nothing in the game writes to it.
      *
      * What is left in storage is the half that was always a fact about a *run* rather than

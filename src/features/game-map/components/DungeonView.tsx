@@ -2,7 +2,7 @@
  * In-game map renderer.
  *
  * Draws the authored cells (via the shared `getCellAppearance`, so terrain looks identical
- * to the Room Editor), then an entity layer above them, then a movement-range overlay for
+ * wherever a room is drawn), then an entity layer above them, then a movement-range overlay for
  * the active character.
  *
  * ADR-004: reads authored Room templates, never writes them.
@@ -203,7 +203,7 @@ interface DungeonViewProps {
     /**
      * Who is standing on each cell, keyed by `"x,y"` — see `usePlaySession.peopleAt`.
      *
-     * Optional, because the room editor renders this view too and has no session to
+     * Optional: a room drawn outside a session has nobody to
      * draw names from. Absent, a person is described the way every other marker is.
      */
     peopleAt?: Map<string, { name: string; title: string; role?: string }>;

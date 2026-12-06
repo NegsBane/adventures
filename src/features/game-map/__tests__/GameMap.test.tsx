@@ -68,7 +68,7 @@ jest.mock('../../party/utils/HallOfFame', () => {
     };
 });
 /*
- * The town generator reads its buildings out of the Room Editor's storage now, so loading a
+ * The town generator reads its buildings out of storage now, so loading a
  * game touches it. Mocked like every other store — jsdom has no IndexedDB, and a real one
  * would make these tests depend on what is in a library rather than on what the view does.
  */

@@ -3,7 +3,7 @@
  *
  * ## One source: `public/assets/conditions.json`
  *
- * Imported from the asset file the editor writes in place, rather than kept as a TypeScript
+ * Imported from the asset file, which is edited in place, rather than kept as a TypeScript
  * table the file was generated from. The notes that used to sit beside each condition are in
  * `docs/Catalogue-Notes.md`.
  */

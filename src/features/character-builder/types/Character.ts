@@ -150,7 +150,7 @@ export interface Race {
      * would be a kobold shaman two thirds of the time and a kobold the rest. What it is
      * decides what it knows.
      *
-     * The same field the race editor can set, so a player-authored monster can cast.
+     * Set per race in `races.json`, so an authored monster can cast.
      */
     knownSpells?: string[];
     /**
@@ -228,7 +228,7 @@ export interface Avatar {
      * catch-alls `monster` and `other`.
      *
      * A string rather than a union, and that is not laziness. Monster races are authored —
-     * a player can add one in the Monster Race Editor with any id they like — so a closed
+     * anyone can add one to `races.json` with any id they like — so a closed
      * list of categories could never keep up, and the union it replaced had already fallen
      * three races behind the ones the game shipped with.
      */

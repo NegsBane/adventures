@@ -17,7 +17,7 @@
  *
  * Every open list in this codebase works this way and for the same reason: the catalogue is
  * the player's to edit. A rule naming the thirteen `Intrusion Tools` that shipped would stop
- * working the moment somebody authored a fourteenth, and an editor cannot author a `switch`.
+ * working the moment somebody authored a fourteenth, and a `switch` cannot be authored as data.
  *
  * So a kind is a pattern, a list of skills it helps, and how much. Adding *a lantern that
  * helps you search* is a row here.

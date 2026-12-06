@@ -6,8 +6,7 @@
  *
  * ## One source: `public/assets/voices.json`
  *
- * The words were written here as three TypeScript tables, generated into the asset file, and
- * copied a third time into the editor. The asset file is the only copy now: the editor writes it
+ * The words were written here as three TypeScript tables, generated into the asset file. The asset file is the only copy now: it is edited
  * in place, the game fetches it, and this module imports it for everything that reads voices
  * synchronously. The notes that sat beside the tables are in `docs/Catalogue-Notes.md`.
  *
@@ -15,7 +14,7 @@
  *
  * A role voice is `kind: 'role'` with a title and its lines. The loose townsfolk lines are a
  * single `kind: 'townsfolk'` record. The name pool is a single `kind: 'names'` record whose
- * "lines" are names. One file, one editor, one thing to reason about.
+ * "lines" are names. One file, one thing to reason about.
  */
 
 import shipped from '../../../../public/assets/voices.json';

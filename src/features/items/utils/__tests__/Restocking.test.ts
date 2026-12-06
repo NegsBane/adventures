@@ -5,12 +5,12 @@
  *
  * It was *ship in code, seed storage once, read storage thereafter* — the arrangement every
  * catalogue in the game used — with a hard second clause: **what ships later has to arrive,
- * without trampling an edit.** A player could rename a longsword in the in-app Item editor,
+ * without trampling an edit.** A player could rename a longsword in an in-app Item screen,
  * and a build that added five potions had to deliver them around that rename. All the
  * `missingBuiltIns` merging in this codebase existed to pay for that one property.
  *
- * Nobody is editing a longsword in the game any more. The editors are a **development tool**
- * in a project of their own, so the authored catalogue is an asset file the game only ever
+ * Nobody is editing a longsword in the game any more. Those screens are gone, so
+ * the authored catalogue is an asset file the game only ever
  * reads, and storage is left holding the half that was always a fact about a *run* rather
  * than about the game: gear the party crafted, relics the world invented.
  *
