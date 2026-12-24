@@ -57,14 +57,15 @@ import {
     createCompanion
 } from '../utils/Spawning';
 import {
-    rollMonsterDrops, rollChestContents, rollFloorItem, rollMonsterCoin
+    rollChestContents, rollFloorItem
 } from '../utils/Loot';
-import { fromCopper } from '../../trade/utils/Pricing';
 import {
     addToInventory, equipItem, unequipSlot, getValidSlotsForItem
 } from '../../character-builder/utils/EquipmentManager';
 import { toolBonusFor } from '../../items/utils/Tools';
 import { socialWornBy } from '../../items/utils/SocialItems';
+import { COMBAT_EXPERIENCE_BASE, spoilsOf } from '../utils/Spoils';
+import { packEntities, packFor, packWorth } from '../../live-world/utils/Packs';
 import { partitionCoin, asPrice } from '../../items/utils/Coin';
 import {
     awardExperience,
@@ -197,8 +198,12 @@ export interface HostileRun {
  */
 export const SPELL_FLASH_MS = 650;
 
-/** Base XP for a defeated monster, before level-difference scaling. */
-const COMBAT_EXPERIENCE_BASE = 100;
+/** What a step in the live world is of one on the flat map: feet are quicker there than turns were. */
+const LIVE_TICK = 0.25;
+
+/** As many hostiles as a floor holds in the live world, however large its packs would be. */
+const PACKED_FLOOR = 48;
+
 
 /** Markers the party can act on by standing on them. */
 /**
@@ -455,13 +460,22 @@ export interface PlaySessionState {
     endConversation: () => void;
     /** Take up the offer in `conversation.recruit`: they join the party, and leave the map. */
     acceptRecruit: () => void;
-    searchHere: () => void;
+    searchHere: (at?: Position) => void;
     /**
      * Read a notice board, if that is what is at `position` and the party is beside it.
      * Returns whether there was a board there, so a click on one is not also a step.
      */
     readBoardAt: (position: Position) => boolean;
-    moveTo: (position: Position) => void;
+    /** One step. Live, `others` is where everybody else has got to meanwhile. */
+    moveTo: (position: Position, others?: Map<string, Position>) => void;
+    /** The live world: whom the player leads now. */
+    lead: (entityId: string) => void;
+    /** The live world: somebody hostile went down, by whose hand. Takes the spoils and tells of it. */
+    defeat: (entityId: string, victorId: string | null) => void;
+    /** The live world: calls the rest of every pack whose first is on the map. */
+    reinforce: () => void;
+    /** The live world: who of the party lies on the ground now, by entity. */
+    setDown: (down: Set<string>) => void;
     moveBy: (dx: number, dy: number) => void;
     stepOrAttack: (dx: number, dy: number) => void;
     attackAt: (position: Position) => void;
@@ -784,14 +798,21 @@ export const usePlaySession = (options: {
      * base's core and break what stands in the way, and its fight begins as they come.
      */
     siege?: Siege | null;
+    /**
+     * The place is played live, in three dimensions (`features/live-world`). Nobody takes turns:
+     * steps, blows and whom the player leads come from the stage, and no fight is ever opened here.
+     */
+    live?: boolean;
 }): PlaySessionState => {
     const {
         session, templates, charactersById, items,
         onSessionChange, onCharacterChange, onRecruit, onEnemyDefeated, onInventoryChanged,
         onCoinFound, onBossPlaced, onLocationCleared, onItemMinted,
         onCaptainPlaced, onQuarterCleared, arrivalNote,
-        onDescend, onFragmentFound, initialLog, camp, siege
+        onDescend, onFragmentFound, initialLog, camp, siege, live = false
     } = options;
+    /** Whom the player leads, in the live world — the first who can stand, until they choose. */
+    const [ledId, setLedId] = useState<string | null>(null);
     /* Read inside the turn loop, which is built once and must see the raid as it is now. */
     const siegeRef = useRef<Siege | null>(siege ?? null);
     siegeRef.current = siege ?? null;
@@ -1079,12 +1100,14 @@ export const usePlaySession = (options: {
          * produced the same fault — a fallen party still walking — so this does not trust
          * the flag alone. It is also what repairs a save already in that state.
          */
-        return map?.entities.find(e => {
+        const stands = (e: MapEntity) => {
             if (e.faction !== 'party' || e.incapacitated) return false;
             const who = charactersById.get(e.characterId);
             return !who || !isDowned(who);
-        })?.id ?? null;
-    }, [turnState, map, charactersById]);
+        };
+        return map?.entities.find(e => e.id === ledId && stands(e))?.id
+            ?? map?.entities.find(stands)?.id ?? null;
+    }, [turnState, map, charactersById, ledId]);
 
     const activeEntity = map?.entities.find(e => e.id === activeEntityId) ?? null;
     const activeCharacter = activeEntity ? charactersById.get(activeEntity.characterId) ?? null : null;
@@ -1125,6 +1148,9 @@ export const usePlaySession = (options: {
             : new Map<string, string>()),
         [session, map, templates]
     );
+
+    /* Whoever the player leads in the live world is also who acts. */
+    useEffect(() => { if (live && ledId) setChosenActorId(ledId); }, [live, ledId]);
 
     /** Everybody who could be picked to act, leader first. Out of a fight only. */
     const actors = useMemo(() => (turnState || !map ? [] : map.entities
@@ -1261,7 +1287,7 @@ export const usePlaySession = (options: {
          */
         if (session.currentLocation?.kind === 'city' && !isUnderground(updated)) {
             const before = session.townClock ?? 0;
-            const after = before + 1;
+            const after = before + (live ? LIVE_TICK : 1);
 
             if (isNightInTown(after) !== isNightInTown(before)) {
                 append(entry(isNightInTown(after)
@@ -1294,7 +1320,7 @@ export const usePlaySession = (options: {
                     return then !== undefined && (then.x !== one.position.x || then.y !== one.position.y);
                 })
                 .map(one => updated.stepCosts?.[`${one.position.x},${one.position.y}`] ?? 1);
-            const after = before + (stepped.length > 0 ? Math.max(...stepped) : 1);
+            const after = before + (stepped.length > 0 ? Math.max(...stepped) : 1) * (live ? LIVE_TICK : 1);
             const days = morningsBetween(before, after);
             const name = session.currentLocation.name;
 
@@ -1313,7 +1339,7 @@ export const usePlaySession = (options: {
         }
 
         onSessionChange(updateMapInstance(session, seen));
-    }, [session, onSessionChange, templates, charactersById, items, append]);
+    }, [session, onSessionChange, templates, charactersById, items, append, live]);
 
     /*
      * The party's last step in a fight, to take back — `docs/Combat-Experience.md`, 4e.
@@ -1736,6 +1762,18 @@ export const usePlaySession = (options: {
         return said;
     }, [onEnemyDefeated, onQuarterCleared, onLocationCleared, session?.captains,
         session?.currentLocation, session?.currentLocationId]);
+
+    /**
+     * What a kill brings whoever struck it: loot, coin and experience — see `utils/Spoils.ts`.
+     * Hands back what to say of it.
+     */
+    const takeSpoils = useCallback((key: string, fallen: Character, victor: Character, worth = 1): PlayLogEntry[] => {
+        const spoils = spoilsOf({ seed: session?.seed ?? 0, key, fallen, victor, items, worth });
+        onCharacterChange(spoils.victor);
+        if (spoils.packed) onInventoryChanged?.();
+        if (spoils.copper > 0) onCoinFound?.(spoils.copper);
+        return spoils.lines.map(line => entry(line, 'success'));
+    }, [session?.seed, items, onCharacterChange, onInventoryChanged, onCoinFound]);
 
     /**
      * Run hostile turns until it is a party member's turn again, or the fight ends.
@@ -2466,7 +2504,8 @@ export const usePlaySession = (options: {
          */
         ambush: boolean | 'raid' = false
     ): MapInstance => {
-        if (turnState) return current;
+        /* In the live world a fight is no state of the map's: whoever sees somebody goes for them. */
+        if (turnState || live) return current;
 
         /*
          * The grid is built from `current` rather than from `map`, for the reason the
@@ -2682,7 +2721,7 @@ export const usePlaySession = (options: {
 
         return party.map;
     }, [
-        turnState, charactersById, items, append, runHostileTurns, flashImpacts, flashTracer,
+        turnState, live, charactersById, items, append, runHostileTurns, flashImpacts, flashTracer,
         templates, careful, map, openPartySide
     ]);
 
@@ -2766,20 +2805,21 @@ export const usePlaySession = (options: {
         if (joining.length > 0) setTurnState(joinEncounter(turnState, joining, charactersById));
     }, [map, turnState, charactersById]);
 
-    const moveTo = useCallback((target: Position) => {
+    const moveTo = useCallback((target: Position, others?: Map<string, Position>) => {
         if (!session || !map || !grid || !activeEntity) return;
         if (turnState && activeCombatant(turnState)?.faction !== 'party') return;
 
         // One step at a time, like the overworld. Clicking a distant cell used to walk a
         // whole path at once, which made the two views feel like different games and gave
         // the player no chance to react partway.
-        if (!isAdjacent(activeEntity.position, target)) return;
-        if (movementBudget <= 0) return;
+        if (!live && !isAdjacent(activeEntity.position, target)) return;
+        if (!live && movementBudget <= 0) return;
         if (!movementGrid) return;
         /* Along a base's road a step costs less; off it, a share of a cell left is not a step. */
         if (turnState && !canAfford(movementGrid, target, movementBudget)) return;
-        if (!movementGrid.isEnterable(target, activeEntity.id)) return;
-        if (!canStepTo(movementGrid, activeEntity.position, target, activeEntity.id)) return;
+        /* In the live world the step has been taken: walls and doors have already had their say. */
+        if (!live && !movementGrid.isEnterable(target, activeEntity.id)) return;
+        if (!live && !canStepTo(movementGrid, activeEntity.position, target, activeEntity.id)) return;
 
         /*
          * A last look before stepping onto a trap nobody has seen — see `noticeUnderfoot`.
@@ -2802,11 +2842,15 @@ export const usePlaySession = (options: {
 
             if (spotted) {
                 append(entry(
-                    `${spotted.who} stops short — the floor ahead is wrong. A trap`
+                    `${spotted.who} ${live ? 'cries a warning' : 'stops short'} — the floor ahead is wrong. A trap`
                     + ` (${describeRoll(spotted.check)}).`,
                     'danger'
                 ));
-                commitMap(recordFound(map, templates, [target]));
+                const found = recordFound(map, templates, [target]);
+                commitMap(live ? {
+                    ...found,
+                    entities: found.entities.map(e => (e.id === activeEntity.id ? { ...e, position: target } : e))
+                } : found);
                 return;
             }
         }
@@ -2835,7 +2879,7 @@ export const usePlaySession = (options: {
          * actually matters.
          */
         /* In a fight too, for a movement — `docs/Combat-Experience.md`, 7d. */
-        const swapWith = map.entities.find(e =>
+        const swapWith = live ? null : map.entities.find(e =>
             e.faction === activeEntity.faction &&
             !e.incapacitated &&
             e.id !== activeEntity.id &&
@@ -2859,7 +2903,7 @@ export const usePlaySession = (options: {
 
         // The line only closes up when the leader walks into open ground. A swap is a
         // rearrangement within the file, not a step forward for everyone behind.
-        const followers = turnState || swapWith
+        const followers = turnState || swapWith || live
             ? []
             : map.entities.filter(e =>
                 e.faction === 'party' && !e.incapacitated && e.id !== activeEntity.id && !isDefender(e.id));
@@ -2877,7 +2921,8 @@ export const usePlaySession = (options: {
                 if (swapWith && e.id === swapWith.id) {
                     return { ...e, position: activeEntity.position };
                 }
-                const moved = followerMoves.get(e.id);
+                /* Live, everybody has walked for themselves, and the stage says where they are. */
+                const moved = others?.get(e.id) ?? followerMoves.get(e.id);
                 return moved ? { ...e, position: moved } : e;
             })
         };
@@ -3328,7 +3373,7 @@ export const usePlaySession = (options: {
          *
          * The whole party, not only whoever is being steered: they are all walking.
          */
-        if (!turnState) {
+        if (!turnState && !live) {
             const walked: PlayLogEntry[] = [];
             const fell = new Set<string>();
 
@@ -3494,7 +3539,7 @@ export const usePlaySession = (options: {
     }, [session, map, grid, movementGrid, activeEntity, activeCharacter, turnState,
         movementBudget, commitMap, append, charactersById, flashImpacts, items, onBossPlaced,
         onLocationCleared, onCaptainPlaced, onQuarterCleared,
-        maybeBeginEncounter, onSessionChange, onCharacterChange, onDescend, templates, rememberMove]);
+        maybeBeginEncounter, onSessionChange, onCharacterChange, onDescend, templates, rememberMove, live]);
 
     /**
      * Combos this party could perform right now.
@@ -3840,84 +3885,7 @@ export const usePlaySession = (options: {
                 });
             }
 
-            /*
-             * Whoever struck the blow, as they stand once the spoils are in their pack.
-             *
-             * One variable carried through loot and experience alike. There were two: the
-             * loot went onto a copy (`addToInventory` returns a new character) that was saved,
-             * and the experience went onto the original, which was saved afterwards and over
-             * it — so every item a monster ever dropped was logged and then lost.
-             */
-            let victor = activeCharacter;
-
-            // Loot, seeded off the defeated entity so the same kill always yields the same
-            // drop (ADR-005, and the charter's deterministic-acquisition rule).
-            const drops = rollMonsterDrops({
-                rng: createRng(session?.seed ?? 0).derive(`drops:${defenderEntity.id}`),
-                catalog: items,
-                monsterLevel: defender.level,
-                category: defender.race?.category
-            });
-
-            if (drops.length > 0) {
-                /*
-                 * Coin to the purse, everything else to the pack.
-                 *
-                 * A gold coin used to go into somebody's bag as a line item weighing
-                 * 0.02 lb, where it could be carried and never spent. See `items/utils/Coin.ts`.
-                 */
-                const loot = partitionCoin(drops);
-
-                if (loot.goods.length > 0) {
-                    loot.goods.forEach(drop => { victor = addToInventory(victor, drop.id, 1); });
-                    onCharacterChange(victor);
-                    onInventoryChanged?.();
-                }
-
-                if (loot.copper > 0) onCoinFound?.(loot.copper);
-
-                entries.push(entry(
-                    `Looted: ${drops.map(d => d.name).join(', ')}.`
-                    + (loot.copper > 0 ? ` The coin goes in the purse.` : ''),
-                    'success'));
-            }
-
-            /*
-             * And whatever it was carrying, which depends on what it was.
-             *
-             * A rat has no pockets; a goblin has both pockets and a reason. The rule is
-             * in `rollMonsterCoin`, keyed off the roster’s `category` — which it has
-             * carried since it was written and which nothing had read.
-             */
-            const coin = rollMonsterCoin({
-                rng: createRng(session?.seed ?? 0).derive(`coin:${defenderEntity.id}`),
-                category: defender.race?.category,
-                monsterLevel: defender.level
-            });
-
-            if (coin > 0) {
-                onCoinFound?.(coin);
-                entries.push(entry(
-                    `${defender.name} was carrying ${formatPrice(fromCopper(coin))}.`,
-                    'success'
-                ));
-            }
-
-            // Experience for the kill — previously reachable only from a debug button.
-            const reward = calculateMonsterExperienceReward(
-                activeCharacter.level,
-                defender.level,
-                COMBAT_EXPERIENCE_BASE
-            );
-            const levelUp = awardExperience(victor, reward);
-            entries.push(entry(`${victor.name} gains ${reward} XP.`, 'success'));
-            if (levelUp.levelsGained > 0) {
-                entries.push(entry(
-                    `${victor.name} reaches level ${levelUp.newLevel}!`,
-                    'success'
-                ));
-            }
-            onCharacterChange(victor);
+            entries.push(...takeSpoils(defenderEntity.id, defender, activeCharacter));
         }
 
         const updated: MapInstance = {
@@ -3964,8 +3932,8 @@ export const usePlaySession = (options: {
 
         setTurnState(spendAction(turnState));
     }, [showAction, map, grid, activeEntity, activeCharacter, turnState, charactersById, items, append,
-        commitMap, flashImpacts, flashTracer, onCharacterChange, session?.seed, onEnemyDefeated, session?.currentLocationId,
-        onInventoryChanged, onCoinFound, onLocationCleared, session?.currentLocation,
+        commitMap, flashImpacts, flashTracer, onCharacterChange, takeSpoils, onEnemyDefeated, session?.currentLocationId,
+        onLocationCleared, session?.currentLocation,
         onQuarterCleared, session?.captains, maybeBeginEncounter]);
 
 
@@ -4536,10 +4504,11 @@ export const usePlaySession = (options: {
      * Contextual by design — there is no "interact mode", the action simply appears when
      * the party is standing on something (charter: contextual learning).
      */
-    const searchHere = useCallback(() => {
+    const searchHere = useCallback((at?: Position) => {
         if (!session || !map || !activeEntity || !activeCharacter) return;
 
-        const marker = findPlacementAt(map, templates, activeEntity.position);
+        /* What they stand on; in the live world, what they reached for. */
+        const marker = findPlacementAt(map, templates, at ?? activeEntity.position);
         if (!marker) return;
 
         /*
@@ -5487,7 +5456,11 @@ export const usePlaySession = (options: {
          * is over the valve is exactly right: the party sails on from wherever they
          * are standing.
          */
-        if (atSea) return turnState === null;
+        if (atSea) {
+            return live
+                ? !map?.entities.some(one => one.faction === 'hostile' && !one.incapacitated)
+                : turnState === null;
+        }
 
         /*
          * A map with no marked exit must not trap the party — the charter forbids a
@@ -5509,7 +5482,7 @@ export const usePlaySession = (options: {
         if (exitCount === 0 && (map?.connections.length ?? 0) === 0) return true;
 
         return grid.cellAt(activeEntity.position)?.type === 'exit';
-    }, [grid, activeEntity, exitCount, map, atSea, turnState]);
+    }, [grid, activeEntity, exitCount, map, atSea, turnState, live]);
 
     const onExit = useMemo(() => !!grid && !!activeEntity
         && grid.cellAt(activeEntity.position)?.type === 'exit', [grid, activeEntity]);
@@ -5588,6 +5561,50 @@ export const usePlaySession = (options: {
         ambushing.current = null;
         commitMap(maybeBeginEncounter(map, undefined, true));
     }, [charactersById, map, turnState, commitMap, maybeBeginEncounter]);
+
+    const defeat = useCallback((entityId: string, victorId: string | null) => {
+        if (!session || !map) return;
+        const fallen = map.entities.find(one => one.id === entityId);
+        const who = fallen ? charactersById.get(fallen.characterId) : undefined;
+        if (!fallen || !who || fallen.incapacitated) return;
+
+        const victor = charactersById.get(map.entities.find(one => one.id === victorId)?.characterId ?? '') ?? activeCharacter;
+        const said = [entry(`${who.name} is down.`, 'success'), ...creditDefeat(who)];
+        if (victor && victor.controlType !== 'monster') said.push(...takeSpoils(fallen.id, who, victor, packWorth(fallen.pack)));
+        append(...said);
+        onCharacterChange(who);
+        /* From the newest save: crediting a kill may just have written to it. */
+        commitMap({ ...map, entities: map.entities.map(e => (e.id === entityId ? { ...e, incapacitated: true } : e)) });
+    }, [session, map, charactersById, activeCharacter, creditDefeat, takeSpoils, append, onCharacterChange, commitMap]);
+
+    const reinforce = useCallback(() => {
+        if (!session || !map) return;
+        const alone = map.entities.filter(one => one.faction === 'hostile' && one.pack === undefined);
+        if (alone.length === 0 || !alone.every(one => charactersById.has(one.characterId))) return;
+
+        let room = Math.max(0, PACKED_FLOOR - map.entities.filter(one => one.faction === 'hostile').length);
+        const packed = new Map(alone.map(one => {
+            const first = charactersById.get(one.characterId)!;
+            const pack = one.incapacitated ? { count: 1, others: [] }
+                : packFor(first, createRng(session.seed).derive(`pack:${one.id}`), room + 1);
+            room -= pack.others.length;
+            if (pack.others.length > 0) [first, ...pack.others].forEach(onCharacterChange);
+            return [one.id, packEntities(one, pack)] as const;
+        }));
+        onSessionChange(updateMapInstance(session, {
+            ...map, entities: map.entities.flatMap(one => packed.get(one.id) ?? [one])
+        }));
+    }, [session, map, charactersById, onCharacterChange, onSessionChange]);
+
+    const setDown = useCallback((down: Set<string>) => {
+        if (!map) return;
+        const changed = map.entities.some(e => e.faction === 'party' && !!e.incapacitated !== down.has(e.id));
+        if (!changed) return;
+        commitMap({
+            ...map,
+            entities: map.entities.map(e => (e.faction === 'party' ? { ...e, incapacitated: down.has(e.id) } : e))
+        });
+    }, [map, commitMap]);
 
     /** Move one cell in a direction. Used by the keyboard bindings. */
     const toggleCareful = useCallback(() => {
@@ -6121,6 +6138,10 @@ export const usePlaySession = (options: {
         searchHere,
         readBoardAt,
         moveTo,
+        lead: setLedId,
+        defeat,
+        reinforce,
+        setDown,
         moveBy,
         stepOrAttack,
         attackAt,

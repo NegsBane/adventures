@@ -151,6 +151,7 @@ import {
 } from '../../character-builder/utils/ExperienceSystem';
 import { applyDownedInjury, healInjuries, needsDowntime } from '../../character-builder/utils/Injuries';
 import { spawnHostiles, markPlacementsConsumed, findPlacements } from '../utils/Spawning';
+import { packFor } from '../../live-world/utils/Packs';
 import {
     placePartyOnMap, approachFrom, addPartyMemberToMap, conformPartyOnMap, freeStranded,
     unshareConnections, refreshConnections, dropLostQuarters
@@ -353,6 +354,10 @@ export interface GameSessionState {
      */
     enterLocation: (location: WorldLocation, knownBase?: Base) => void;
     leaveLocation: () => void;
+    /** In the live world: who has set upon the party on the open road, and whether they may at all. */
+    roadFoes: Character[];
+    setRoadFoes: React.Dispatch<React.SetStateAction<Character[]>>;
+    liveRoad: React.MutableRefObject<boolean>;
     startEncounter: (
         biome: Biome,
         position: Position,
@@ -3339,6 +3344,10 @@ export const useGameSession = (): GameSessionState => {
      * Built on the *travelled* session so the move and the encounter compose into one
      * update rather than racing each other.
      */
+    /** Who has set upon the party on the open road, in the live world. See below. */
+    const [roadFoes, setRoadFoes] = useState<Character[]>([]);
+    const liveRoad = useRef(false);
+
     const startEncounter = useCallback((
         biome: Biome,
         position: Position,
@@ -3413,6 +3422,20 @@ export const useGameSession = (): GameSessionState => {
             extraTags: [...extraTags, ...seasonEffect(seasonForDay(travelled.dayNumber)).extraEncounterTags],
             season: seasonForDay(travelled.dayNumber)
         });
+
+        /*
+         * Live, they meet the party where it walks: no other map, no curtain. They are not saved —
+         * a road reloaded is a quiet road. At sea there is no road to meet on, and it is the deck
+         * they come over, as ever; and a night's camp (`odds`) is a place of its own.
+         */
+        if (liveRoad.current && odds === undefined && biome !== Biome.Ocean) {
+            const packed = build.monsters.flatMap(monster => [
+                monster, ...packFor(monster, rng.derive(`pack:${monster.id}`), 6).others
+            ]).slice(0, 12);
+            setRoadFoes(previous => [...previous.filter(one => one.currentHealth > 0), ...packed].slice(0, 16));
+            void saveSession({ ...travelled, rngState: draw.rngState });
+            return;
+        }
 
         build.monsters.forEach(monster => {
             setCharactersById(previous => new Map(previous).set(monster.id, monster));
@@ -5333,7 +5356,7 @@ export const useGameSession = (): GameSessionState => {
         discoverLocation,
         enterLocation,
         leaveLocation,
-        startEncounter,
+        startEncounter, roadFoes, setRoadFoes, liveRoad,
         reserveMembers,
         benchPartyMember,
         swapPartyMember,

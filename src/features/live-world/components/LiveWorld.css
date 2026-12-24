@@ -1,0 +1,70 @@
+.live-world {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: #12161c;
+}
+
+.live-frame,
+.live-frame .live-canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    outline: none;
+}
+
+.live-curtain {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    background: #12161c;
+    color: #d8dae2;
+    font-size: 1.2rem;
+    pointer-events: none;
+}
+
+.live-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 22%;
+    transform: translateX(-50%);
+    padding: 0.35rem 0.8rem;
+    border-radius: 0.4rem;
+    background: rgba(18, 16, 14, 0.72);
+    color: #f1e6cf;
+    font-size: 0.95rem;
+    pointer-events: none;
+}
+
+.live-hint kbd {
+    display: inline-block;
+    min-width: 1.3em;
+    margin-right: 0.45em;
+    padding: 0 0.35em;
+    border: 1px solid #c9a86a;
+    border-radius: 0.25em;
+    text-align: center;
+}
+
+.live-wind {
+    position: absolute;
+    left: 50%;
+    bottom: 1.1rem;
+    width: 11rem;
+    height: 0.4rem;
+    transform: translateX(-50%);
+    border-radius: 0.2rem;
+    background: rgba(18, 16, 14, 0.6);
+    pointer-events: none;
+    transition: opacity 0.3s;
+}
+
+.live-wind > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #8fc97a;
+}

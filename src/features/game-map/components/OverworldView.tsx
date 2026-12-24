@@ -117,6 +117,8 @@ interface OverworldViewProps {
      * had a HUD laid over it.
      */
     renderHud?: MapHudRenderer;
+    /** The country live, in three dimensions, in place of the grid of tiles — `live-world/LiveLand`. */
+    live?: React.ReactNode;
 }
 
 export const OverworldView: React.FC<OverworldViewProps> = ({
@@ -151,7 +153,8 @@ world,
     holderAt,
     titleStart,
     titleEnd,
-    renderHud
+    renderHud,
+    live
 }) => {
     const width = rows[0]?.length ?? 0;
 
@@ -181,7 +184,7 @@ world,
         if (locationHere) onEnterLocation(locationHere);
         else if (harvestHere && onHarvest) onHarvest(harvestHere.node);
     }, [locationHere, onEnterLocation, harvestHere, onHarvest]);
-    useDirectionalInput(handleStep, !stranded, locationHere || canHarvest ? interactHere : undefined);
+    useDirectionalInput(handleStep, !stranded && !live, locationHere || canHarvest ? interactHere : undefined);
 
     /**
      * Follower lookup by tile.
@@ -407,7 +410,7 @@ world,
                     ? renderHud({ minimap, readout })
                     : minimap}
 
-                <div className="map-world" style={camera.world}>
+                {live ?? <div className="map-world" style={camera.world}>
                 <div
                     className="overworld-grid"
                     style={{
@@ -573,7 +576,7 @@ world,
                         glideMs: walkerGlides.get(one.id) ?? 0
                     }))}
                 />
-                </div>
+                </div>}
             </div>
 
             {!renderHud && <footer className="overworld-footer">{readout}</footer>}

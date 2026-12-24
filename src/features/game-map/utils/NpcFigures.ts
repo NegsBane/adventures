@@ -106,6 +106,13 @@ const bodyOf = (looks: NpcLooks, sex: SpriteSex): ClassLook => {
     return look;
 };
 
+/** What a townsperson is drawn from, for whoever draws them another way (`live-world/utils/Looks.ts`). */
+export const npcMakings = (person: { name: string; title?: string; role?: string }) => {
+    const looks = npcLooks(person.name, person.role);
+    const sex = sexOf(person.name, person.title, looks);
+    return { looks, sex, dress: DRESS[looks.group] ?? DRESS.townsfolk, hair: HAIR[sex][looks.style] };
+};
+
 /** A townsperson's figure, and how far through a breath they are — see `Sprite.phase`. */
 export const npcFigure = (person: { name: string; title?: string; role?: string }): { figure: Figure; phase: number } => {
     const looks = npcLooks(person.name, person.role);

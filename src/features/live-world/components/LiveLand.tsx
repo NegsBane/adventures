@@ -1,0 +1,225 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Position } from '../../room-editor/types/Room';
+import { Character } from '../../character-builder/types/Character';
+import { Item } from '../../items/types/Item';
+import { Spell } from '../../magic/types/Spell';
+import { Biome } from '../../world/types/Biome';
+import { WorldLocation } from '../../world/types/World';
+import { CHUNK_SIZE } from '../../world/utils/ChunkGeneration';
+import { ResourceNode } from '../../gathering/utils/Nodes';
+import { Player, useLiveCast } from '../hooks/useLiveCast';
+import { usePause } from '../hooks/useStageUp';
+import { useTasks } from '../hooks/useTasks';
+import { chunkOrder, LAND_LEGEND, LandAt, wordOn } from '../utils/Lands';
+import { lookOfMount } from '../utils/Looks';
+import { stage } from '../utils/Stage';
+import { LiveCanvas } from './LiveCanvas';
+
+interface LiveLandProps {
+    position: Position;
+    members: Character[];
+    items: Item[];
+    /** Whoever has set upon the party on the road. */
+    foes: Character[];
+    landAt: LandAt;
+    hour: number;
+    weather: string;
+    boat: boolean;
+    /** The animal the party owns, if any. */
+    mount: { id: string; name: string } | null;
+    chosen: Record<string, string>;
+    onArrive: (position: Position) => void;
+    onChange: (character: Character) => void;
+    onSay: (text: string, tone?: 'info' | 'combat' | 'success' | 'danger') => void;
+    onDefeat: (foe: Character, victor: Character | null) => void;
+    /** The party has got away from them. */
+    onEscaped: () => void;
+    onEnter: (location: WorldLocation) => void;
+    onHarvest: (node: ResourceNode) => void;
+    onLead?: (characterId: string) => void;
+    castRef?: React.MutableRefObject<((spell: Spell) => string | null) | null>;
+}
+
+type Task =
+    | { kind: 'step'; at: Position }
+    | { kind: 'defeat'; foe: Character; victor: Character | null }
+    | { kind: 'use'; what: string }
+    | { kind: 'escaped' };
+
+/** Tiles the party has to put between itself and an ambush to be rid of it. */
+const ESCAPE = 6;
+
+/** The country, live: chunks come and go around the party, and what waits on the road meets it there. */
+export const LiveLand: React.FC<LiveLandProps> = ({
+    position, members, items, foes, landAt, hour, weather, boat, mount, chosen,
+    onArrive, onChange, onSay, onDefeat, onEscaped, onEnter, onHarvest, onLead, castRef
+}) => {
+    const [standing, setStanding] = useState(false);
+    const [wind, setWind] = useState(1);
+    const { paused, released } = usePause();
+    const sails = useRef(false);
+
+    const latest = useRef({ landAt, boat, onSay, position, hour, weather });
+    latest.current = { landAt, boat, onSay, position, hour, weather };
+
+    /* ---- The country ---- */
+    const last = useRef<Position | null>(null);
+    const given = useRef(new Map<string, string[]>());
+    useEffect(() => {
+        /* Somewhere else at once — a fast journey, a rescue — is a new stage. A step is not. */
+        const before = last.current;
+        if (before && Math.max(Math.abs(before.x - position.x), Math.abs(before.y - position.y)) <= 3) return;
+        last.current = position;
+        given.current.clear();
+        sails.current = false;
+        setStanding(false);
+        stage.tell({ do: 'land', x: position.x, y: position.y, legend: LAND_LEGEND, hour: latest.current.hour, weather: latest.current.weather });
+    }, [position]);
+
+    useEffect(() => { if (standing) stage.tell({ do: 'sky', hour, weather }); }, [standing, hour, weather]);
+
+    /* A vein worked out, a base that has grown: only what changed on the chunks that are there. */
+    useEffect(() => {
+        given.current.forEach((words, key) => {
+            const [cx, cy] = key.split(',').map(Number);
+            words.forEach((word, index) => {
+                const at = { x: cx * CHUNK_SIZE + index % CHUNK_SIZE, y: cy * CHUNK_SIZE + Math.floor(index / CHUNK_SIZE) };
+                const next = wordOn(landAt(at));
+                if (next === word) return;
+                words[index] = next;
+                stage.tell({ do: 'cell', x: at.x, y: at.y, kind: next });
+            });
+        });
+    }, [landAt]);
+
+    /* ---- Who is there ---- */
+    const met = useRef<Position | null>(null);
+    if (foes.length > 0 && !met.current) met.current = position;
+    if (foes.length === 0) met.current = null;
+    const players = useMemo((): Player[] => [
+        ...members.map((one): Player => ({ id: one.id, side: 'party', character: one, name: one.name })),
+        ...foes.map((one, index): Player => ({
+            id: one.id, side: 'foes', character: one, name: one.name, near: 24, crowd: index, boss: one.name.includes(', '),
+            /* They have been lying in wait: they come on, and give up only when left well behind. */
+            sight: 90
+        }))
+    ], [members, foes]);
+
+    const todo = useTasks<Task>(task => {
+        switch (task.kind) {
+            case 'step': return onArrive(task.at);
+            case 'defeat': return onDefeat(task.foe, task.victor);
+            case 'use': return use(task.what);
+            case 'escaped': return onEscaped();
+        }
+    });
+
+    const cast = useLiveCast({
+        standing, players, items, chosen, paused, onChange, onSay, onLead,
+        onDefeat: (foe, victor) => { if (foe.character) todo({ kind: 'defeat', foe: foe.character, victor: victor?.character ?? null }); }
+    });
+
+    const use = (what: string) => {
+        const [kind, id, key = ''] = what.split(':');
+        if (kind === 'who') {
+            cast.helpUp(what.slice(4));
+            return;
+        }
+        const [x, y] = key.split(',').map(Number);
+        const here = landAt({ x, y });
+        if (id === 'site' && here.location) onEnter(here.location);
+        else if (id === 'node' && here.node) onHarvest(here.node);
+    };
+
+    useEffect(() => stage.listen(report => {
+        switch (report.say) {
+            case 'chunk': {
+                const { landAt: at } = latest.current;
+                const words: string[] = [];
+                for (let i = 0; i < CHUNK_SIZE * CHUNK_SIZE; i++) {
+                    words.push(wordOn(at({ x: report.x * CHUNK_SIZE + i % CHUNK_SIZE, y: report.y * CHUNK_SIZE + Math.floor(i / CHUNK_SIZE) })));
+                }
+                given.current.set(`${report.x},${report.y}`, words);
+                stage.tell(chunkOrder(report.x, report.y, at));
+                break;
+            }
+            case 'stands': setStanding(true); break;
+            case 'cell': {
+                if (!report.led) break;
+                const at = { x: report.x, y: report.y };
+                last.current = at;
+                todo({ kind: 'step', at });
+                if (met.current && Math.max(Math.abs(met.current.x - at.x), Math.abs(met.current.y - at.y)) > ESCAPE) todo({ kind: 'escaped' });
+                /* Chunks far behind are gone from the stage, and need no more news. */
+                given.current.forEach((_, key) => {
+                    const [cx, cy] = key.split(',').map(Number);
+                    if (Math.max(Math.abs(cx - Math.floor(at.x / CHUNK_SIZE)), Math.abs(cy - Math.floor(at.y / CHUNK_SIZE))) > 4) given.current.delete(key);
+                });
+                break;
+            }
+            case 'pose': setWind(before => (Math.abs(before - report.wind) > 0.04 || (report.wind >= 1 && before < 1) ? report.wind : before)); break;
+            case 'use': todo({ kind: 'use', what: report.what }); break;
+            case 'sail':
+                if (!report.on || latest.current.boat) stage.tell({ do: 'sail', on: report.on });
+                else latest.current.onSay('The party has no boat. A harbour town may sell one.', 'info');
+                break;
+            case 'sails':
+                sails.current = report.on;
+                if (report.why === 'water') latest.current.onSay('There is no water near enough to launch a boat.', 'info');
+                else if (report.why === 'land') latest.current.onSay('Too far from the shore to land.', 'info');
+                else latest.current.onSay(report.on ? 'The party puts to sea.' : 'The party goes ashore.', 'info');
+                break;
+            default: break;
+        }
+    }), [todo]);
+
+    useEffect(() => {
+        if (!castRef) return undefined;
+        castRef.current = spell => cast.cast(cast.led.current ?? '', spell);
+        return () => { castRef.current = null; };
+    }, [castRef, cast]);
+
+    /* Their horse waits beside them; and where there is no ground, they are aboard. */
+    const mountId = mount?.id;
+    const mountName = mount?.name;
+    useEffect(() => {
+        if (!standing) return;
+        if (landAt(latest.current.position).tile.biome === Biome.Ocean && latest.current.boat) stage.tell({ do: 'sail', on: true });
+        if (!mountId) return;
+        const { size, ...look } = lookOfMount(mountId);
+        stage.tell({ do: 'spawn', id: 'mount', name: mountName, ...look, size, near: 4, crowd: 1, ride: true });
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each stage, however the land around it changes
+    }, [standing, mountId, mountName]);
+
+    /* ---- What can be used: on this tile and those around it ---- */
+    const spotted = useRef(new Map<string, string>());
+    useEffect(() => {
+        if (!standing) {
+            spotted.current.clear();
+            return;
+        }
+        const next = new Map<string, string>();
+        for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+                const at = { x: position.x + dx, y: position.y + dy };
+                const here = landAt(at);
+                if (here.location) next.set(`site:${at.x},${at.y}`, `Enter ${here.location.name}`);
+                else if (here.node) next.set(`node:${at.x},${at.y}`, `${here.node.kind.verb} the ${here.node.kind.name}`);
+            }
+        }
+        spotted.current.forEach((_, id) => { if (!next.has(id)) stage.tell({ do: 'unspot', id }); });
+        next.forEach((label, id) => {
+            if (spotted.current.get(id) === label) return;
+            const [x, y] = id.slice(5).split(',').map(Number);
+            stage.tell({ do: 'spot', id, label, at: [x, y], reach: id.startsWith('site') ? 11 : 7 });
+        });
+        spotted.current = next;
+    }, [standing, position, landAt]);
+
+    return (
+        <LiveCanvas>
+            {wind < 0.98 && <div className="live-wind" aria-label="Breath"><span style={{ width: `${Math.max(0, wind) * 100}%` }} /></div>}
+            {released && <div className="live-hint">The world waits. Click it to go on.</div>}
+        </LiveCanvas>
+    );
+};

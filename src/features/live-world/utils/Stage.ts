@@ -1,0 +1,174 @@
+/**
+ * The one stage: the engine's module, its canvas, and the talk between them and the game.
+ *
+ * One for the whole app, because loading it takes a few seconds and a page can hold only so many
+ * graphics devices. The canvas outlives the view that shows it: a view takes it in (`show`) and
+ * lets it go again, and walking out of a town into the country does not start the engine anew.
+ */
+
+import { Order, Report } from '../types';
+
+interface EngineModule {
+    run(): number | undefined;
+    post(text: string): void;
+    readonly exited: Promise<number>;
+}
+
+interface EngineLoader {
+    loadNothonics(options: {
+        canvas: HTMLCanvasElement;
+        wasm: string;
+        args: string[];
+        onMessage: (text: string) => void;
+        onOutput: (stream: 1 | 2, line: string) => void;
+        onCrash: (error: unknown) => void;
+    }): Promise<EngineModule>;
+}
+
+export type StageState = 'idle' | 'loading' | 'ready' | 'failed';
+
+/** Where the built module lies, beside the page — `npm run world` puts it there. */
+const FOLDER = 'world';
+
+/** Whether this browser can show the live world at all. Asked once: it does not change. */
+let supported: Promise<boolean> | null = null;
+export const liveWorldSupported = (): Promise<boolean> => {
+    supported ??= (async () => {
+        const gpu = typeof navigator === 'undefined' ? undefined
+            : (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
+        if (!gpu) return false;
+        try {
+            return (await gpu.requestAdapter()) !== null;
+        } catch {
+            return false;
+        }
+    })();
+    return supported;
+};
+
+type Listener = (report: Report) => void;
+
+class Stage {
+    state: StageState = 'idle';
+    private canvas: HTMLCanvasElement | null = null;
+    private module: EngineModule | null = null;
+    private waiting: string[] = [];
+    private listeners = new Set<Listener>();
+    private watchers = new Set<(state: StageState) => void>();
+
+    /** Whether the world holds the mouse, and whether it held it when its view went away. */
+    private held = false;
+    private wanted = false;
+
+    /** Puts the canvas into a view, and starts the engine the first time. Call the result to let it go. */
+    show(into: HTMLElement): () => void {
+        const canvas = this.canvas ??= this.makeCanvas();
+        into.appendChild(canvas);
+        /* Moving it took the keys away: the party would stand still behind a gate until somebody clicked. */
+        if (!document.activeElement || document.activeElement === document.body) this.focus();
+        if (this.state === 'idle') void this.load(canvas);
+        this.tell({ do: 'pause', on: false });
+        if (this.wanted) this.tell({ do: 'pause', on: false, mouse: true });
+        return () => {
+            /* Only if no other view has taken it in the meantime. */
+            if (canvas.parentElement !== into) return;
+            this.wanted = this.held;
+            this.tell({ do: 'pause', on: true });
+            into.removeChild(canvas);
+        };
+    }
+
+    /** An order for the engine. Kept until it is up, so nobody has to wait before saying what is there. */
+    tell(...orders: Order[]): void {
+        orders.forEach(order => {
+            const text = JSON.stringify(order);
+            if (this.module) this.module.post(text);
+            else if (this.state !== 'failed') this.waiting.push(text);
+        });
+    }
+
+    listen(listener: Listener): () => void {
+        this.listeners.add(listener);
+        return () => { this.listeners.delete(listener); };
+    }
+
+    watch(watcher: (state: StageState) => void): () => void {
+        this.watchers.add(watcher);
+        return () => { this.watchers.delete(watcher); };
+    }
+
+    /** The keyboard and the mouse, back to the game after a dialog had them. */
+    focus(): void {
+        this.canvas?.focus({ preventScroll: true });
+    }
+
+    private makeCanvas(): HTMLCanvasElement {
+        const canvas = document.createElement('canvas');
+        canvas.className = 'live-canvas';
+        canvas.tabIndex = 0;
+        canvas.setAttribute('aria-label', 'The world around your party');
+        return canvas;
+    }
+
+    private become(state: StageState): void {
+        this.state = state;
+        this.watchers.forEach(watcher => watcher(state));
+    }
+
+    private async load(canvas: HTMLCanvasElement): Promise<void> {
+        this.become('loading');
+        try {
+            const folder = new URL(`${FOLDER}/`, document.baseURI).href;
+            const loader = await import(/* @vite-ignore */ `${folder}AdventuresWorld.js`) as EngineLoader;
+            const module = await loader.loadNothonics({
+                canvas,
+                wasm: `${folder}AdventuresWorld.wasm`,
+                args: [],
+                onMessage: text => this.hear(text),
+                /* The engine's own log: only what went wrong is worth a line in the console. */
+                onOutput: (stream, line) => { if (stream === 2) console.warn(`[world] ${line}`); },
+                onCrash: error => this.fail(error)
+            });
+            const ended = module.run();
+            if (ended !== undefined && ended !== 0) throw new Error(`The world ended with ${ended}`);
+            this.module = module;
+            void module.exited.then(code => { if (code !== 0) this.fail(new Error(`The world ended with ${code}`)); });
+            this.waiting.splice(0).forEach(text => module.post(text));
+            this.become('ready');
+        } catch (error) {
+            this.fail(error);
+        }
+    }
+
+    private fail(error: unknown): void {
+        console.error('The live world cannot go on:', error);
+        this.module = null;
+        this.waiting = [];
+        this.become('failed');
+    }
+
+    private hear(text: string): void {
+        let report: Report;
+        try {
+            report = JSON.parse(text) as Report;
+        } catch {
+            console.warn('The world said something that is not JSON:', text);
+            return;
+        }
+        if (report.say === 'mouse') {
+            this.held = report.on;
+            /*
+             * The browser takes the mouse away when the canvas moves from one view to the next —
+             * through a gate, down a stair. Nobody let go of it, so it is asked for again.
+             */
+            if (this.wanted) {
+                if (!report.on && this.canvas?.isConnected) this.tell({ do: 'pause', on: false, mouse: true });
+                else if (report.on) window.setTimeout(() => { this.wanted = false; }, 500);
+                return;
+            }
+        }
+        [...this.listeners].forEach(listener => listener(report));
+    }
+}
+
+export const stage = new Stage();

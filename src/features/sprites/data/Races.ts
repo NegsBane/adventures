@@ -36,7 +36,7 @@ export interface RaceDesign {
     build: { height: number; width: number };
 }
 
-const DESIGNS: RaceDesign[] = [
+export const RACE_DESIGNS: RaceDesign[] = [
     {
         id: 'human', name: 'Human', skin: '#f1c7a5', shade: '#dca582', ears: 'round', eyes: '#2a1b3d',
         hair: {
@@ -515,7 +515,7 @@ export const headsFor = (design: RaceDesign, sex: SpriteSex): Record<View, Parti
     side: headInProfile(design, sex)
 });
 
-export const RACE_LOOKS: RaceLook[] = DESIGNS.map(design => ({
+export const RACE_LOOKS: RaceLook[] = RACE_DESIGNS.map(design => ({
     id: design.id,
     name: design.name,
     heads: { female: headsFor(design, 'female'), male: headsFor(design, 'male') },
@@ -544,7 +544,7 @@ export const humanIn = (colouring: Colouring): RaceLook => {
     const known = coloured.get(key);
     if (known) return known;
 
-    const human = DESIGNS[0];
+    const human = RACE_DESIGNS[0];
     const hair = { style: colouring.style, colour: colouring.hair, shine: tint(colouring.hair, 0.22) };
     const design: RaceDesign = {
         ...human,

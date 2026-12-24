@@ -20,7 +20,8 @@ import { Modal } from '../../../shared/components';
 import { EnemyPace } from './PlayView';
 import { ThemeChoice } from '../../../shared/utils/Theme';
 import { DefeatRule } from '../types/GameSession';
-import { APP_VERSION } from '../../../shared/config/version';
+import { LiveSettings } from '../../live-world';
+import { APP_VERSION, OTHER_VERSION, VERSION_ONE } from '../../../shared/config/version';
 
 interface SettingsDialogProps {
     isOpen: boolean;
@@ -39,12 +40,22 @@ interface SettingsDialogProps {
     /** Light, dark, or as the device is — see `shared/utils/Theme.ts`. */
     theme?: ThemeChoice;
     onTheme?: (theme: ThemeChoice) => void;
+    /** The live world's settings; absent where the browser cannot show it. */
+    live?: LiveSettings;
+    onLive?: (settings: LiveSettings) => void;
 }
 
 const PACES: Array<{ value: EnemyPace; label: string }> = [
     { value: 'normal', label: 'Normal' },
     { value: 'fast', label: 'Fast' },
     { value: 'instant', label: 'Instant' }
+];
+
+const QUALITIES: Array<{ value: LiveSettings['quality']; label: string }> = [
+    { value: 'low', label: 'Low' },
+    { value: 'medium', label: 'Medium' },
+    { value: 'high', label: 'High' },
+    { value: 'ultra', label: 'Ultra' }
 ];
 
 const DEFEAT_RULES: Array<{ value: DefeatRule; label: string }> = [
@@ -60,7 +71,7 @@ const THEMES: Array<{ value: ThemeChoice; label: string }> = [
 
 export const SettingsDialog: React.FC<SettingsDialogProps> = ({
     isOpen, onClose, encountersOn, onToggleEncounters, defeatRule, onDefeatRule, showRange,
-    onShowRange, enemyPace, onEnemyPace, theme, onTheme
+    onShowRange, enemyPace, onEnemyPace, theme, onTheme, live, onLive
 }) => (
     <Modal isOpen={isOpen} onClose={onClose} title="Settings" size="small">
         <div className="settings-dialog">
@@ -107,6 +118,59 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                             </span>
                         </div>
                     )}
+                </fieldset>
+            )}
+
+            {live && onLive && (
+                <fieldset className="settings-group">
+                    <legend>The world</legend>
+                    <label className="settings-option">
+                        <input type="checkbox" checked={live.on} onChange={event => onLive({ ...live, on: event.target.checked })} />
+                        <span>
+                            <strong>Live, in three dimensions</strong>
+                            <small>Off, you play as in version 1: on a flat map, with fights in turns.</small>
+                        </span>
+                    </label>
+                    {live.on && <>
+                        <div className="settings-option">
+                            <span>
+                                <strong>Picture</strong>
+                                <small>Lower runs smoother on a modest graphics card.</small>
+                                <span className="settings-choices" role="radiogroup" aria-label="Picture">
+                                    {QUALITIES.map(one => (
+                                        <label key={one.value}>
+                                            <input type="radio" name="live-quality" value={one.value} checked={live.quality === one.value}
+                                                onChange={() => onLive({ ...live, quality: one.value })} />
+                                            {one.label}
+                                        </label>
+                                    ))}
+                                </span>
+                            </span>
+                        </div>
+                        <label className="settings-option">
+                            <span>
+                                <strong>Looking around</strong>
+                                <small>How far the view turns with the mouse.</small>
+                                <input type="range" min={0.3} max={2.5} step={0.1} value={live.sensitivity} aria-label="Looking around"
+                                    onChange={event => onLive({ ...live, sensitivity: Number(event.target.value) })} />
+                            </span>
+                        </label>
+                        <label className="settings-option">
+                            <input type="checkbox" checked={live.inverted} onChange={event => onLive({ ...live, inverted: event.target.checked })} />
+                            <span>
+                                <strong>Turn up and down around</strong>
+                                <small>Mouse forward looks down, as with a flight stick.</small>
+                            </span>
+                        </label>
+                        <label className="settings-option">
+                            <span>
+                                <strong>Sounds of the world</strong>
+                                <small>Steps, steel, wind and water.</small>
+                                <input type="range" min={0} max={1} step={0.05} value={live.volume} aria-label="Sounds of the world"
+                                    onChange={event => onLive({ ...live, volume: Number(event.target.value) })} />
+                            </span>
+                        </label>
+                    </>}
                 </fieldset>
             )}
 
@@ -177,7 +241,12 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                     </div>
                 )}
             </fieldset>
-            <p className="settings-version">Adventures v{APP_VERSION}</p>
+            <p className="settings-version">
+                Adventures {VERSION_ONE ? `version 1 (${APP_VERSION})` : `v${APP_VERSION}`}
+                {OTHER_VERSION && <> · <a href={OTHER_VERSION}>
+                    {VERSION_ONE ? 'Play version 2, in three dimensions' : 'Play version 1, on a flat map'}
+                </a></>}
+            </p>
         </div>
     </Modal>
 );

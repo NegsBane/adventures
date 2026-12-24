@@ -1633,3 +1633,7 @@
   font-size: 0.72rem;
   padding: 0.05rem 0.2rem;
 }
+
+.settings-version a {
+  color: var(--color-primary-text);
+}

@@ -3,6 +3,10 @@ THIRD-PARTY NOTICES
 Adventures includes the software listed below, which is distributed under the
 licenses shown here.
 
+The 3D world of version 2 is built with the Nothonics engine. The notices for
+the software inside it are in world/THIRD_PARTY_NOTICES.txt, beside this file.
+Version 1 does not contain it.
+
 
 ================================================================================
 React, React DOM and Scheduler

@@ -3,6 +3,26 @@
 What changed in each version of Adventures, newest first. Downloads are on the
 [Releases](https://github.com/NegsBane/adventures/releases) page.
 
+## 2.0.0 — 2026-12-24
+
+- **The game is in 3D.** Towns, dungeons, camps and the open country are places you walk through,
+  behind whoever you play.
+- **Fights are live.** No more turns: strike, thrust, block, parry, dodge, jump, crouch and sprint.
+  Press F1 for the keys.
+- **Play one, and the others play themselves.** Press Q to swap to the next member of the party. The
+  others follow, fight, heal and keep up. Help a fallen friend to their feet with E.
+- **Monsters come in packs** where they would: goblins by the handful, wolves together. The great
+  ones of legend still come alone.
+- **The country has no edges.** It appears ahead of you and goes behind, with its weather and its
+  time of day. Ambushes happen where you stand.
+- **Ride and sail.** Your horse comes when you whistle (H). At the shore, B puts to sea with
+  everybody aboard. Whoever goes overboard can swim back and climb in.
+- **Things break.** Crates, barrels and pots are whole again when you come back.
+- **Settings** has the picture quality, the mouse and the sound of the new world. It also switches it
+  off: the flat map with fights in turns is still there, and is used where the browser has no WebGPU.
+- **Version 1 stays.** On the web it has a page of its own, `v1/`, with the flat map and fights in turns.
+  Both versions open the same saves. Settings has the way from one to the other.
+
 ## 1.0.4 — 2026-12-06
 
 - **Crafting recipes offer the crude tools.** When nobody has a tool a recipe needs, the recipe now

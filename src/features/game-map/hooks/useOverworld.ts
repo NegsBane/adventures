@@ -136,6 +136,13 @@ export interface OverworldState {
     /** Step one tile towards anywhere on screen. See the note on the implementation. */
     travelToward: (position: Position) => void;
     canTravelTo: (position: Position) => boolean;
+    /** The live world: the party has walked onto a tile, by whatever way. Time passes as for any other. */
+    arriveAt: (position: Position) => void;
+    /** What a tile is, and what stands on it. A new function whenever something on the land has changed. */
+    landAt: (position: Position) => { tile: TerrainTile; location: WorldLocation | null; node: ResourceNode | null };
+    /** What the party owns to go by, whether or not it is any use here. */
+    boat: { id: string; name: string } | null;
+    mount: { id: string; name: string } | null;
     /** No passable neighbour — the run would otherwise be stuck. */
     stranded: boolean;
     /** False while the party has encounters switched off. */
@@ -393,8 +400,8 @@ export const useOverworld = (options: {
         return boat !== null && manager.biomeAt(position) === Biome.Ocean;
     }, [partyPosition, manager, boat]);
 
-    const travelTo = useCallback((position: Position) => {
-        if (!session || !world || !canTravelTo(position)) return;
+    const arriveAt = useCallback((position: Position) => {
+        if (!session || !world || (position.x === partyPosition.x && position.y === partyPosition.y)) return;
 
         // Weather is sampled at the destination, so walking into a storm costs what the
         // storm costs rather than what the tile you are leaving did.
@@ -517,8 +524,21 @@ export const useOverworld = (options: {
         } else {
             onSessionChange(travelled);
         }
-    }, [session, world, dayNumber, followerCount, canTravelTo, manager, onSessionChange,
-        onDiscover, onEncounter, onStep, partyPosition, viewWidth, viewHeight, conveyances]);
+    }, [session, world, dayNumber, followerCount, manager, onSessionChange,
+        onDiscover, onEncounter, onStep, partyPosition, viewWidth, viewHeight, conveyances, boat]);
+
+    const travelTo = useCallback((position: Position) => {
+        if (canTravelTo(position)) arriveAt(position);
+    }, [canTravelTo, arriveAt]);
+
+    const landAt = useCallback((position: Position) => {
+        const location = placeAt(position);
+        return {
+            tile: manager.tileAt(position),
+            location,
+            node: world && (!location || location.kind === 'base') ? liveNodeAt(position, world.seed, harvests) : null
+        };
+    }, [manager, placeAt, world?.seed, harvests]); // eslint-disable-line react-hooks/exhaustive-deps -- of the world, only its seed
 
     /** Move one tile in a direction. Used by the keyboard bindings. */
     const travelBy = useCallback((dx: number, dy: number) => {
@@ -630,7 +650,11 @@ export const useOverworld = (options: {
         conditions: describeConditions(season, weather),
         visibility,
         travelTo,
-        canTravelTo
+        canTravelTo,
+        arriveAt,
+        landAt,
+        boat,
+        mount
     };
 };
 

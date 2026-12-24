@@ -1,16 +1,16 @@
 # Adventures
 
-An open-world, party-based RPG in the browser. Build a character, walk out into a seeded
-world that generates as you explore it, find companions, take work, and come back richer or
-worse for it.
+An open-world, party-based action RPG in the browser, in 3D. Build a character, walk out into a
+seeded world that generates as you explore it, find companions, take work, and come back richer or
+worse for it. You play one of the party at a time; the others follow and fight by themselves.
 
-React 18 · TypeScript · Vite · Jest
+React 18 · TypeScript · Vite · Jest · C++ on the [Nothonics](https://github.com/NegsBane/Nothonics) engine, as WebAssembly
 
 ---
 
 ## Playing it
 
-Two ways, the same game:
+In the browser or as a desktop app:
 
 ### In your browser, installable
 
@@ -18,6 +18,13 @@ Open **<https://negsbane.github.io/adventures/>**. It works on any computer with
 browser. To install it, click the install icon at the end of Chrome's or Edge's address bar, or
 choose *Install* from the browser's menu. It then opens in its own window, from the Start menu or
 dock, and plays offline once it has loaded. It updates itself when a new version is published.
+
+There are two versions, and they share their saves:
+
+- **Version 2**, at the address above: in 3D, with live fights. It needs a browser with WebGPU, and shows
+  the flat map where there is none.
+- **Version 1**, at **<https://negsbane.github.io/adventures/v1/>**: on a flat map, with fights in turns. It
+  runs in any modern browser.
 
 Saves are kept by the browser, for that site. Clearing the browser's data for it deletes them.
 
@@ -47,9 +54,11 @@ npm run dev        # http://localhost:5173
 | Command | What it does |
 |---|---|
 | `npm run dev` | Dev server |
+| `npm run world` | Rebuild the 3D world into `public/world/`. Needs the engine: see [native/README.md](native/README.md) |
 | `npm run app` | Build, and open it in the desktop app window |
 | `npm run dist:win` | Build the Windows installer into `release/` |
-| `npm run build:web` | Build the installable web app into `dist/` (what GitHub Pages publishes, on every push to `main`) |
+| `npm run build:web` | Build the installable web app into `dist/` (what GitHub Pages publishes, on every push to `main`): version 2, and version 1 in `dist/v1/` |
+| `npx vite --mode v1` | Dev server for version 1 |
 | `npm run preview:web` | Serve that build locally, to try installing it |
 | `npm run build` | Type-check, then production build |
 | `npm test` | Test suite |
@@ -61,7 +70,12 @@ npm run dev        # http://localhost:5173
 The game is playable end to end: create a character, start a run, travel, enter towns and
 dungeons, fight, take quests, hire companions, and come back.
 
-- **Game Map** — the game itself. An unbounded overworld you travel a tile at a time, with
+- **The live world** — everything is walked through in 3D, and fights have no turns: strike,
+  block, parry, dodge, jump, crouch and sprint. Monsters come in packs where legend has them in
+  packs. The country streams in around the party without a loading screen, on foot, on
+  horseback or by boat. It needs a browser with WebGPU. Without one, or with it switched off in
+  Settings, the game plays on its flat map with fights in turns.
+- **Game Map** — the world underneath. An unbounded overworld, with
   towns and dungeons to enter. Settlements come in five sizes from hamlet to metropolis: the
   small ones open onto the fields and you leave in any direction, the large ones have walls
   and gates. Each is assembled from 26 kinds of building and feature — inns, smithies, mills,
@@ -168,6 +182,7 @@ Feature folders, each owning its own types, utils, hooks and components:
 src/
 ├── features/
 │   ├── game-map/         # The game: travel, maps, combat, turns
+│   ├── live-world/       # The 3D world: tells the engine what is there, hears what happens
 │   ├── world/            # Chunked generation, biomes, weather, danger
 │   ├── character-builder/  # The character domain, and the creator a new game uses
 │   ├── items/
@@ -181,6 +196,8 @@ src/
 │   └── trade/
 ├── shared/               # Components, hooks and utils used across features
 └── App.tsx
+native/                   # The 3D world itself, in C++
+public/world/             # ... built, as the page loads it
 ```
 
 Two distinctions the codebase takes seriously:

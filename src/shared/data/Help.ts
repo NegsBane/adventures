@@ -20,6 +20,8 @@
  * answering a narrower question than the one being asked.
  */
 
+import { VERSION_ONE } from '../config/version';
+
 /** The screens help can be asked from. Matches the app's own sections. */
 /**
  * Which screen a topic belongs to.
@@ -53,8 +55,47 @@ export interface HelpTopic {
     keys?: Array<[string, string]>;
 }
 
-export const HELP_TOPICS: HelpTopic[] = [
+const EVERY_TOPIC: HelpTopic[] = [
     /* ---- The game itself ---------------------------------------------------- */
+    {
+        id: 'live-world',
+        title: 'In the world',
+        scope: 'map',
+        summary: 'Walking, fighting, swapping, riding and sailing in the live world.',
+        body: [
+            'You are one member of the party at a time, and the others look after themselves: they '
+            + 'follow, fight, heal and keep out of the way. **Q** makes you the next of them.',
+            'There are no turns. **Block** takes most of a blow and tires you; a block raised just '
+            + 'before the blow lands is a **parry**, and leaves whoever struck wide open. A blow from '
+            + 'behind hurts more, and a heavy one gets through a guard. Everything strenuous spends '
+            + 'the breath in the bar below, and standing still brings it back.',
+            'What glints or has a name over it can be used with **E**: doors, chests, stairs, '
+            + 'people, a friend on the ground, a horse, the helm of a boat. Crates, pots and '
+            + 'barrels break. They are whole again when you come back.',
+            'On a boat, **E** at the helm lets go of it, and you can walk about the deck. If '
+            + 'somebody goes overboard, swim to the hull and climb with **E**.',
+            'Press **Escape** to have the mouse back; the world waits until you click it again. '
+            + 'The **☰** menu, under **Settings**, has the mouse, the sound and the picture, and '
+            + 'turns the live world off for those who would rather play on the flat map, in turns.'
+        ],
+        keys: [
+            ['W A S D', 'Walk; the mouse looks around'],
+            ['Shift', 'Sprint, or gallop'],
+            ['Space', 'Jump'],
+            ['C', 'Crouch, and be harder to notice'],
+            ['Alt', 'Dodge, the way you are going'],
+            ['Left button', 'Strike, or shoot'],
+            ['Right button', 'Block; just in time, parry'],
+            ['Middle button or R', 'A heavy blow'],
+            ['V', 'Thrust'],
+            ['F', 'Throw the spell that is ready'],
+            ['1 to 9', 'The spells and things on the bar'],
+            ['E', 'Use, speak, help up, climb, ride'],
+            ['Q and Z', 'Be the next or the previous member'],
+            ['H', 'Whistle for your horse'],
+            ['B', 'Put to sea, or land']
+        ]
+    },
     {
         id: 'getting-started',
         title: 'Getting started',
@@ -86,9 +127,9 @@ export const HELP_TOPICS: HelpTopic[] = [
     },
     {
         id: 'fighting',
-        title: 'Fighting',
+        title: 'Fighting in turns',
         scope: 'map',
-        summary: 'Turns, the action bar, and the things that are free.',
+        summary: 'On the flat map: turns, the action bar, and the things that are free.',
         body: [
             'A fight runs in rounds. On your turn you have movement and one action. The '
             + 'buttons along the bottom of the map are everything that action could be: a '
@@ -137,11 +178,13 @@ export const HELP_TOPICS: HelpTopic[] = [
         scope: 'map',
         summary: 'Focus, aiming, and why some spells cost nothing.',
         body: [
-            'Choose a spell, then choose where it lands. The map shows you exactly which '
+            'In the live world a spell that is thrown is made ready on the bar and thrown with '
+            + '**F**, where you look; one for your own is cast as you choose it.',
+            'On the flat map, choose a spell, then choose where it lands. The map shows you exactly which '
             + 'tiles it will cover before you commit, including the ones with your own people '
             + 'standing on them.',
-            'Spells cost focus. Outside a fight it comes back a point for every step you '
-            + 'take, and all at once when you rest. Some spells cost nothing at all: '
+            'Spells cost focus. It comes back as you walk and, in the live world, slowly '
+            + 'by itself; and all at once when you rest. Some spells cost nothing at all: '
             + 'a caster who has spent everything must still have something to do on their '
             + 'turn, so every caster keeps a handful of at-will spells for ever.'
         ]
@@ -178,7 +221,7 @@ export const HELP_TOPICS: HelpTopic[] = [
             ['F1', 'Help — this panel, opened at wherever you are'],
             ['Escape', 'Close whatever is open'],
             ['Arrow keys', 'Walk, on the overworld and on a map'],
-            ['Enter', 'Go into the town or dungeon you are standing on, or harvest the resource there; leave by the way out you are standing on'],
+            ['Enter', 'On the flat map: go into the town or dungeon you are standing on, or harvest the resource there; leave by the way out you are standing on'],
             ['Tab or I', 'Open the sheet of whoever is acting (I closes it again; inside it, Tab moves between controls)']
         ]
     },
@@ -204,6 +247,9 @@ export const HELP_TOPICS: HelpTopic[] = [
 ];
 
 /** The topics for a screen, the most relevant first, with the general ones last. */
+/** Version 1 has no live world to explain. */
+export const HELP_TOPICS: HelpTopic[] = EVERY_TOPIC.filter(topic => !VERSION_ONE || topic.id !== 'live-world');
+
 export const topicsFor = (scope: HelpScope): HelpTopic[] => [
     ...HELP_TOPICS.filter(topic => topic.scope === scope),
     ...HELP_TOPICS.filter(topic => topic.scope === 'general'),

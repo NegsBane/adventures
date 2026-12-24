@@ -1,0 +1,363 @@
+/**
+ * Everybody on the stage, and what they do to one another.
+ *
+ * Handed who is there, it brings them on, dresses them when they change clothes and takes them
+ * off again. When the engine tells of a blow it asks the rules what it did, and tells the engine
+ * how much health that leaves.
+ */
+
+import { useCallback, useEffect, useRef } from 'react';
+import { Character } from '../../character-builder/types/Character';
+import { Item } from '../../items/types/Item';
+import { activeConditions, tickConditions } from '../../magic/utils/Conditions';
+import { focusOf, maxFocusOf } from '../../magic/utils/Casting';
+import { Spell } from '../../magic/types/Spell';
+import { castableSpellsFor } from '../../magic/utils/Power';
+import { Arms, Json, Look, Order, Report, SIDE } from '../types';
+import {
+    affords, boltOf, colorOfSpell, healthPart, isThrown, mannerOf, NO_BOLT, spellBlow, spellToHeal, spellToThrow, strikeBlow
+} from '../utils/LiveCombat';
+import { lookOfCharacter } from '../utils/Looks';
+import { stage } from '../utils/Stage';
+
+/** Somebody on the stage. */
+export interface Player {
+    /** The stage's name for them. */
+    id: string;
+    side: keyof typeof SIDE;
+    /** Whoever has a character: fighters, on either side. Townsfolk have only a look. */
+    character?: Character;
+    name: string;
+    look?: Look;
+    arms?: Arms;
+    /** Where they come on: a cell of the stage, or some meters from the leader. */
+    at?: [number, number];
+    near?: number;
+    /** Their place among those who come on in the same spot. */
+    crowd?: number;
+    yaw?: number;
+    boss?: boolean;
+    talks?: boolean;
+    roams?: number;
+    /** How far off they notice the party, in meters, where it is not what they are that decides it. */
+    sight?: number;
+}
+
+type Tone = 'info' | 'combat' | 'success' | 'danger';
+
+export interface LiveCastOptions {
+    /** Whether the stage is up and can be walked onto. */
+    standing: boolean;
+    players: Player[];
+    items: Item[];
+    /** The spell each member throws, where the player has chosen one, by character. */
+    chosen: Record<string, string>;
+    paused: boolean;
+    onChange: (character: Character) => void;
+    onSay: (text: string, tone: Tone) => void;
+    /** A foe is down, by whose hand. */
+    onDefeat: (foe: Player, victor: Player | null) => void;
+    /** Who of the party lies on the ground, whenever that changes. */
+    onDown?: (down: Set<string>) => void;
+    onLead?: (id: string) => void;
+}
+
+/** Seconds between what a round of a fight with turns would have done: burning, bleeding, focus coming back. */
+const ROUND = 3;
+
+export const useLiveCast = (options: LiveCastOptions) => {
+    const now = useRef(options);
+    now.current = options;
+    const { standing, players } = options;
+
+    const told = useRef(new Map<string, { words: string; health: number }>());
+    const led = useRef<string | null>(null);
+    const changed = useRef(new Map<string, Character>());
+    const fallen = useRef(new Set<string>());
+
+    const spellOf = useCallback((who: Character): Spell | null => {
+        const wanted = now.current.chosen[who.id];
+        const spell = wanted ? castableSpellsFor(who).find(one => one.id === wanted) : undefined;
+        return spell && affords(who, spell) ? spell : spellToThrow(who);
+    }, []);
+
+    /** All there is to say of somebody but their health. */
+    const wordsFor = useCallback((player: Player): { [key: string]: Json } => {
+        const who = player.character;
+        const dressed = player.look ? { look: player.look, arms: player.arms } : lookOfCharacter(who!);
+        const spell = who ? spellOf(who) : null;
+        const bolt = spell ? boltOf(spell) : NO_BOLT;
+        const { size, ...look } = dressed.look;
+        return {
+            id: player.id,
+            name: player.name,
+            ...look,
+            size,
+            arms: dressed.arms,
+            spell: bolt,
+            ...(who ? mannerOf(who, now.current.items, spell ? bolt : null) : { peaceful: true }),
+            ...(player.boss ? { boss: true } : {}),
+            ...(player.talks ? { talks: true } : {}),
+            ...(player.roams ? { roams: player.roams } : {}),
+            ...(player.sight ? { sight: player.sight } : {})
+        };
+    }, [spellOf]);
+
+    /* A new stage is an empty one. */
+    useEffect(() => {
+        if (standing) return;
+        told.current.clear();
+        fallen.current.clear();
+        led.current = null;
+    }, [standing]);
+
+    /* Who should be there, and as what, after every change in the game. */
+    useEffect(() => {
+        if (!standing) return;
+        const orders: Order[] = [];
+        const known = told.current;
+        const party = players.filter(one => one.side === 'party');
+        const members = party.map(one => ({ words: wordsFor(one), player: one }));
+        const partyWords = JSON.stringify(members.map(one => one.words));
+
+        if (known.get('party')?.words !== partyWords) {
+            known.set('party', { words: partyWords, health: 1 });
+            orders.push({
+                do: 'party',
+                led: led.current ?? party.find(one => one.character && one.character.currentHealth > 0)?.id ?? party[0]?.id,
+                members: members.map(({ words, player }) => ({ ...words, health: player.character ? healthPart(player.character) : 1 }))
+            });
+            members.forEach(({ player }) => {
+                if (!known.has(player.id)) known.set(player.id, { words: '', health: player.character ? healthPart(player.character) : 1 });
+            });
+        }
+
+        const here = new Set(players.map(one => one.id));
+        [...known.keys()].forEach(id => {
+            if (id === 'party' || here.has(id)) return;
+            known.delete(id);
+            orders.push({ do: 'remove', id });
+        });
+
+        players.filter(one => one.side !== 'party').forEach(player => {
+            const before = known.get(player.id);
+            const health = player.character ? healthPart(player.character) : 1;
+            /* The fallen lie where they fell until the stage clears them away, and never come on. */
+            if (health <= 0 && !before) return;
+            /* Dressing is dear to work out and foes seldom change: once, and again when their spell runs out. */
+            if (before && !player.character) return;
+            const spell = player.character ? spellOf(player.character)?.id ?? '' : '';
+            if (!before) {
+                const words = wordsFor(player);
+                known.set(player.id, { words: spell, health });
+                orders.push({
+                    do: 'spawn', ...words, side: SIDE[player.side], health,
+                    ...(player.near !== undefined ? { near: player.near } : { at: player.at }),
+                    crowd: player.crowd ?? 0, ...(player.yaw !== undefined ? { yaw: player.yaw } : {})
+                });
+            } else if (before.words !== spell) {
+                before.words = spell;
+                orders.push({ do: 'stats', ...wordsFor(player) });
+            }
+        });
+
+        /* A draught, a trap, a night's rest: whatever changed their health, the stage shows it. */
+        players.forEach(player => {
+            const before = known.get(player.id);
+            if (!before || !player.character) return;
+            const health = healthPart(player.character);
+            if (Math.abs(before.health - health) < 0.001) return;
+            before.health = health;
+            orders.push({ do: 'health', id: player.id, health });
+        });
+        if (orders.length > 0) stage.tell(...orders);
+    });
+
+    /* Everybody whose health has changed goes into the save a moment later, not at every blow. */
+    const touch = useCallback((who: Character) => { changed.current.set(who.id, who); }, []);
+    const flush = useCallback(() => {
+        if (changed.current.size === 0) return;
+        const latest = new Map(now.current.players.flatMap(one => (one.character ? [[one.character.id, one.character] as const] : [])));
+        const all = [...changed.current.values()];
+        changed.current.clear();
+        all.forEach(who => now.current.onChange(latest.get(who.id) ?? who));
+    }, []);
+
+    const find = useCallback((id: string) => now.current.players.find(one => one.id === id) ?? null, []);
+
+    /** Tells the stage how somebody is, with a word over their head, and the game if they fell. */
+    const settle = useCallback((player: Player, by: Player | null, note?: { text: string; color: string; size?: number }) => {
+        const who = player.character;
+        if (!who) return;
+        const health = healthPart(who);
+        const before = told.current.get(player.id);
+        if (before) before.health = health;
+        stage.tell({ do: 'health', id: player.id, health, ...(note ? { note: note.text, color: note.color, size: note.size ?? 34 } : {}) });
+        touch(who);
+
+        if (player.side === 'party') {
+            const down = new Set(now.current.players
+                .filter(one => one.side === 'party' && one.character && one.character.currentHealth <= 0).map(one => one.id));
+            if (down.has(player.id) !== fallen.current.has(player.id)) {
+                fallen.current = down;
+                if (down.has(player.id)) now.current.onSay(`${who.name} is down.`, 'danger');
+                now.current.onDown?.(down);
+            }
+        } else if (health <= 0 && !fallen.current.has(player.id)) {
+            fallen.current.add(player.id);
+            now.current.onDefeat(player, by);
+        }
+    }, [touch]);
+
+    const applySpell = useCallback((by: Player, spell: Spell, to: Player) => {
+        if (!by.character || !to.character) return;
+        const friendly = by.side === to.side;
+        const before = to.character.currentHealth;
+        const result = spellBlow(by.character, spell, to.character, friendly, now.current.items, by.id === to.id);
+        if (!result.ok) return;
+        /* The same mercy as with blades: nobody of the party falls to a single bolt they never saw. */
+        if (by.side === 'foes') {
+            const lost = before - to.character.currentHealth;
+            if (lost > 0) to.character.currentHealth = before - Math.max(1, Math.round(lost * 0.55));
+        }
+        const change = to.character.currentHealth - before;
+        result.entries.forEach(line => now.current.onSay(line, 'combat'));
+        const applied = result.outcomes.find(one => one.applied)?.applied;
+        const text = [change !== 0 ? `${Math.abs(change)}` : '', applied && applied !== 'light' ? applied : ''].filter(Boolean).join(' ');
+        settle(to, by, text ? { text: change > 0 ? `+${text}` : text, color: colorOfSpell(spell) } : undefined);
+    }, [settle]);
+
+    /** Casts at oneself or one's own: whoever needs it most, or everybody it reaches. */
+    const castAmongFriends = useCallback((by: Player, spell: Spell) => {
+        const friends = now.current.players.filter(one => one.side === by.side && one.character);
+        const worst = [...friends].sort((a, b) => healthPart(a.character!) - healthPart(b.character!))[0];
+        const reached = spell.delivery.kind === 'self' && spell.shape.kind === 'single' ? [by]
+            : spell.shape.kind === 'single' ? [spell.payloads.some(one => one.kind === 'healing') && worst ? worst : by]
+                : friends;
+        reached.forEach(one => applySpell(by, spell, one));
+    }, [applySpell]);
+
+    const pay = useCallback((who: Character, spell: Spell) => {
+        who.focus = Math.max(0, focusOf(who) - spell.focus);
+        touch(who);
+    }, [touch]);
+
+    /** The player calls for a spell by name: thrown ones wait for the F key, the others happen now. */
+    const cast = useCallback((byId: string, spell: Spell): string | null => {
+        const by = find(byId);
+        if (!by?.character) return null;
+        if (!affords(by.character, spell)) return `${by.character.name} has not the focus for ${spell.name}.`;
+        pay(by.character, spell);
+        stage.tell({ do: 'note', id: byId, note: spell.name, color: colorOfSpell(spell) });
+        if (spell.shape.kind === 'burst' && spell.targets !== 'allies') {
+            /* Out from the caster: everybody who stands against them and is close. */
+            const around = Math.max(1, spell.shape.radius);
+            const from = where.current.get(byId);
+            now.current.players.filter(one => one.side === 'foes').forEach(foe => {
+                const at = where.current.get(foe.id);
+                if (from && at && Math.max(Math.abs(at[0] - from[0]), Math.abs(at[1] - from[1])) <= around) applySpell(by, spell, foe);
+            });
+        } else castAmongFriends(by, spell);
+        flush();
+        return null;
+    }, [find, pay, applySpell, castAmongFriends, flush]);
+
+    /** Which cell everybody stands on, as the stage last said. */
+    const where = useRef(new Map<string, [number, number]>());
+
+    useEffect(() => stage.listen((report: Report) => {
+        const { items, onSay, onLead } = now.current;
+        switch (report.say) {
+            case 'cell':
+                where.current.set(report.id, [report.x, report.y]);
+                break;
+            case 'led':
+                led.current = report.id;
+                onLead?.(report.id);
+                break;
+            case 'strike': {
+                const by = find(report.by);
+                const to = find(report.to);
+                if (!by?.character || !to?.character || to.character.currentHealth <= 0) break;
+                const spell = report.spell ? castableSpellsFor(by.character).find(one => one.id === report.spell) : undefined;
+                if (spell) {
+                    applySpell(by, spell, to);
+                    break;
+                }
+                const blow = strikeBlow({
+                    attacker: by.character, defender: to.character, items, byParty: by.side === 'party',
+                    heavy: report.heavy, behind: report.behind, shot: report.shot
+                });
+                blow.lines.forEach(line => onSay(line, by.side === 'party' ? 'combat' : 'danger'));
+                settle(to, by, { text: blow.note, color: to.side === 'party' ? '#ff7a66' : '#ffe28a', size: blow.big ? 44 : 34 });
+                break;
+            }
+            case 'cast': {
+                const by = find(report.by);
+                if (!by?.character) break;
+                const spell = castableSpellsFor(by.character).find(one => one.id === report.spell);
+                if (!spell) {
+                    stage.tell({ do: 'note', id: by.id, note: 'No spell ready', color: '#c8c8d0' });
+                    break;
+                }
+                if (by.side === 'party') pay(by.character, spell);
+                if (!isThrown(spell)) castAmongFriends(by, spell);
+                break;
+            }
+            default: break;
+        }
+    }), [find, applySpell, castAmongFriends, pay, settle]);
+
+    /* The slow clock: wounds that burn, focus that comes back, a healer who sees who needs them. */
+    useEffect(() => {
+        if (!standing) return undefined;
+        const save = setInterval(flush, 500);
+        const round = setInterval(() => {
+            if (now.current.paused) return;
+            now.current.players.forEach(player => {
+                const who = player.character;
+                if (!who || who.currentHealth <= 0) return;
+                if (activeConditions(who).length > 0) {
+                    const report = tickConditions(who);
+                    report.entries.forEach(line => now.current.onSay(line, report.damage > 0 ? 'danger' : 'info'));
+                    settle(player, null, report.damage > 0 ? { text: `${report.damage}`, color: '#ffa04a' } : undefined);
+                }
+                if (player.side === 'party' && focusOf(who) < maxFocusOf(who)) {
+                    who.focus = focusOf(who) + 1;
+                    touch(who);
+                }
+            });
+            const party = now.current.players.filter(one => one.side === 'party' && one.character);
+            const hurt = party.find(one => one.character!.currentHealth > 0 && healthPart(one.character!) < 0.5);
+            if (!hurt) return;
+            for (const healer of party) {
+                const who = healer.character!;
+                /* The one the player leads heals when the player says so. */
+                if (healer.id === led.current || who.currentHealth <= 0) continue;
+                const spell = spellToHeal(who);
+                if (!spell) continue;
+                pay(who, spell);
+                stage.tell({ do: 'note', id: healer.id, note: spell.name, color: colorOfSpell(spell) });
+                applySpell(healer, spell, hurt);
+                break;
+            }
+        }, ROUND * 1000);
+        return () => {
+            clearInterval(save);
+            clearInterval(round);
+            flush();
+        };
+    }, [standing, flush, settle, touch, pay, applySpell]);
+
+    /** Helps somebody of the party who is down back to their feet. */
+    const helpUp = useCallback((id: string) => {
+        const player = find(id);
+        if (!player?.character || player.character.currentHealth > 0) return;
+        player.character.currentHealth = Math.max(1, Math.round(player.character.maxHealth * 0.2));
+        now.current.onSay(`${player.character.name} is helped to their feet.`, 'success');
+        settle(player, null, { text: 'Up!', color: '#8fe0a0' });
+        flush();
+    }, [find, settle, flush]);
+
+    return { cast, helpUp, where, led };
+};

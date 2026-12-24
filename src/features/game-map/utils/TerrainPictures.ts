@@ -132,6 +132,9 @@ const lookNow = (): 'winter' | 'autumn' | 'spring' | null => {
     return season === 'autumn' || season === 'spring' ? season : null;
 };
 
+/** Whether the ground out there lies under snow now. */
+export const isWintry = (): boolean => lookNow() === 'winter';
+
 const inSeason = (type: CellType, tile: TileVariants): TileVariants => {
     const now = lookNow();
     const look = now === 'winter' ? WINTER_LOOK : now === 'autumn' ? AUTUMN_LOOK : now === 'spring' ? SPRING_LOOK : undefined;

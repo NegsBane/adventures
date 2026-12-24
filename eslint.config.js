@@ -124,6 +124,8 @@ export default [
             'dist/**',
             'release/**',
             'node_modules/**',
+            'public/world/**',
+            'native/**',
             'tools/playtest/node_modules/**',
             'build/**',
             '*.config.js',

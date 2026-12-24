@@ -325,6 +325,15 @@ export interface AttackOptions {
      * defending their base (`bases/utils/Defenders.militiaArmour`). Added as bracing is.
      */
     extraArmour?: number;
+    /**
+     * In the live world a blade that reached somebody has hit them: the player saw it. So a roll
+     * that would have missed glances instead, for this share of the weapon's damage — skill and
+     * luck still tell, and a blow that landed on the screen is never nothing. Absent, a miss is
+     * a miss, as it is with turns.
+     */
+    glancing?: number;
+    /** How hard the blow is, beside an ordinary one: a heavy swing, one from behind, the live world's pace. */
+    force?: number;
 }
 
 /** What bracing adds to armour — see `AttackOptions.braced`. */
@@ -346,7 +355,9 @@ export const resolveAttack = ({
     movedCells = 0,
     distance,
     braced = false,
-    extraArmour = 0
+    extraArmour = 0,
+    glancing = 0,
+    force = 1
 }: AttackOptions): AttackResult => {
     const weapon = getEquippedWeapon(attacker, items);
     const weaponBonus = calculateWeaponBonus(attacker, items);
@@ -402,7 +413,9 @@ export const resolveAttack = ({
 
     const healthBefore = defender.currentHealth;
 
-    if (!check.success) {
+    const glances = !check.success && glancing > 0;
+
+    if (!check.success && !glances) {
         /*
          * A parry is not a defence — it is the opening a defence buys.
          *
@@ -491,7 +504,8 @@ export const resolveAttack = ({
 
     const rawDamage = Math.max(
         1,
-        Math.round((base + marginBonus + boundBonus + ammunitionBonus + charged) * elemental)
+        Math.round((base + marginBonus + boundBonus + ammunitionBonus + charged) * elemental
+            * force * (glances ? glancing : 1))
     );
 
     /*
@@ -570,7 +584,7 @@ export const resolveAttack = ({
         defenderDowned: healthAfter <= 0,
         flanked,
         weaponName: weapon?.name ?? 'Unarmed',
-        description: `${attacker.name} hits ${defender.name} for ${mitigated} damage`
+        description: `${attacker.name} ${glances ? 'grazes' : 'hits'} ${defender.name} for ${mitigated} damage`
     };
 };
 

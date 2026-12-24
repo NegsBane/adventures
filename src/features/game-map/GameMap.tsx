@@ -25,7 +25,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useGameSession, ENCOUNTER_LOCATION_ID, CAMP_LOCATION_ID } from './hooks/useGameSession';
-import { useOverworld, OVERWORLD_VIEW_WIDTH, OVERWORLD_VIEW_HEIGHT } from './hooks/useOverworld';
+import { useOverworld, DAY_TRAVEL_COST, OVERWORLD_VIEW_WIDTH, OVERWORLD_VIEW_HEIGHT } from './hooks/useOverworld';
 import { NewGameSetup } from './components/NewGameSetup';
 import { GamesPanel } from './components/GamesPanel';
 import { StoryOverlay } from './components/StoryOverlay';
@@ -42,6 +42,10 @@ import { MemberSheet } from './components/MemberSheet';
 import { PlayView, type EnemyPace } from './components/PlayView';
 import { PlayLogEntry } from './hooks/usePlaySession';
 import { OverworldView } from './components/OverworldView';
+import { Character } from '../character-builder/types/Character';
+import { LiveLand, roadHour, useLiveWorld, weatherWord } from '../live-world';
+import { packWorth } from '../live-world/utils/Packs';
+import { spoilsOf } from './utils/Spoils';
 import { PanelMenu, ContextTab } from './components/PanelMenu';
 import { LogCard } from './components/LogCard';
 import { TownMapDialog } from './components/TownMapDialog';
@@ -51,7 +55,7 @@ import { Button, useRemembered, useTheme } from '../../shared';
 import { isTypingTarget } from '../../shared/utils/KeyTargets';
 import { formatDate } from '../world/types/Calendar';
 import { seasonEffect, seasonForDay } from '../world/types/Weather';
-import { isNightInTown, isUnderground } from './utils/Light';
+import { isNightInTown, isUnderground, TOWN_DAY } from './utils/Light';
 import { findPlacements, createCompanion } from './utils/Spawning';
 import { createRng } from '../../shared/utils/Rng';
 import { visitorSpots, VISITOR_NAMES } from '../bases/utils/Visitors';
@@ -104,11 +108,14 @@ interface GameMapProps {
     onOpenHelp?: () => void;
 }
 
+/** Before anybody has chosen a spell for the live world. */
+const NO_SPELLS: Record<string, string> = {};
+
 export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
     const {
         party, session, world, members, charactersById, availableCharacters, noteNewCharacter,
         items, templates, loading, error, startNewGame, saveSession, saveCharacter,
-        recruitCompanion, discoverLocation, enterLocation, leaveLocation, startEncounter,
+        recruitCompanion, discoverLocation, enterLocation, leaveLocation, startEncounter, roadFoes, setRoadFoes, liveRoad,
         partyDefeated, recoverFromDefeat, defeatRule, setDefeatRule, endRun,
         woundedMembers, takeDowntime, hireCompanion,
         reserveMembers, benchPartyMember, swapPartyMember,
@@ -321,6 +328,43 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
             if (regained !== null) saveCharacter({ ...member, focus: regained });
         });
     }, [members, saveCharacter]);
+
+    /* ---- The live world: three dimensions, no turns (`features/live-world`) ---- */
+    const { live, able: liveAble, settings: liveSettings, setSettings: setLiveSettings } = useLiveWorld();
+    useEffect(() => { liveRoad.current = live; }, [live, liveRoad]);
+    const [chosenSpells, setChosenSpells] = useRemembered<Record<string, string>>('adventures.live.spells', NO_SPELLS);
+    const chooseSpell = useCallback((characterId: string, spellId: string) => {
+        setChosenSpells({ ...chosenSpells, [characterId]: spellId });
+    }, [chosenSpells, setChosenSpells]);
+    const sayOnRoad = useCallback((text: string, tone: PlayLogEntry['tone'] = 'info') => {
+        logOwner.current = party?.id ?? null;
+        setPlayLog(lines => [...lines, { id: `road_${Date.now()}_${lines.length}`, text, tone }].slice(-200));
+    }, [party?.id]);
+    /** Somebody who lay in wait on the road is down: the spoils, and word of it. */
+    const defeatOnRoad = useCallback((foe: Character, victor: Character | null) => {
+        const taker = members.find(one => one.id === victor?.id) ?? members[0];
+        sayOnRoad(`${foe.name} is down.`, 'success');
+        if (taker && session) {
+            const spoils = spoilsOf({ seed: session.seed, key: foe.id, fallen: foe, victor: taker, items, worth: packWorth(roadFoes.length) });
+            saveCharacter(spoils.victor);
+            if (spoils.packed) refreshCollectedProgress();
+            if (spoils.copper > 0) addCoin(spoils.copper);
+            spoils.lines.forEach(line => sayOnRoad(line, 'success'));
+        }
+        recordQuestDefeat({ raceId: foe.race?.id, locationId: null, id: foe.id });
+        if (roadFoes.every(one => one.currentHealth <= 0)) {
+            sayOnRoad('The road is clear.', 'success');
+            /* Left lying a moment, so they fall rather than vanish. */
+            window.setTimeout(() => setRoadFoes(all => all.filter(one => one.currentHealth > 0)), 9000);
+        }
+    }, [members, session, items, roadFoes, setRoadFoes, saveCharacter, refreshCollectedProgress, addCoin, recordQuestDefeat, sayOnRoad]);
+    const saveOnRoad = useCallback((character: Character) => {
+        if (character.controlType !== 'monster') void saveCharacter(character);
+    }, [saveCharacter]);
+    useEffect(() => {
+        if (roadFoes.length > 0) sayOnRoad(`On the road: ${[...new Set(roadFoes.map(one => one.name))].join(', ')}!`, 'danger');
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- said once as they appear
+    }, [roadFoes.length > 0]);
 
     const overworld = useOverworld({
         world,
@@ -1053,6 +1097,27 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
 
     const stage = session && world && onOverworld ? (
         <OverworldView
+            live={live && !partyDefeated ? (
+                <LiveLand
+                    position={overworld.partyPosition}
+                    members={members}
+                    items={items}
+                    foes={roadFoes}
+                    landAt={overworld.landAt}
+                    hour={roadHour(session.dayNumber, (session.dayProgress ?? 0) / DAY_TRAVEL_COST)}
+                    weather={weatherWord(overworld.weather.id)}
+                    boat={overworld.boat !== null}
+                    mount={overworld.mount}
+                    chosen={chosenSpells}
+                    onArrive={overworld.arriveAt}
+                    onChange={saveOnRoad}
+                    onSay={sayOnRoad}
+                    onDefeat={defeatOnRoad}
+                    onEscaped={() => { setRoadFoes([]); sayOnRoad('The party has left them behind.', 'success'); }}
+                    onEnter={location => { setRoadFoes([]); enterLocation(location); }}
+                    onHarvest={harvestNode}
+                />
+            ) : undefined}
             world={world}
             rows={overworld.rows}
             partyPosition={overworld.partyPosition}
@@ -1149,6 +1214,14 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
             )}
 
             <PlayView
+                live={live}
+                chosenSpells={chosenSpells}
+                onChooseSpell={chooseSpell}
+                townClock={townStreet || baseYard
+                    ? session.townClock
+                    /* A camp on the road, or the first square: the hour the road has it, on the town's clock. */
+                    : (roadHour(session.dayNumber, (session.dayProgress ?? 0) / DAY_TRAVEL_COST) + 17) % 24 / 24 * TOWN_DAY}
+                weather={weatherWord(overworld.weather.id)}
                 siege={siegeHere}
                 actionsSlot={actionsSlot}
                 titleStart={titleStart}
@@ -1519,6 +1592,8 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                 onEnemyPace={setEnemyPace}
                 theme={theme}
                 onTheme={setTheme}
+                live={liveAble ? liveSettings : undefined}
+                onLive={setLiveSettings}
             />
         </div>
     );

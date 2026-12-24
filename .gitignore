@@ -16,6 +16,9 @@ src/test/playtest/Play.tsx
 src/test/playtest/Route.tsx
 playtest-moves.txt
 playtest-state.txt
+# The plan and the questions of the work going on
+/PLAN.md
+/blockers.md
 # Assistants' own settings, instructions and working files
 .claude/
 CLAUDE.md

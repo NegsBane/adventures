@@ -2,7 +2,7 @@
   "name": "adventures",
   "productName": "Adventures",
   "private": true,
-  "version": "1.0.4",
+  "version": "2.0.0",
   "description": "An open-world, party-based RPG: build a character, explore a seeded world, gather a party.",
   "author": "NegsBane",
   "type": "module",
@@ -23,7 +23,8 @@
     "preview": "vite preview",
     "app": "vite build && electron .",
     "dist:win": "npm run build && electron-builder --win",
-    "build:web": "tsc && vite build --mode web",
+    "world": "node tools/world.cjs",
+    "build:web": "tsc && vite build --mode web && vite build --mode v1",
     "preview:web": "vite preview --mode web"
   },
   "dependencies": {

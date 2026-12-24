@@ -1,0 +1,240 @@
+/**
+ * The game's people and monsters, in the words the engine makes bodies from.
+ *
+ * Nothing about anybody's looks is decided here. A race's skin and ears, a robe's blue and a
+ * goblin's teeth are where they have always been (`sprites/data`), and this only says them again
+ * in the engine's vocabulary (`Folk.h`, `Creature.h` in Nothonics), which was made to match.
+ */
+
+import { Character } from '../../character-builder/types/Character';
+import { ClassDesign, Held } from '../../sprites/data/Bodies';
+import { dressFrom } from '../../sprites/data/Outfits';
+import { MonsterDesign, monsterDesign } from '../../sprites/data/Monsters';
+import { RACE_DESIGNS } from '../../sprites/data/Races';
+import { figureSexOf, wornItem } from '../../sprites/utils/Figures';
+import { npcMakings } from '../../game-map/utils/NpcFigures';
+import { hashSeed } from '../../../shared/utils/Rng';
+import { Arms, Json, Look } from '../types';
+
+type Words = { [key: string]: Json };
+
+/** How tall each size of monster stands beside a grown human. On a flat map none could be larger than its cell. */
+const SIZES: Record<MonsterDesign['size'], number> = {
+    tiny: 0.5, small: 0.75, medium: 1, large: 1.45, huge: 2.1, gargantuan: 3.4
+};
+
+/** A look under a key of its own, without what is not there. */
+const lookOf = (kind: 'folk' | 'creature', words: Words, size: number): Look => {
+    const said = Object.fromEntries(Object.entries(words).filter(([, value]) => value !== undefined && value !== false));
+    return { look: `${kind}-${hashSeed(JSON.stringify(said)).toString(36)}`, [kind]: said, size };
+};
+
+const garmentWord = (garment: ClassDesign['garment']): string => (garment === 'armour' ? 'armor' : garment);
+
+/** The weapon in the hand. A blade for two hands is its own; a creature's claws are its own hands. */
+const weaponWord = (held: Held | undefined, name = ''): string => {
+    if (!held || held === 'none' || held === 'claws') return held === 'claws' ? 'claws' : 'fists';
+    if (held === 'sword' && /great|claymore|zweih|two-hand|bastard|nodachi/i.test(name)) return 'greatsword';
+    return held;
+};
+
+/** Somebody of the party, or anybody else of a playable race: their race's body in what they wear. */
+const personLook = (character: Character): { look: Look; arms: Arms } => {
+    const race = RACE_DESIGNS.find(one => one.id === character.race?.id) ?? RACE_DESIGNS[0];
+    const sex = figureSexOf(character);
+    const slot = (name: keyof NonNullable<Character['equipment']>) => wornItem(character.equipment?.[name]);
+    const main = slot('main_hand');
+    const wear = dressFrom({
+        chest: slot('chest'), back: slot('back'), head: slot('head'), feet: slot('feet'),
+        legs: slot('legs'), hands: slot('hands'), mainHand: main, offHand: slot('off_hand')
+    });
+    const { colours, garment } = wear.outfit;
+    const hair = race.hair[sex];
+    const scales = race.dragon?.[sex];
+    const words: Words = {
+        female: sex === 'female',
+        width: race.build.width,
+        skin: scales ? scales.scales : race.skin,
+        scales: scales?.belly,
+        eyes: race.eyes,
+        bigEyes: race.bigEyes,
+        ears: race.ears,
+        hair: hair.style,
+        hairColor: hair.colour,
+        beard: sex === 'male' ? race.beard?.size : undefined,
+        beardColor: race.beard?.colour,
+        tusks: race.tusks,
+        horns: race.horns || race.dragon ? 'swept' : undefined,
+        hornColor: race.horns ?? race.dragon?.horns,
+        snout: race.dragon ? 'lizard' : undefined,
+        tail: scales?.scales,
+        garment: garmentWord(garment),
+        main: colours.main,
+        trim: colours.trim,
+        belt: colours.belt,
+        legs: colours.legs,
+        boots: wear.feet.boots,
+        footwear: wear.feet.footwear,
+        headgear: wear.head?.headgear,
+        hat: wear.head?.helm ?? wear.head?.hat,
+        hatTrim: wear.head?.hatTrim,
+        legPlates: wear.legs?.legPlates,
+        plates: wear.legs?.colour,
+        handwear: wear.hands?.handwear,
+        hands: wear.hands?.colour,
+        cape: wear.cape
+    };
+    return {
+        look: lookOf('folk', words, race.build.height),
+        arms: { weapon: weaponWord(wear.held, main?.name), other: wear.offhand ?? 'none', shield: colours.trim }
+    };
+};
+
+/** A monster that stands on two feet. */
+const uprightLook = (design: Extract<MonsterDesign, { plan: 'upright' }>, held: Held | undefined, name: string): { look: Look; arms: Arms } => {
+    const { head, dress } = design;
+    /* Faces the engine has no shape for, as the nearest it has. */
+    const faces: Record<string, string> = { talisman: 'wraps', twoFaced: 'human', tongue: 'human' };
+    const face = head.face ? faces[head.face] ?? head.face : undefined;
+    const words: Words = {
+        female: design.sex === 'female',
+        skin: head.skin,
+        eyes: head.eyes,
+        glowing: head.glowing,
+        bigEyes: head.bigEyes,
+        ears: head.ears ?? 'round',
+        hair: head.hair?.style ?? 'none',
+        hairColor: head.hair?.colour,
+        beard: head.beard ? 'full' : undefined,
+        beardColor: head.beard,
+        tusks: head.tusks,
+        fangs: head.fangs || head.face === 'tongue',
+        brow: head.brow,
+        horns: head.horns ? head.horns.kind ?? 'swept' : undefined,
+        hornColor: head.horns?.colour,
+        snout: head.snout,
+        face,
+        faceColor: head.faceColour,
+        garment: garmentWord(dress.garment),
+        main: dress.main,
+        trim: dress.trim,
+        legs: dress.legs,
+        boots: dress.boots,
+        footwear: dress.garment === 'furs' && !dress.boots ? 'bare' : undefined,
+        headgear: dress.headgear,
+        hat: dress.hat,
+        wings: dress.wings,
+        tail: dress.tail ?? dress.stinger,
+        shell: dress.shell,
+        cape: dress.cape,
+        headless: dress.headless,
+        noLegs: dress.noLegs
+    };
+    return {
+        look: lookOf('folk', words, SIZES[design.size]),
+        arms: { weapon: weaponWord(held ?? dress.held, name), other: dress.offhand ?? 'none', magic: dress.magic, shield: dress.trim }
+    };
+};
+
+/** Any other body, as the engine's creatures. */
+const creatureLook = (design: Exclude<MonsterDesign, { plan: 'upright' }>): Look => {
+    const size = SIZES[design.size];
+    const say = (words: Words, scale = 1) => lookOf('creature', words, size * scale);
+    switch (design.plan) {
+        case 'beast': {
+            const b = design.beast;
+            return say({
+                plan: 'beast', coat: b.coat, light: b.light, eyes: b.eyes, head: b.head, tail: b.tail,
+                horns: b.horns ?? b.horn, mane: b.mane, wings: b.wings, heads: b.heads, tails: b.tails,
+                spines: b.spines ?? b.quills, glowingEyes: b.glowingEyes, squat: b.squat,
+                pattern: b.pattern?.kind, accent: b.pattern?.colour, shell: b.shell, growth: b.growth,
+                antlers: b.antlers, sabres: b.sabres, tusks: b.tusks, longNeck: b.longNeck, glows: b.glows, flies: b.hover
+            });
+        }
+        case 'crawler': {
+            const c = design.crawler;
+            return say({ plan: 'crawler', coat: c.coat, eyes: c.eyes, accent: c.mark ?? c.stripes, pattern: c.stripes ? 'stripes' : undefined });
+        }
+        case 'floater': {
+            const f = design.floater;
+            return say({ plan: 'floater', form: f.kind, coat: f.colour, eyes: f.eyes, light: f.magic, glows: true });
+        }
+        case 'swarm': {
+            const s = design.swarm;
+            return say({ plan: 'swarm', form: s.critter, coat: s.colour, eyes: s.eyes, glows: s.glows });
+        }
+        case 'serpent': {
+            const s = design.serpent;
+            return say({ plan: s.kind, coat: s.colour, light: s.belly, eyes: s.eyes, hood: s.hood, wings: s.wings, tusks: s.tusks, glows: s.glows });
+        }
+        case 'bird': {
+            const b = design.bird;
+            return say({ plan: 'bird', coat: b.coat, light: b.light, eyes: b.eyes, heads: b.heads, form: b.batWings ? 'bat' : undefined });
+        }
+        case 'mound': return say({ plan: 'mound', coat: design.colour, eyes: design.eyes });
+        case 'tree': return say({ plan: 'tree', coat: design.bark, light: design.leaves, eyes: design.eyes });
+        case 'bestiary': {
+            const b = design.body as unknown as { kind: string; [key: string]: unknown };
+            const word = (key: string) => (typeof b[key] === 'string' ? b[key] as string : undefined);
+            return say({
+                plan: b.kind, form: word('form'), coat: word('coat') ?? word('colour'),
+                light: word('light') ?? word('belly') ?? word('trim') ?? word('magic'),
+                eyes: word('eyes'), accent: word('stripes') ?? word('head') ?? word('hair') ?? word('sting'),
+                shell: word('shell'), wings: word('fins'), glows: b.kind === 'jelly' || b.form === 'lantern'
+            });
+        }
+    }
+};
+
+/** What somebody looks like, and what is in their hands. */
+export const lookOfCharacter = (character: Character): { look: Look; arms?: Arms } => {
+    const id = character.race?.id ?? '';
+    const playable = RACE_DESIGNS.some(one => one.id === id);
+    if (!playable || character.controlType === 'monster') {
+        const design = monsterDesign(id);
+        if (design?.plan === 'upright') {
+            const held = wornItem(character.equipment?.main_hand);
+            const { look, arms } = uprightLook(design, held ? dressFrom({ mainHand: held }).held : undefined, held?.name ?? '');
+            return { look, arms };
+        }
+        /* Whoever goes with the party walks, rides and swings a sword: they need a body that can. */
+        if (design && character.controlType === 'monster') return { look: creatureLook(design) };
+    }
+    return personLook(character);
+};
+
+/** A townsperson: the face of their portrait, in the clothes of their trade. */
+export const lookOfTownsperson = (person: { name: string; title?: string; role?: string }): { look: Look; arms: Arms } => {
+    const { looks, sex, dress, hair } = npcMakings(person);
+    const seed = hashSeed(`build:${person.name}`);
+    const words: Words = {
+        female: sex === 'female',
+        width: 0.94 + (seed % 5) * 0.04,
+        belly: (seed % 7) / 10,
+        skin: looks.skin,
+        hair,
+        hairColor: looks.hair,
+        beard: sex === 'male' && looks.beard ? (hashSeed(`beard:${person.name}`) % 2 === 0 ? 'full' : 'small') : undefined,
+        beardColor: looks.hair,
+        garment: dress.garment === 'dress' ? (sex === 'female' ? 'robe' : 'tunic') : garmentWord(dress.garment),
+        main: looks.body,
+        trim: dress.apron ?? dress.trim,
+        legs: dress.legs,
+        headgear: dress.headgear,
+        hat: looks.garb.headColour,
+        fists: dress.held !== 'none'
+    };
+    return {
+        look: lookOf('folk', words, 0.95 + (seed % 9) * 0.0125),
+        arms: { weapon: weaponWord(dress.held), other: dress.offhand ?? 'none' }
+    };
+};
+
+/** The coats of horses, so that a party's mounts are not all one horse. */
+const COATS: Array<[coat: string, mane: string]> = [['#7a4a2a', '#2a1a10'], ['#4a3222', '#1a1210'], ['#a88a66', '#e8dcc0'], ['#8a8a8e', '#4a4a50'], ['#2e2a28', '#141210']];
+
+/** An animal to ride, by the id of the party's own (`gathering/data/Conveyances.ts`). */
+export const lookOfMount = (id: string, which = 0): Look => {
+    const [coat, mane] = COATS[(hashSeed(id) + which) % COATS.length];
+    return lookOf('creature', { plan: 'beast', head: 'horse', tail: 'bushy', coat, mane, eyes: '#1a1210', saddle: '#6a3a20' }, /mule|pony|donkey/i.test(id) ? 0.88 : 1);
+};

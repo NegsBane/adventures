@@ -1,0 +1,224 @@
+/**
+ * A floor, a street or a base's ground, as the stage builds it: one cell of the map is a square of
+ * three meters, so a corridor one cell wide lets three fight side by side, and its doorways two.
+ *
+ * What the party cannot know is not said. A door nobody has noticed is a wall, and a trap nobody
+ * has seen is floor — the engine cannot give away what it was never told.
+ */
+
+import { Position, Room } from '../../room-editor/types/Room';
+import { MapInstance } from '../../world/types/World';
+import { buildMapGrid, MapGrid } from '../../game-map/utils/MapGrid';
+import { circuitOf, isBarred, isLocked, workedCircuits } from '../../game-map/utils/Mechanisms';
+import { isFound } from '../../game-map/utils/Secrets';
+import { findPlacements, hasBeenResolved, hasDeparted, PlacementMarker } from '../../game-map/utils/Spawning';
+import { isUnderground } from '../../game-map/utils/Light';
+import { hashSeed } from '../../../shared/utils/Rng';
+import { Order } from '../types';
+
+/** A map laid out for the stage: every cell's kind, row after row, from its north-west corner. */
+export interface Layout {
+    minX: number;
+    minY: number;
+    width: number;
+    height: number;
+    kinds: string[];
+    /** Doors that will not open, as `x,y` on the map. */
+    locked: Set<string>;
+}
+
+/** The kind of ground a marker makes of its cell, where the cell itself says only "floor". */
+const kindAt = (map: MapInstance, grid: MapGrid, worked: Set<string>, at: Position): string => {
+    const cell = grid.cellAt(at);
+    if (!cell) return 'void';
+    if (map.breached?.includes(`${at.x},${at.y}`)) return 'rubble';
+    if (cell.type === 'secret_door') return isFound(map, at) ? 'door' : 'wall';
+
+    switch (cell.placementType) {
+        case 'portcullis': return isBarred(cell, worked) ? 'portcullis' : 'floor';
+        case 'locked_door': return 'door';
+        case 'treasure_chest': return 'chest';
+        case 'lever': return 'winch';
+        case 'trap': return cell.type === 'spike_pit' || isFound(map, at) ? 'spike_pit' : 'floor';
+        default: return cell.type;
+    }
+};
+
+/** What nobody looks through or walks into. */
+const SHUT = new Set(['wall', 'rock', 'void', 'door', 'portcullis', 'cliff', 'window', 'statue', 'tree']);
+
+/** What lies under snow. Water stays water: whoever could not cross it still cannot. */
+const SNOWED = new Set(['grass', 'flowers']);
+
+export const layoutOf = (map: MapInstance, templates: Map<string, Room>, snowed = false): Layout => {
+    const grid = buildMapGrid(map, templates);
+    const bounds = grid.bounds();
+    const worked = workedCircuits(map);
+    const width = bounds.maxX - bounds.minX + 1;
+    const height = bounds.maxY - bounds.minY + 1;
+    const kinds: string[] = [];
+    const locked = new Set<string>();
+
+    for (let y = bounds.minY; y <= bounds.maxY; y++) {
+        for (let x = bounds.minX; x <= bounds.maxX; x++) {
+            const at = { x, y };
+            kinds.push(kindAt(map, grid, worked, at));
+            if (isBarred(grid.cellAt(at), worked)) locked.add(`${x},${y}`);
+        }
+    }
+    /* Every place by the road has a way out all around, but for the deck of a ship. */
+    const deck = map.locationId === 'wilderness' && !kinds.includes('exit');
+    /* Out in the open the whole edge is the way out, and it is country like the rest: no row of gates. */
+    if (map.locationId === 'wilderness' || map.locationId === 'camp') {
+        const inside = (at: number): string => [at - 1, at + 1, at - width, at + width, at - width - 1, at - width + 1, at + width - 1, at + width + 1]
+            .map(one => kinds[one]).find(kind => kind && kind !== 'exit' && kind !== 'void' && !SHUT.has(kind)) ?? 'grass';
+        kinds.forEach((kind, at) => { if (kind === 'exit') kinds[at] = inside(at); });
+    }
+    if (deck) kinds.forEach((kind, at) => { if (kind === 'floor') kinds[at] = 'planks'; });
+    if (snowed) kinds.forEach((kind, at) => { if (SNOWED.has(kind)) kinds[at] = 'snow'; });
+    return { minX: bounds.minX, minY: bounds.minY, width, height, kinds, locked };
+};
+
+/** From the map's own cells to the stage's, which begin at nought. */
+export const toStage = (layout: Pick<Layout, 'minX' | 'minY'>, at: Position): [number, number] => [at.x - layout.minX, at.y - layout.minY];
+export const fromStage = (layout: Pick<Layout, 'minX' | 'minY'>, x: number, y: number): Position => ({ x: x + layout.minX, y: y + layout.minY });
+
+/** What goes on beyond the map: the ground there is most of along its edge. The sea around a deck, sand around a desert town. */
+const aroundOf = ({ kinds, width, height }: Layout): string => {
+    const count = new Map<string, number>();
+    kinds.forEach((kind, at) => {
+        const x = at % width;
+        const y = Math.floor(at / width);
+        if (x > 0 && y > 0 && x < width - 1 && y < height - 1) return;
+        if (AROUND.has(kind)) count.set(kind, (count.get(kind) ?? 0) + 1);
+    });
+    return [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'grass';
+};
+const AROUND = new Set(['grass', 'sand', 'snow', 'water', 'dirt', 'gravel']);
+
+export const placeOrder = (map: MapInstance, layout: Layout, start: Position, sky: { hour: number; weather?: string; dark?: boolean }): Order => {
+    const legend = [...new Set(layout.kinds)];
+    const numbers = new Map(legend.map((kind, index) => [kind, index]));
+    const cells: Array<number | [number, number]> = [];
+    for (let i = 0; i < layout.kinds.length;) {
+        let often = 1;
+        while (layout.kinds[i + often] === layout.kinds[i]) often++;
+        const kind = numbers.get(layout.kinds[i])!;
+        cells.push(often === 1 ? kind : [kind, often]);
+        i += often;
+    }
+    return {
+        do: 'place',
+        w: layout.width,
+        h: layout.height,
+        inside: !openToSky(map),
+        seed: hashSeed(map.id) % 100000,
+        legend,
+        cells,
+        locked: [...layout.locked].map(key => {
+            const [x, y] = key.split(',').map(Number);
+            return toStage(layout, { x, y });
+        }),
+        start: [...toStage(layout, start), facing(layout, start)],
+        around: aroundOf(layout),
+        ...sky
+    };
+};
+
+/**
+ * Whether a place lies under the open sky.
+ *
+ * Not `isUnderground`, which is about how far the party sees and counts everything but a city's
+ * streets and a base's yard as dark: a camp by the road and the square where a run begins have no
+ * roof either, and in three dimensions a roof is something one looks at.
+ */
+export const openToSky = (map: MapInstance): boolean =>
+    !isUnderground(map) || map.locationId === 'wilderness' || map.locationId === 'camp'
+    || (map.locationId === 'loc_starter_town' && map.level === 0);
+
+/** Which way to look on arriving: where there is most room, and not at the wall one came through. */
+export const facing = (layout: Layout, from: Position): number => {
+    const [x, y] = toStage(layout, from);
+    const room = (dx: number, dy: number): number => {
+        let far = 0;
+        for (let i = 1; i <= 12; i++) {
+            const cx = x + dx * i, cy = y + dy * i;
+            if (cx < 0 || cy < 0 || cx >= layout.width || cy >= layout.height || SHUT.has(layout.kinds[cy * layout.width + cx])) break;
+            far++;
+        }
+        return far;
+    };
+    /* The stage's own angles: 0 looks up the map, and they grow to the left. */
+    return [[0, -1, 0], [-1, 0, 1.57], [0, 1, 3.14], [1, 0, -1.57]]
+        .map(([dx, dy, yaw]) => ({ yaw, far: room(dx, dy) }))
+        .reduce((best, one) => (one.far > best.far ? one : best)).yaw;
+};
+
+/** What has to change on the stage for one layout to become the other, or null if it is another place. */
+export const layoutChanges = (before: Layout, after: Layout): Order[] | null => {
+    if (before.width !== after.width || before.height !== after.height
+        || before.minX !== after.minX || before.minY !== after.minY) return null;
+
+    const orders: Order[] = [];
+    after.kinds.forEach((kind, index) => {
+        if (kind === before.kinds[index]) return;
+        orders.push({ do: 'cell', x: index % after.width, y: Math.floor(index / after.width), kind });
+    });
+    const lock = (key: string, on: boolean) => {
+        const [x, y] = key.split(',').map(Number);
+        const [sx, sy] = toStage(after, { x, y });
+        orders.push({ do: 'lock', x: sx, y: sy, on });
+    };
+    before.locked.forEach(key => { if (!after.locked.has(key)) lock(key, false); });
+    after.locked.forEach(key => { if (!before.locked.has(key)) lock(key, true); });
+    /* A base rebuilt from end to end is quicker made anew. */
+    return orders.length > 400 ? null : orders;
+};
+
+/** Something to use, and where. */
+export interface Spot {
+    id: string;
+    at: Position;
+    label: string;
+    item?: 'gold' | 'flask' | 'scroll' | 'other';
+    color?: string;
+    reach?: number;
+}
+
+const LABELS: Partial<Record<PlacementMarker['placement'], Pick<Spot, 'label' | 'item' | 'color' | 'reach'>>> = {
+    treasure_chest: { label: 'Open the chest' },
+    fixed_item: { label: 'Pick it up', item: 'other', color: '#c9a043' },
+    random_item_spot: { label: 'Search here', item: 'other', color: '#8a6a4a' },
+    lore_fragment: { label: 'Read it', item: 'scroll', color: '#e8dcb8' },
+    hidden_cache: { label: 'Open the hiding place', item: 'other', color: '#7a5a3a' },
+    lever: { label: 'Pull the lever' }
+};
+
+/** Where the party leaves a place, or goes to another part of it. */
+const WAYS: Record<string, string> = { exit: 'Leave', entrance: 'Leave' };
+
+/**
+ * Everything on a floor that can be used from beside it. Doors, stairs and people are not here:
+ * a door opens by itself, a stair is walked onto, and people are somebody rather than something.
+ */
+export const spotsOf = (map: MapInstance, templates: Map<string, Room>, canLeave: boolean): Spot[] => {
+    const worked = workedCircuits(map);
+    const spots: Spot[] = [];
+
+    findPlacements(map, templates).forEach(marker => {
+        const says = LABELS[marker.placement];
+        if (!says || hasBeenResolved(map, marker.id) || hasDeparted(map, marker.id)) return;
+        if (marker.placement === 'hidden_cache' && !isFound(map, marker.position)
+            && !(circuitOf(marker) && worked.has(circuitOf(marker)!))) return;
+        const shut = isLocked(marker, worked);
+        spots.push({ id: `mark:${marker.position.x},${marker.position.y}`, at: marker.position, ...says, ...(shut ? { label: 'Locked' } : {}) });
+    });
+
+    map.rooms.forEach(room => templates.get(room.roomTemplateId)?.cells.forEach((row, y) => row.forEach((cell, x) => {
+        const at = { x: x + room.origin.x, y: y + room.origin.y };
+        const key = `${at.x},${at.y}`;
+        if (canLeave && WAYS[cell.type]) spots.push({ id: `leave:${key}`, at, label: WAYS[cell.type], reach: 3 });
+        else if (cell.type === 'sign' || cell.type === 'guild_sign') spots.push({ id: `board:${key}`, at, label: 'Read the board', reach: 3 });
+    })));
+    return spots;
+};

@@ -25,6 +25,8 @@ import { tracerFor, stride } from '../utils/Reach';
 import { occupies } from '../utils/Footprint';
 import { buildMapGrid } from '../utils/MapGrid';
 import { isBedCell } from '../../bases/utils/Rest';
+import { LivePlace, Offer } from '../../live-world';
+import { isThrown, spellToThrow } from '../../live-world/utils/LiveCombat';
 import { decideHostileAction } from '../utils/HostileAi';
 import { isClaimedElsewhere } from '../../../shared/utils/KeyTargets';
 import { Button } from '../../../shared';
@@ -36,9 +38,9 @@ import {
 import { describeTech } from '../utils/DualTechs';
 import { NpcPanel, TownContext } from '../../trade/components/NpcPanel';
 import { MapHudRenderer } from './MapHud';
-import { nameAtPower } from '../../magic/utils/Power';
+import { nameAtPower, spellOfItem } from '../../magic/utils/Power';
 import { inCatalogueOrder } from '../utils/SkillUses';
-import { isUtilitySpell } from '../../magic/types/Spell';
+import { isUtilitySpell, Spell } from '../../magic/types/Spell';
 import { TokenFace } from './TokenFace';
 
 /** Contextual label for the action offered by the marker underfoot. */
@@ -299,6 +301,14 @@ interface PlayViewProps {
      * the way (`bases/utils/RaiderObjectives.ts`). Passed only at a base under attack.
      */
     siege?: Siege | null;
+    /** The place is played live, in three dimensions (`features/live-world`): no turns, no grid. */
+    live?: boolean;
+    /** The spell each member throws in the live world, by character, and choosing one. */
+    chosenSpells?: Record<string, string>;
+    onChooseSpell?: (characterId: string, spellId: string) => void;
+    /** The town's or the base's own clock, for where the live world's sun stands. */
+    townClock?: number;
+    weather?: string;
     planned?: {
         ghosts: Map<string, { cell: CellType; title: string }>;
         /** Tiles raiders broke, by `"x,y"`, with what they are: worked, they are mended (`bases/utils/Breaking.ts`). */
@@ -393,6 +403,8 @@ const CAMP_NIGHT_MS = 3200;
 /** How long each action of clearing takes to play out, so a clear is watched rather than skipped. */
 const CLEAR_STEP_MS = 120;
 
+const NO_SPELLS: Record<string, string> = {};
+
 export const PlayView: React.FC<PlayViewProps> = ({
     arrivalNote,
     actionsSlot,
@@ -441,13 +453,18 @@ export const PlayView: React.FC<PlayViewProps> = ({
     escape,
     banner,
     town,
-    siege
+    siege,
+    live = false,
+    chosenSpells = NO_SPELLS,
+    onChooseSpell,
+    townClock,
+    weather
 }) => {
     const play = usePlaySession({
         session, templates, charactersById, items, onSessionChange, onCharacterChange,
         onRecruit, onEnemyDefeated, onInventoryChanged, onCoinFound, onDescend, onFragmentFound,
         onBossPlaced, onLocationCleared, onItemMinted, onCaptainPlaced, onQuarterCleared,
-        arrivalNote, initialLog, camp: camp?.terms, siege
+        arrivalNote, initialLog, camp: camp?.terms, siege, live
     });
 
     useEffect(() => { onCombatChange?.(play.inCombat); }, [play.inCombat, onCombatChange]);
@@ -556,7 +573,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
      * The spells worth offering here: every one in a fight, and out of one only the spells for
      * using rather than fighting — a heal, a light, a ward (`isUtilitySpell`).
      */
-    const spellsHere = play.inCombat
+    const spellsHere = play.inCombat || live
         ? play.spells
         : play.spells.filter(({ spell }) => isUtilitySpell(spell));
 
@@ -1030,7 +1047,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
     useDirectionalInput(
         handleStep,
         /* Not while the enemy's side is played back: a key held into it would walk on unseen. Nor while the night passes. */
-        activeEntity !== null && !playing && !resting,
+        activeEntity !== null && !playing && !resting && !live,
         handleInteract,
         /*
          * Aiming beats ending the turn, on the one pair of keys that could mean either.
@@ -1266,16 +1283,42 @@ export const PlayView: React.FC<PlayViewProps> = ({
      * Backspace) to take back a step — 4e.
      */
     const [skillsOpen, setSkillsOpen] = useState(false);
+
+    /*
+     * The live world has no cells to aim at. A spell that is thrown is made ready, and the F key
+     * throws it where the leader looks; one for the party's own is cast on the spot, on whoever
+     * needs it. A carried thing goes to the nearest foe, or to its bearer, and a skill is tried
+     * on whatever is in front of them.
+     */
+    const liveCast = useRef<((spell: Spell) => string | null) | null>(null);
+    const liveAhead = useRef<Position | null>(null);
+    const castNow = useCallback((spell: Spell) => {
+        if (isThrown(spell)) {
+            if (actorCharacterId) onChooseSpell?.(actorCharacterId, spell.id);
+            return;
+        }
+        const refused = liveCast.current?.(spell);
+        if (refused) play.say(refused);
+    }, [actorCharacterId, onChooseSpell, play]);
+    const applyNow = useCallback((itemId: string) => {
+        const item = play.usables.find(one => one.item.id === itemId)?.item;
+        const spell = item ? spellOfItem(item) : undefined;
+        if (!spell || !actor || !play.map) return;
+        const foe = isThrown(spell) ? play.map.entities
+            .filter(one => one.faction === 'hostile' && !one.incapacitated)
+            .sort((a, b) => stride(actor.position, a.position) - stride(actor.position, b.position))[0] : undefined;
+        play.useAt(itemId, foe?.position ?? actor.position);
+    }, [play, actor]);
     const hotkeys = useMemo(() => {
         const list: Array<{ id: string; run: () => void }> = [];
-        if (!play.inCombat) return list;
+        if (!play.inCombat && !live) return list;
         play.usables.filter(one => one.refusal === null).forEach(({ item }) => list.push({
             id: item.id,
-            run: () => setArmed(now => (now?.id === item.id ? null : { kind: 'item', id: item.id }))
+            run: () => (live ? applyNow(item.id) : setArmed(now => (now?.id === item.id ? null : { kind: 'item', id: item.id })))
         }));
         spellsHere.filter(one => one.refusal === null).forEach(({ spell }) => list.push({
             id: spell.id,
-            run: () => setArmed(now => (now?.id === spell.id ? null : { kind: 'spell', id: spell.id }))
+            run: () => (live ? castNow(spell) : setArmed(now => (now?.id === spell.id ? null : { kind: 'spell', id: spell.id })))
         }));
         if (canShove && adjacentEnemy && play.turnState?.actionAvailable) {
             list.push({ id: 'shove', run: () => play.shoveAt(adjacentEnemy.position) });
@@ -1285,13 +1328,13 @@ export const PlayView: React.FC<PlayViewProps> = ({
             list.push({ id: 'brace', run: () => play.brace() });
         }
         return list.slice(0, 9);
-    }, [play, spellsHere, canShove, adjacentEnemy]);
+    }, [play, spellsHere, canShove, adjacentEnemy, live, applyNow, castNow]);
     const hotkeyOf = (id: string): number | undefined => {
         const at = hotkeys.findIndex(one => one.id === id);
         return at >= 0 ? at + 1 : undefined;
     };
     useEffect(() => {
-        if (!play.inCombat) return;
+        if (!play.inCombat && !live) return;
         const onKey = (event: KeyboardEvent) => {
             if (isClaimedElsewhere(event) || playing || autoQueue) return;
             const key = event.key.toLowerCase();
@@ -1312,7 +1355,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [play, hotkeys, playing, autoQueue]);
+    }, [play, hotkeys, playing, autoQueue, live]);
 
     /*
      * The handlers a walk calls when it arrives, as they are then: called as they were at the
@@ -1579,6 +1622,26 @@ export const PlayView: React.FC<PlayViewProps> = ({
     const quarterLabel = play.map.name.includes(', the ')
         ? play.map.name.slice(play.map.name.indexOf(', the ') + 2)
         : play.map.name.split(' — ')[1] ?? null;
+
+    /** What the live world offers with the E key on a cell close by: whatever a click on it would do. */
+    const offerAt = (at: Position): Offer | null => {
+        if (!play.map) return null;
+        const type = buildMapGrid(play.map, templates).cellAt(at)?.type;
+        const run = () => handleCellClick(at);
+        const somebody = stationed?.people.get(`${at.x},${at.y}`);
+        const label = onOpenStore && type === 'chest' ? 'Open the store'
+            : somebody ? null
+                : stairs?.at(at) ?? (waypoint && waypoint.at(at).length > 0 ? 'Use the waypoint' : null)
+                    ?? gather?.at(at)
+                    ?? (onRest && isBedCell(type) ? 'Sleep until morning' : null)
+                    ?? (camp && (type === 'tent' || type === 'campfire') ? 'Make camp' : null)
+                    ?? (planned?.at(at) ? `Work on the ${planned.at(at)}` : null)
+                    ?? (clearing?.canClear(at) ? `Clear the ${clearing.canClear(at)!.toLowerCase()}` : null);
+        return label ? { label, run } : null;
+    };
+    const readySpell = live && actorCharacterId
+        ? chosenSpells[actorCharacterId] ?? spellToThrow(charactersById.get(actorCharacterId)!)?.id
+        : undefined;
 
     const localMap = play.inCombat ? null : (
         <div className="local-map-overlay">
@@ -1888,7 +1951,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                     <Button
                         variant="primary"
                         size="small"
-                        onClick={play.searchHere}
+                        onClick={() => play.searchHere()}
                         title={[
                             play.personHere ? SPEAKING_DOES : null,
                             /* What it is wired to, which the cell cannot say while stood on. */
@@ -2016,7 +2079,25 @@ export const PlayView: React.FC<PlayViewProps> = ({
                         Your companions are acting…
                     </div>
                 )}
-                <DungeonView
+                {live && !placing ? (
+                    <LivePlace
+                        play={play}
+                        map={play.map}
+                        templates={templates}
+                        charactersById={charactersById}
+                        items={items}
+                        townClock={townClock}
+                        weather={weather}
+                        chosen={chosenSpells}
+                        onChange={onCharacterChange}
+                        onLeave={onLeave}
+                        stationed={stationed?.people}
+                        onSpeak={stationed?.onSpeak}
+                        offerAt={offerAt}
+                        castRef={liveCast}
+                        aheadRef={liveAhead}
+                    />
+                ) : <DungeonView
                     instance={frame?.map ?? play.map}
                     shownHealth={shownHealth}
                     actorId={frame?.actorId}
@@ -2054,7 +2135,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                     figureActions={figureActions}
                     highlightId={hovered}
                     onEntityHover={play.inCombat ? setHovered : undefined}
-                />
+                />}
             </div>
 
             {/*
@@ -2209,9 +2290,9 @@ export const PlayView: React.FC<PlayViewProps> = ({
                                 disabled={refusal !== null}
                                 badge={charges !== null ? String(charges) : null}
                                 hotkey={hotkeyOf(item.id)}
-                                onClick={() => setArmed(armed?.id === item.id
+                                onClick={() => (live ? applyNow(item.id) : setArmed(armed?.id === item.id
                                     ? null
-                                    : { kind: 'item', id: item.id })}
+                                    : { kind: 'item', id: item.id }))}
                             />
                         ))}
                     </div>
@@ -2245,13 +2326,13 @@ export const PlayView: React.FC<PlayViewProps> = ({
                                 icon={iconForSpell(spell)}
                                 name={nameAtPower(spell)}
                                 reading={refusal ?? reading}
-                                armed={armed?.id === spell.id}
+                                armed={live ? readySpell === spell.id : armed?.id === spell.id}
                                 disabled={refusal !== null}
                                 badge={spell.focus > 0 ? String(spell.focus) : null}
                                 hotkey={hotkeyOf(spell.id)}
-                                onClick={() => setArmed(armed?.id === spell.id
+                                onClick={() => (live ? castNow(spell) : setArmed(armed?.id === spell.id
                                     ? null
-                                    : { kind: 'spell', id: spell.id })}
+                                    : { kind: 'spell', id: spell.id }))}
                             />
                         ))}
                     </div>
@@ -2317,10 +2398,12 @@ export const PlayView: React.FC<PlayViewProps> = ({
                             armed={armed?.kind === 'skill' && armed.id === use.id
                                 && armed.skillId === skill.id}
                             disabled={play.inCombat && !play.turnState?.actionAvailable}
-                            onClick={() => setArmed(armed?.kind === 'skill'
-                                && armed.id === use.id && armed.skillId === skill.id
-                                ? null
-                                : { kind: 'skill', id: use.id, skillId: skill.id })}
+                            onClick={() => (live
+                                ? play.attemptSkill(use.id, skill.id, liveAhead.current ?? actor?.position ?? { x: 0, y: 0 })
+                                : setArmed(armed?.kind === 'skill'
+                                    && armed.id === use.id && armed.skillId === skill.id
+                                    ? null
+                                    : { kind: 'skill', id: use.id, skillId: skill.id }))}
                         />
                     )))}
 

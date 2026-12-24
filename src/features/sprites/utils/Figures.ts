@@ -73,7 +73,7 @@ const CATALOGUE = new Map(ALL_ITEMS.map(item => [item.id, item]));
  * A finer version (`195~uncommon`) or a forged one (`crafted_195_…`) is drawn as the piece it
  * was made from, which has the same name underneath.
  */
-const wornItem = (id: string | undefined): Item | undefined => {
+export const wornItem = (id: string | undefined): Item | undefined => {
     if (!id) return undefined;
     const plain = id.startsWith('crafted_') ? id.split('_')[1] : id.split('~')[0];
     return CATALOGUE.get(id) ?? CATALOGUE.get(plain);

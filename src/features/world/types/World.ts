@@ -222,6 +222,8 @@ export interface MapEntity {
      * with `position` at the top-left. Absent is one. See `game-map/utils/Footprint.ts`.
      */
     span?: number;
+    /** How many came with it, itself included, once the live world has said (`live-world/utils/Packs.ts`). */
+    pack?: number;
 }
 
 /**

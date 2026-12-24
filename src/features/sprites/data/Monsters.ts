@@ -84,7 +84,7 @@ interface Dress {
     maw?: string;
 }
 
-type Design =
+export type MonsterDesign =
     | { plan: 'upright'; size: Size; sex?: SpriteSex; head: MonsterHead; dress: Dress }
     | { plan: 'bestiary'; size: Size; body: BestiaryBody; manner?: Manner }
     | { plan: 'beast'; size: Size; beast: Beast }
@@ -98,7 +98,7 @@ type Design =
 
 const SKULL = '#e8e2cc';
 
-const DESIGNS: Record<string, Design> = {
+const DESIGNS: Record<string, MonsterDesign> = {
     /* ---- The dead ---- */
     zombie: {
         plan: 'upright', size: 'medium',
@@ -1173,6 +1173,9 @@ const DESIGNS: Record<string, Design> = {
 
 /** Every monster drawn, by id — for tests and for the demo. */
 export const MONSTER_IDS = Object.keys(DESIGNS);
+
+/** What a monster is made of, for whoever draws it another way: the live world does, in three dimensions. */
+export const monsterDesign = (raceId: string): MonsterDesign | undefined => DESIGNS[raceId];
 
 /** A head with nothing on it: a creature whose body draws its own (`Creatures.ts`). */
 const bare = (id: string, name: string, build: { height: number; width: number }): RaceLook => {
