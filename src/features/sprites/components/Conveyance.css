@@ -1,0 +1,170 @@
+/*
+ * Horses, mules and boats carrying the party — `MountedFigure.tsx`, drawn in
+ * `data/Conveyances.ts`. Each moving part is a `cv-` group with its own pivot; these rules move
+ * them, one way standing (`.idle`) and another under way (`.travel`).
+ *
+ * `--cv-phase` starts each one part-way through, so a file of horses does not walk in step. Slow
+ * and small throughout, and nothing blinks or flashes: water laps, it does not glitter.
+ */
+
+.conveyance-figure {
+  position: absolute;
+  pointer-events: none;
+}
+
+.conveyance-figure > svg {
+  display: block;
+  overflow: visible;
+}
+
+/* ---- Beasts: a walk under way, and standing about ------------------------------------------ */
+
+/* The diagonal pairs of legs step together, half a stride apart: a walk cycle is two steps. */
+.conveyance-figure.travel .cv-leg-a {
+  animation: cv-stride 480ms ease-in-out var(--cv-phase, 0ms) infinite;
+}
+
+.conveyance-figure.travel .cv-leg-b {
+  animation: cv-stride 480ms ease-in-out calc(var(--cv-phase, 0ms) - 240ms) infinite;
+}
+
+@keyframes cv-stride {
+  0%, 100% { transform: rotate(17deg); }
+  50% { transform: rotate(-17deg); }
+}
+
+/* The body rises on each step, and the rider with it. */
+.conveyance-figure.beast.travel .cv-body {
+  animation: cv-step-bob 240ms ease-in-out var(--cv-phase, 0ms) infinite;
+}
+
+@keyframes cv-step-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-0.9px); }
+}
+
+.conveyance-figure.beast.travel .cv-head {
+  animation: cv-nod 480ms ease-in-out var(--cv-phase, 0ms) infinite;
+}
+
+@keyframes cv-nod {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+
+.conveyance-figure.beast.travel .cv-tail {
+  animation: cv-sway 480ms ease-in-out var(--cv-phase, 0ms) infinite;
+}
+
+@keyframes cv-sway {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg); }
+}
+
+/* Standing: breathing, a swish of the tail, and now and then the head down to the grass. */
+.conveyance-figure.beast.idle .cv-body {
+  animation: cv-breathe 2800ms ease-in-out var(--cv-phase, 0ms) infinite;
+}
+
+@keyframes cv-breathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-0.3px); }
+}
+
+.conveyance-figure.beast.idle .cv-head {
+  animation: cv-graze 6400ms ease-in-out var(--cv-phase, 0ms) infinite;
+}
+
+@keyframes cv-graze {
+  0%, 55%, 100% { transform: rotate(0deg); }
+  66%, 86% { transform: rotate(-16deg); }
+}
+
+.conveyance-figure.beast.idle .cv-tail {
+  animation: cv-swish 3400ms ease-in-out var(--cv-phase, 0ms) infinite;
+}
+
+@keyframes cv-swish {
+  0%, 62%, 100% { transform: rotate(0deg); }
+  72% { transform: rotate(12deg); }
+  84% { transform: rotate(-7deg); }
+}
+
+/* ---- Boats: rocking at anchor, pitching under way --------------------------------------------- */
+
+.conveyance-figure.boat.idle .cv-body {
+  animation: cv-rock 3600ms ease-in-out var(--cv-phase, 0ms) infinite;
+}
+
+@keyframes cv-rock {
+  0%, 100% { transform: rotate(-1.4deg) translateY(0); }
+  50% { transform: rotate(1.4deg) translateY(0.5px); }
+}
+
+.conveyance-figure.boat.travel .cv-body {
+  animation: cv-pitch 960ms ease-in-out var(--cv-phase, 0ms) infinite;
+}
+
+@keyframes cv-pitch {
+  0%, 100% { transform: rotate(-2.4deg) translateY(-0.3px); }
+  50% { transform: rotate(2deg) translateY(0.5px); }
+}
+
+/* The water drifts aft at one pace whatever the boat is doing, one wave's length a cycle. */
+.conveyance-figure.boat .cv-wave {
+  animation: cv-drift 3600ms linear var(--cv-phase, 0ms) infinite;
+}
+
+@keyframes cv-drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(8px); }
+}
+
+.conveyance-figure.boat .cv-sail {
+  transition: transform 400ms ease-out;
+}
+
+.conveyance-figure.boat.travel .cv-sail {
+  animation: cv-billow 960ms ease-in-out var(--cv-phase, 0ms) infinite;
+}
+
+@keyframes cv-billow {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(1.05); }
+}
+
+.conveyance-figure.boat .cv-flag {
+  animation: cv-flutter 1400ms ease-in-out var(--cv-phase, 0ms) infinite;
+}
+
+@keyframes cv-flutter {
+  0%, 100% { transform: scaleY(1) skewY(0deg); }
+  50% { transform: scaleY(0.8) skewY(4deg); }
+}
+
+/* Foam behind the stern: there under way, faded away standing. A fade, not a blink. */
+.conveyance-figure .cv-wake {
+  opacity: 0;
+  transition: opacity 500ms ease-out;
+}
+
+.conveyance-figure.travel .cv-wake {
+  opacity: 0.85;
+  animation: cv-wash 960ms ease-in-out var(--cv-phase, 0ms) infinite;
+}
+
+@keyframes cv-wash {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(1.25); }
+}
+
+/* Somebody who has asked for less movement gets them standing still. */
+@media (prefers-reduced-motion: reduce) {
+  .conveyance-figure [class^='cv-'],
+  .conveyance-figure.travel .cv-leg-a,
+  .conveyance-figure.travel .cv-leg-b {
+    animation: none;
+  }
+
+  .conveyance-figure .cv-wake { transition: none; }
+}

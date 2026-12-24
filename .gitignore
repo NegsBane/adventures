@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+
+# Build output and test coverage
+dist/
+coverage/
+*.tsbuildinfo
+
+# Desktop app installers (npm run dist:win)
+release/
+
+# AI tools: not part of the game, kept on this machine only
+# The driver that lets an AI play the game in headless Chrome, and what it writes
+tools/playtest/
+src/test/playtest/Play.tsx
+src/test/playtest/Route.tsx
+playtest-moves.txt
+playtest-state.txt
+# Assistants' own settings, instructions and working files
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+GEMINI.md
+.mcp.json
+.agents/
+.codex/
+.cursor/
+.cursorrules
+.gemini/
+.windsurf/
+.aider*
+.github/copilot-instructions.md
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor and OS clutter
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

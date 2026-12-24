@@ -1,0 +1,211 @@
+[
+  {
+    "id": "burning",
+    "name": "Burning",
+    "description": "Alight. It keeps costing until it goes out, which is soon.",
+    "maxRounds": 2,
+    "tick": {
+      "dice": "1d4",
+      "element": "fire"
+    },
+    "cure": "Goes out on its own, or at once in water."
+  },
+  {
+    "id": "poisoned",
+    "name": "Poisoned",
+    "description": "Something in the blood. Slow and steady rather than dramatic.",
+    "maxRounds": 6,
+    "tick": {
+      "dice": "1d3",
+      "element": "poison"
+    },
+    "attributes": {
+      "dexterity": -2
+    },
+    "cure": "Wears off, or an antidote ends it immediately."
+  },
+  {
+    "id": "venom",
+    "name": "Envenomed",
+    "description": "A worse poison, delivered on purpose.",
+    "maxRounds": 6,
+    "tick": {
+      "dice": "1d4",
+      "element": "poison"
+    },
+    "attributes": {
+      "dexterity": -2,
+      "strength": -1
+    },
+    "cure": "Wears off, or an antidote ends it immediately."
+  },
+  {
+    "id": "corroded",
+    "name": "Corroded",
+    "description": "Armour eaten into: pitted, stiff, and heavier than it was.",
+    "maxRounds": 5,
+    "attributes": {
+      "dexterity": -2
+    },
+    "speed": 1,
+    "cure": "Wears off. Repairing the armour prevents the next one."
+  },
+  {
+    "id": "frozen",
+    "name": "Frozen",
+    "description": "Stiff with cold. Everything takes a moment longer than it should.",
+    "maxRounds": 3,
+    "attributes": {
+      "dexterity": -4
+    },
+    "speed": 2,
+    "cure": "Thaws on its own; warmth ends it sooner."
+  },
+  {
+    "id": "entangled",
+    "name": "Entangled",
+    "description": "Caught in something. You can still fight; you cannot go anywhere.",
+    "maxRounds": 4,
+    "speed": 4,
+    "attributes": {
+      "dexterity": -2
+    },
+    "cure": "Torn free — a strength save each turn, or burnt away."
+  },
+  {
+    "id": "paralysed",
+    "name": "Held",
+    "description": "You hear the whole sentence. You simply cannot answer it.",
+    "maxRounds": 2,
+    "prevents": true,
+    "cure": "Passes on its own. Nothing makes it pass faster, which is why it is short."
+  },
+  {
+    "id": "blinded",
+    "name": "Blinded",
+    "description": "Dark, or too bright. Either way you are swinging at noise.",
+    "maxRounds": 2,
+    "attributes": {
+      "dexterity": -3
+    },
+    "cure": "Clears on its own."
+  },
+  {
+    "id": "frightened",
+    "name": "Frightened",
+    "description": "Nothing in your head but the door behind you.",
+    "maxRounds": 3,
+    "attributes": {
+      "strength": -2,
+      "charisma": -2
+    },
+    "cure": "Passes as the shock wears off. Standing your ground is the only cure."
+  },
+  {
+    "id": "slowed",
+    "name": "Slowed",
+    "description": "The ground has opinions about how fast you cross it.",
+    "maxRounds": 4,
+    "speed": 3,
+    "cure": "Wears off."
+  },
+  {
+    "id": "bleeding",
+    "name": "Bleeding",
+    "description": "It is not closing on its own.",
+    "maxRounds": 5,
+    "tick": {
+      "dice": "1d3",
+      "element": "force"
+    },
+    "attributes": {
+      "strength": -1
+    },
+    "cure": "Stops on its own, or at once with any healing."
+  },
+  {
+    "id": "weakened",
+    "name": "Weakened",
+    "description": "Your arms have opinions about how heavy that is.",
+    "maxRounds": 5,
+    "attributes": {
+      "strength": -3
+    },
+    "cure": "Comes back on its own. Rest brings it back faster."
+  },
+  {
+    "id": "charmed",
+    "name": "Charmed",
+    "description": "You can see exactly what it is. Your arm still will not do it.",
+    "maxRounds": 3,
+    "attributes": {
+      "strength": -4
+    },
+    "cure": "Passes as the spell thins. Being hurt by them ends it at once."
+  },
+  {
+    "id": "hexed",
+    "name": "Hexed",
+    "description": "Nothing has gone wrong yet. It is going to.",
+    "maxRounds": 4,
+    "saveBonus": -10,
+    "against": "all",
+    "cure": "Wears off, or is lifted the way any curse is."
+  },
+  {
+    "id": "emboldened",
+    "name": "Emboldened",
+    "description": "Somebody said the right thing at the right moment.",
+    "maxRounds": 5,
+    "boon": true,
+    "attributes": {
+      "strength": 2,
+      "charisma": 2
+    },
+    "cure": "Fades."
+  },
+  {
+    "id": "nimble",
+    "name": "Nimble",
+    "description": "The floor has stopped being in the way.",
+    "maxRounds": 4,
+    "boon": true,
+    "attributes": {
+      "dexterity": 3
+    },
+    "speed": -1,
+    "cure": "Fades."
+  },
+  {
+    "id": "hastened",
+    "name": "Hastened",
+    "description": "The room slows down. It is not the room.",
+    "maxRounds": 4,
+    "boon": true,
+    "speed": -2,
+    "attributes": {
+      "dexterity": 2
+    },
+    "cure": "Fades."
+  },
+  {
+    "id": "blessed",
+    "name": "Blessed",
+    "description": "Not luck. Something closer to being expected to succeed.",
+    "maxRounds": 6,
+    "boon": true,
+    "saveBonus": 10,
+    "against": "all",
+    "cure": "Fades."
+  },
+  {
+    "id": "warded",
+    "name": "Warded",
+    "description": "A hand-span of warm air between you and everything else.",
+    "maxRounds": 6,
+    "boon": true,
+    "saveBonus": 15,
+    "against": "all",
+    "cure": "Fades."
+  }
+]

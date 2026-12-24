@@ -1,0 +1,268 @@
+/*
+ * The guild roster and everything that recruits from it.
+ *
+ * Its own stretch because it is its own tab, and the only one with a two-column
+ * list inside a panel.
+ *
+ * One of four stretches of what was a single 3,258-line stylesheet. They are imported
+ * by `GameMap.css` **in their original order**, because the cascade is the order — a
+ * split that shuffled them would change the page.
+ */
+/* Guild roster */
+
+.roster-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.roster-entry {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  background: var(--color-background-alt);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+
+.roster-entry.selected {
+  border-color: var(--color-primary);
+  background: var(--color-primary-bg);
+}
+
+.roster-pick {
+  flex: 1;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.85rem;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+li .roster-pick:hover { color: var(--color-primary); }
+
+span.roster-pick { cursor: default; }
+
+.roster-meta { font-weight: 400; color: var(--color-text-secondary); }
+
+.guild-hint {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  margin-bottom: 0.5rem;
+}
+
+/* ---- Quests --------------------------------------------------------------- */
+
+.quest-panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.quest-panel h4 {
+  margin: 0.75rem 0 0.5rem;
+  font-size: 0.9rem;
+  color: var(--color-text);
+}
+
+.quest-panel h4:first-child { margin-top: 0; }
+
+.quest-empty {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.quest-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.quest-entry {
+  padding: 0.6rem 0.75rem;
+  background: var(--color-background-alt);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.quest-entry.completed { border-color: var(--color-success); }
+.quest-entry.failed    { border-color: var(--color-error); }
+
+.quest-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--color-text);
+}
+
+.quest-motivator {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+  font-style: italic;
+  margin: 0.3rem 0;
+}
+
+.quest-task {
+  font-size: 0.85rem;
+  color: var(--color-text);
+  margin-bottom: 0.4rem;
+}
+
+/* "Part 2 of 3", beside the objective rather than under it. */
+.quest-stage {
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: 999px;
+  background: var(--color-primary-bg);
+  color: var(--color-primary-text);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/*
+ * Where the work is.
+ *
+ * The single most-missed line in the quest log: a job named a thing to do and nowhere
+ * to do it. Styled like a place rather than like prose so the eye finds it — it is what
+ * the player will go looking for in the Travel list.
+ */
+.quest-where {
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+  margin: 0 0 0.4rem;
+}
+
+/*
+ * What a dungeon is for, on its Travel card.
+ *
+ * Two states, because a place you have finished should look finished from across the
+ * list — the point of giving dungeons an ending is that the map stops being an
+ * undifferentiated field of things to walk into.
+ *
+ * ## `grid-column: 1`, and why it is the whole of the fix
+ *
+ * Without it this span **auto-placed into column 2** — the button column — and, being
+ * the longest string on the card, forced that column wide enough to hold it. Column 1
+ * is `minmax(0, 1fr)`, so it gave up everything it had: the name collapsed to nothing
+ * behind its own ellipsis while the fixed-width coordinate beside it survived, and the
+ * goal was drawn over the button, which spans every row.
+ *
+ * Reported as *the dungeon name is covered and the values are not formatted well*, which
+ * is two symptoms of one missing line.
+ */
+.travel-goal {
+  grid-column: 1;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+}
+
+.travel-goal.done {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.travel-entry.cleared .travel-mark {
+  color: var(--color-success);
+}
+
+.quest-outcome {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  font-style: italic;
+  margin-top: 0.3rem;
+}
+
+.quest-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.quest-reward {
+  font-size: 0.8rem;
+  color: var(--color-warning);
+  margin-right: auto;
+}
+
+.quest-standing,
+.quest-status {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+}
+
+.quest-standing.hostile, .quest-status.failed  { background: var(--color-error-light); color: var(--color-error); }
+.quest-standing.cold     { background: var(--color-background-light); color: var(--color-text-secondary); }
+.quest-standing.warm,
+.quest-standing.devoted, .quest-status.completed { background: var(--color-success-bg); color: var(--color-success); }
+
+/* ---- Filling the column height ------------------------------------------ */
+
+/*
+ * Each card owns its own scrolling so the page never does.
+ *
+ * The pattern throughout: the card is a flex column pinned to the column height, its header
+ * keeps its natural size, and exactly one inner region takes `flex: 1` and scrolls.
+ */
+.party-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.party-panel-header {
+  flex: none;
+}
+
+.party-panel .party-members {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.context-tabs {
+  flex: none;
+}
+
+.context-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/*
+ * The two map views. Chrome above and below keeps its natural height; the grid takes the
+ * rest and centres itself in it, so the map is always as large as the space allows.
+ */
+.overworld-view,
+.location-view,
+.play-view {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.location-bar,
+.overworld-header,
+.overworld-footer,
+.play-header,
+.play-log {
+  flex: none;
+}

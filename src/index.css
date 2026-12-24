@@ -1,0 +1,143 @@
+:root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+
+  /* Static Color Variables - White Background Theme */
+  --color-primary: #4f46e5;
+  --color-primary-hover: #4338ca;
+  /* The accent as text, where it has to be read against the page. */
+  --color-primary-text: #4f46e5;
+  --color-primary-light: #6366f1;
+  --color-primary-bg: rgba(79, 70, 229, 0.1);
+  --color-primary-selected: #312e81;
+  --color-primary-selected-bg: rgba(49, 46, 129, 0.1);
+  --color-background: #ffffff;
+  --color-background-alt: #f8fafc;
+  --color-background-light: #f1f5f9;
+  --color-surface: #ffffff;
+  --color-text: #1f2937;
+  --color-text-secondary: #64748b;
+  --color-text-muted: #94a3b8;
+  --color-text-on-primary: #ffffff;
+  --color-text-on-selected: #ffffff;
+  --color-border: #e2e8f0;
+  --color-border-light: #cbd5e1;
+  --color-success: #059669;
+  --color-success-bg: rgba(5, 150, 105, 0.1);
+  --color-success-light: rgba(5, 150, 105, 0.15);
+  --color-warning: #d97706;
+  --color-error: #dc2626;
+  --color-error-light: rgba(220, 38, 38, 0.15);
+  --color-info: #2563eb;
+
+  /* The little panels over the map — the date, the action bar, the readout. */
+  --color-hud: rgba(255, 255, 255, 0.92);
+  --color-shadow: rgba(15, 23, 42, 0.12);
+  /* The ring round a portrait at the side of the map. */
+  --color-portrait-ring: rgba(255, 255, 255, 0.85);
+}
+
+/*
+ * The dark theme: the same tokens, redefined — chosen in Settings (`shared/utils/Theme.ts`).
+ *
+ * The game's art keeps its own colours in either theme — the map, the figures, the portraits,
+ * the health bars — and so do the panels that were dark already (the log, the turn strip, the
+ * story, help). What changes is the page around them: grounds, text, borders and the accent.
+ */
+:root[data-theme='dark'] {
+  --color-primary: #6366f1;
+  --color-primary-hover: #818cf8;
+  --color-primary-text: #a5b4fc;
+  --color-primary-light: #a5b4fc;
+  --color-primary-bg: rgba(129, 140, 248, 0.16);
+  --color-primary-selected: #a5b4fc;
+  --color-primary-selected-bg: rgba(165, 180, 252, 0.16);
+  --color-background: #12161f;
+  --color-background-alt: #171c27;
+  --color-background-light: #1f2533;
+  --color-surface: #1a1f2b;
+  --color-text: #e5e7eb;
+  --color-text-secondary: #a3acbd;
+  --color-text-muted: #788196;
+  --color-text-on-primary: #ffffff;
+  --color-text-on-selected: #12161f;
+  --color-border: #2e3647;
+  --color-border-light: #3c4558;
+  --color-success: #34d399;
+  --color-success-bg: rgba(52, 211, 153, 0.14);
+  --color-success-light: rgba(52, 211, 153, 0.2);
+  --color-warning: #fbbf24;
+  --color-error: #f87171;
+  --color-error-light: rgba(248, 113, 113, 0.18);
+  --color-info: #60a5fa;
+
+  --color-hud: rgba(26, 31, 43, 0.92);
+  --color-shadow: rgba(0, 0, 0, 0.45);
+  --color-portrait-ring: rgba(255, 255, 255, 0.3);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-text);
+  min-height: 100vh;
+  min-width: 320px;
+  margin: 0;
+  padding: 0;
+}
+
+/*
+ * A button is an element, not a look.
+ *
+ * This block used to give every `button` in the application a filled indigo body and a
+ * darker indigo hover. That is a pleasant default and a trap: any rule elsewhere that
+ * wants a *transparent* button has to restate `background` in both its base **and** its
+ * `:hover`, and forgetting the second one produces near-black text on dark indigo. That
+ * is not hypothetical — it is how the Character Builder tabs were reported broken, and
+ * three other rules in the project are one edit away from the same fault.
+ *
+ * So the look moved to where a look belongs: `shared/components/Button`, reached by
+ * using the `Button` component or by putting `btn btn--primary` on a raw element. What
+ * is left here is what a button needs whatever it looks like.
+ *
+ * Measured before removing: 25 raw `<button>` tags in the application, every one of them
+ * given a background by a class of its own or by a `.something button` rule. Nothing was
+ * relying on this.
+ *
+ * `font: inherit` stays because the browser default is not neutral — without it an
+ * unstyled button reverts to 13px system Arial, which is a look too, just a worse one.
+ */
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+#root {
+  width: 100%;
+  height: 100vh;
+  padding: 0;
+}
+
+h1 {
+  font-size: 2.5em;
+  line-height: 1.1;
+  margin-bottom: 0.5rem;
+  color: var(--color-text);
+}

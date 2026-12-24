@@ -1,0 +1,45 @@
+.item-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #cccccc;
+    transition: color 0.2s ease;
+    flex-shrink: 0;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.item-icon:hover {
+    color: #ffffff;
+}
+
+.item-custom-image {
+    border-radius: 4px;
+    object-fit: cover;
+    display: block;
+}
+
+/* Category-specific colors */
+.item-icon--weapon {
+    color: #e74c3c;
+}
+
+.item-icon--armor {
+    color: #3498db;
+}
+
+.item-icon--food {
+    color: #2ecc71;
+}
+
+.item-icon--weapon:hover {
+    color: #c0392b;
+}
+
+.item-icon--armor:hover {
+    color: #2980b9;
+}
+
+.item-icon--food:hover {
+    color: #27ae60;
+}

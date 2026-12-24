@@ -1,0 +1,1008 @@
+[
+  {
+    "id": "role:innkeeper",
+    "kind": "role",
+    "title": "the innkeeper",
+    "lines": [
+      "Beds upstairs, stew downstairs, and no questions either way.",
+      "You will want the room at the back. The one at the front hears the road.",
+      "Pay in the morning. Nobody has ever left without paying, and I would notice."
+    ]
+  },
+  {
+    "id": "role:taverner",
+    "kind": "role",
+    "title": "the taverner",
+    "lines": [
+      "Small beer or the other kind. The other kind has opinions.",
+      "Sit where you like. That corner is spoken for by somebody who is not here.",
+      "If you are looking for work, the board outside has more of it than I do."
+    ]
+  },
+  {
+    "id": "role:smith",
+    "kind": "role",
+    "title": "the smith",
+    "lines": [
+      "Edges I can do. Anything clever, you want a city.",
+      "Bring me scrap and I will tell you what it was before it was scrap.",
+      "Everything here was something else once. So was I."
+    ]
+  },
+  {
+    "id": "role:trader",
+    "kind": "role",
+    "title": "a trader",
+    "lines": [
+      "Prices are what they are. The road decides them, not me.",
+      "Buy here, sell three valleys east, and mind who you tell.",
+      "I have had that since spring. You would be doing us both a favour."
+    ]
+  },
+  {
+    "id": "role:apothecary",
+    "kind": "role",
+    "title": "the apothecary",
+    "lines": [
+      "Most of what ails people out here is the weather and the walking.",
+      "I can do something for a fever. I cannot do anything for a bad decision.",
+      "Take it with food. Take it without and you will remember me unkindly."
+    ]
+  },
+  {
+    "id": "role:tanner",
+    "kind": "role",
+    "title": "the tanner",
+    "lines": [
+      "You get used to it. Everyone says that. It is not entirely true.",
+      "Downwind of the whole town, and I am still here before any of them."
+    ]
+  },
+  {
+    "id": "role:miller",
+    "kind": "role",
+    "title": "the miller",
+    "lines": [
+      "Everything the town eats comes through this room, and they never think of it.",
+      "The wheel wants work. The wheel always wants work."
+    ]
+  },
+  {
+    "id": "role:ostler",
+    "kind": "role",
+    "title": "the ostler",
+    "lines": [
+      "I will see to them. They will be better company than you left them.",
+      "Horses know the road better than the people riding them. Usually."
+    ]
+  },
+  {
+    "id": "role:factor",
+    "kind": "role",
+    "title": "the factor",
+    "lines": [
+      "Somebody else's goods, and I am paid to know exactly how many.",
+      "Nothing moves off this floor without a mark against it."
+    ]
+  },
+  {
+    "id": "role:boatwright",
+    "kind": "role",
+    "title": "the boatwright",
+    "lines": [
+      "She will float. Whether she goes where you point her is between you and the sea.",
+      "Pitch the seams every spring and she will see you out. Forget, and she will see you down.",
+      "Mind the swell past the point. Shallows I can mend; the deep keeps what it takes."
+    ]
+  },
+  {
+    "id": "role:steward",
+    "kind": "role",
+    "title": "the steward",
+    "lines": [
+      "The town pays what the town has always paid. That is the whole answer.",
+      "I keep the ledger. I did not write the first page of it.",
+      "Ask who the levy goes to and you will be shown a seal. Ask again and the door."
+    ]
+  },
+  {
+    "id": "role:cleric",
+    "kind": "role",
+    "title": "the keeper of the chapel",
+    "lines": [
+      "The lamps stay lit. That is most of what I do and most of what matters.",
+      "People come in out of the weather and leave having prayed by accident.",
+      "There are older things written under the floor here than above it."
+    ]
+  },
+  {
+    "id": "role:guildmaster",
+    "kind": "role",
+    "title": "the guildmaster",
+    "lines": [
+      "Work is on the board. People, when there are any, are on my list.",
+      "Nobody stays on my list for long. Ask again another week; some weeks there is someone.",
+      "Everyone worth hiring is already hired. That is the trouble with a good season."
+    ]
+  },
+  {
+    "id": "role:witness",
+    "kind": "role",
+    "title": "a woman with a basket",
+    "lines": [
+      "You are the third this year. The others did not come down off the road.",
+      "That coat is not from anywhere. Do not let the reeve see the stitching.",
+      "I heard it too, the night you came. Like a bell, under water. Nobody else will say so.",
+      "Ask at the guildhall. And do not tell them I sent you."
+    ]
+  },
+  {
+    "id": "role:gaoler",
+    "kind": "role",
+    "title": "the gaoler",
+    "lines": [
+      "Two cells. One occupant. Not the one you would guess.",
+      "Most of them are in for being poor loudly rather than anything else."
+    ]
+  },
+  {
+    "id": "role:watchman",
+    "kind": "role",
+    "title": "a watchman",
+    "lines": [
+      "Nothing on the road since the rain. Nothing I saw, at any rate.",
+      "The wall is more for the look of it than anything, but it helps people sleep."
+    ]
+  },
+  {
+    "id": "role:attendant",
+    "kind": "role",
+    "title": "the bathhouse attendant",
+    "lines": [
+      "Warm floor, cold gossip. Both included.",
+      "Everything anybody knows in this town gets said in here first."
+    ]
+  },
+  {
+    "id": "role:elder",
+    "kind": "role",
+    "title": "an elder",
+    "lines": [
+      "This house is older than the street. The street was put round it.",
+      "I remember when the far field was the near field. Things move."
+    ]
+  },
+  {
+    "id": "role:crier",
+    "kind": "role",
+    "title": "the crier",
+    "lines": [
+      "Work, warnings, and one wanted notice older than the man on it.",
+      "If it happened, it is on the board by evening. If it is on the board, it happened."
+    ]
+  },
+  {
+    "id": "role:carpenter",
+    "kind": "role",
+    "title": "the carpenter",
+    "lines": [
+      "Green wood for the frame, seasoned for anything that has to stay straight.",
+      "That truss is for the mill. It has been for the mill since the spring.",
+      "I can do it quickly or I can do it once. Not both."
+    ]
+  },
+  {
+    "id": "role:potter",
+    "kind": "role",
+    "title": "the potter",
+    "lines": [
+      "Clay from the bend in the river. The good seam, not the one upstream.",
+      "Everything in this town that holds water came off that wheel.",
+      "The seconds are half price and they hold water just as well."
+    ]
+  },
+  {
+    "id": "role:cooper",
+    "kind": "role",
+    "title": "the cooper",
+    "lines": [
+      "A barrel that leaks is a barrel I did not make.",
+      "Oak for the ale, chestnut for the salt fish. Do not let anybody tell you otherwise.",
+      "The brewery has six of mine and has paid for four."
+    ]
+  },
+  {
+    "id": "role:fletcher",
+    "kind": "role",
+    "title": "the fletcher",
+    "lines": [
+      "Goose for the fletching. Everything else is a compromise and it flies like one.",
+      "Shafts want a winter drying. These have had two.",
+      "Buy them by the dozen. You will lose half of any dozen, whoever made them."
+    ]
+  },
+  {
+    "id": "role:butcher",
+    "kind": "role",
+    "title": "the butcher",
+    "lines": [
+      "Nothing on the hook today that was walking yesterday. That is a promise.",
+      "The good cuts go to the inn before dawn. This is what is left, and it is honest.",
+      "Salt it if you are going far. I will do it for you if you are going very far."
+    ]
+  },
+  {
+    "id": "role:baker",
+    "kind": "role",
+    "title": "the baker",
+    "lines": [
+      "Up before the watch and sold out before the middle of the morning.",
+      "The mill is grinding coarse again. You will taste it and you will say nothing.",
+      "Yesterday's is half price and better for the road anyway."
+    ]
+  },
+  {
+    "id": "role:weaver",
+    "kind": "role",
+    "title": "the weaver",
+    "lines": [
+      "The loom cost more than the roof over it. It will outlast the roof, too.",
+      "Plain cloth pays the rent. The dyed cloth is why I do it.",
+      "A month on the frame and somebody will ask why it is not cheaper."
+    ]
+  },
+  {
+    "id": "role:leatherworker",
+    "kind": "role",
+    "title": "the leatherworker",
+    "lines": [
+      "Boots, belts and harness. In that order, and the harness pays best.",
+      "Whatever the tannery sends me, I make it look deliberate.",
+      "Bring them back when the sole goes. I would rather mend mine than sell you worse."
+    ]
+  },
+  {
+    "id": "role:mason",
+    "kind": "role",
+    "title": "the mason",
+    "lines": [
+      "Those blocks are dressed and waiting on somebody who can afford them.",
+      "The wall is my grandfather's work. The repairs to it are mine.",
+      "Stone is patient. The people paying for stone are not."
+    ]
+  },
+  {
+    "id": "role:armourer",
+    "kind": "role",
+    "title": "the armourer",
+    "lines": [
+      "That harness you have on has been mended by somebody who was guessing.",
+      "Fitted, or it is worse than nothing. I will not sell you fitted-enough.",
+      "Plate for those who can stand in it, mail for everybody honest about that."
+    ]
+  },
+  {
+    "id": "role:jeweller",
+    "kind": "role",
+    "title": "the jeweller",
+    "lines": [
+      "The shutters go up at dusk with more ceremony than the gate gets.",
+      "I can tell you what it is worth or what you will get for it. Different numbers.",
+      "Half of what comes across this counter has a story and a quarter of it is true."
+    ]
+  },
+  {
+    "id": "role:brewer",
+    "kind": "role",
+    "title": "the brewer",
+    "lines": [
+      "Small beer for the week, the other kind for the feast day.",
+      "The whole street stopped smelling this years ago. You will too, given a week.",
+      "The tavern takes what I make and complains about all of it."
+    ]
+  },
+  {
+    "id": "role:reeve",
+    "kind": "role",
+    "title": "the reeve",
+    "lines": [
+      "One table, and everyone knows whose seat is whose. It settles most of it.",
+      "We meet when there is something to meet about, which is oftener than I would like.",
+      "Bring it to the hall rather than to the lane. The lane never decided anything."
+    ]
+  },
+  {
+    "id": "role:magistrate",
+    "kind": "role",
+    "title": "the magistrate",
+    "lines": [
+      "The room is arranged so everybody can see who is standing. That is the whole point.",
+      "I hear the same three quarrels in different coats, year on year.",
+      "The law is slower than you want and faster than the man opposite wants."
+    ]
+  },
+  {
+    "id": "role:clerk",
+    "kind": "role",
+    "title": "the clerk",
+    "lines": [
+      "Counted twice and entered once. Any other order and the ledger lies.",
+      "Every cart through the gate is a line in here, eventually.",
+      "I have not looked up in an hour. Do not take it personally."
+    ]
+  },
+  {
+    "id": "role:banker",
+    "kind": "role",
+    "title": "the banker",
+    "lines": [
+      "Stone where stone was not needed. That is the whole advertisement.",
+      "We hold it, we do not spend it, and we write down that we are holding it.",
+      "A note from this house is good four towns from here. Ask anywhere."
+    ]
+  },
+  {
+    "id": "role:host",
+    "kind": "role",
+    "title": "the host",
+    "lines": [
+      "Quieter than the inn, cleaner than the inn, and twice the price of the inn.",
+      "Breakfast is at a civilised hour. The inn will feed you at an uncivilised one.",
+      "The room at the back looks over the garden. It is the one worth having."
+    ]
+  },
+  {
+    "id": "role:sergeant",
+    "kind": "role",
+    "title": "the sergeant",
+    "lines": [
+      "Somebody is awake at every hour of it. Usually the wrong somebody.",
+      "Half of them have never been further than the second field.",
+      "If the bell goes, get behind the wall and stay behind it."
+    ]
+  },
+  {
+    "id": "role:shopkeeper",
+    "kind": "role",
+    "title": "the shopkeeper",
+    "lines": [
+      "A little of everything, and the last of most of it.",
+      "If I have not got it, the market has it on the day the market is on.",
+      "Everything on that shelf has been there since the spring. Make me an offer."
+    ]
+  },
+  {
+    "id": "role:quarrier",
+    "kind": "role",
+    "title": "the quarrier",
+    "lines": [
+      "Mind the edge. It is further down than it looks and it looks far enough.",
+      "Every wall in this town came out of that hole, and they still argue about the price.",
+      "We work the face in the morning. Afternoon the sun is on it and it spits."
+    ]
+  },
+  {
+    "id": "role:miner",
+    "kind": "role",
+    "title": "the miner",
+    "lines": [
+      "Down is warmer than up. That is the one good thing about it.",
+      "The seam turns east under the chapel. The chapel does not know.",
+      "If the lamp goes out you stand still. You do not walk. Men have walked."
+    ]
+  },
+  {
+    "id": "role:salter",
+    "kind": "role",
+    "title": "the salter",
+    "lines": [
+      "Boil it, skim it, boil it again. Eleven hours and a bucketful.",
+      "Fish keeps because of me. Say that to the fishmonger and watch his face.",
+      "You get used to the smell. You do not get used to the hands."
+    ]
+  },
+  {
+    "id": "role:collier",
+    "kind": "role",
+    "title": "the collier",
+    "lines": [
+      "It burns for four days and I sleep beside it for four days.",
+      "Let air at it and you have a bonfire and nothing to sell.",
+      "The smith swears by mine. He swears at the price too, but he comes back."
+    ]
+  },
+  {
+    "id": "role:sawyer",
+    "kind": "role",
+    "title": "the sawyer",
+    "lines": [
+      "Oak for the frame, elm for anything that will be wet. Never the other way.",
+      "That stack is four years off being any use to you.",
+      "Two men on a saw and the one underneath gets the sawdust. I have done my years."
+    ]
+  },
+  {
+    "id": "role:limeburner",
+    "kind": "role",
+    "title": "the limeburner",
+    "lines": [
+      "Stone in the top, mortar out the bottom, and a week of fire between.",
+      "Do not touch it wet. It does not burn you at once, which is the trouble.",
+      "Everything I own is white. My dog is white and he was not born white."
+    ]
+  },
+  {
+    "id": "role:fisher",
+    "kind": "role",
+    "title": "the fisher",
+    "lines": [
+      "Out before light, in before the market. That is the whole day.",
+      "What I have is what came up. There is no ordering from the sea.",
+      "Wind in the east and I am mending nets instead. Nobody buys mended nets."
+    ]
+  },
+  {
+    "id": "role:hunter",
+    "kind": "role",
+    "title": "the hunter",
+    "lines": [
+      "The wood is quieter this year. Quiet is not always good news.",
+      "There is a track by the old stones that is not a deer track.",
+      "I sell what I do not eat, and I eat first."
+    ]
+  },
+  {
+    "id": "role:cheesemaker",
+    "kind": "role",
+    "title": "the cheesemaker",
+    "lines": [
+      "Nine months on the shelf before it is worth carrying anywhere.",
+      "Taste the hard one. The soft one is for people who have not tasted the hard one.",
+      "The milk decides. I only keep it from going wrong in the wrong direction."
+    ]
+  },
+  {
+    "id": "role:drover",
+    "kind": "role",
+    "title": "the drover",
+    "lines": [
+      "Twelve days on the road with forty of them and I lost two. That is a good year.",
+      "They know the way better than I do. I am here for the gates.",
+      "Do not stand behind that one. I will not say it twice and neither will she."
+    ]
+  },
+  {
+    "id": "role:shepherd",
+    "kind": "role",
+    "title": "the shepherd",
+    "lines": [
+      "Up on the top there is nobody for a day in any direction. I prefer it.",
+      "The wall wants mending where it always wants mending.",
+      "Wool goes to the weaver, the lambs go to the market, and I go back up."
+    ]
+  },
+  {
+    "id": "role:beekeeper",
+    "kind": "role",
+    "title": "the beekeeper",
+    "lines": [
+      "Walk past. Do not stop, do not swing your arms, and do not breathe on them.",
+      "Wax for the chapel, honey for anybody with coin. The chapel pays late.",
+      "They know when there has been a death in the house. Laugh if you like."
+    ]
+  },
+  {
+    "id": "role:vintner",
+    "kind": "role",
+    "title": "the vintner",
+    "lines": [
+      "Last year was rain. The year before was rain. Ask me in three years.",
+      "Sour is not spoiled. Spoiled you would know from the doorway.",
+      "The good barrels are not down here and you are not going up there."
+    ]
+  },
+  {
+    "id": "role:bowyer",
+    "kind": "role",
+    "title": "the bowyer",
+    "lines": [
+      "Those staves have four years to go. Nothing I have is for sale today.",
+      "Yew from the hill, not the valley. Valley yew is firewood with ambitions.",
+      "Draw it once and I will tell you what weight you actually want."
+    ]
+  },
+  {
+    "id": "role:glassblower",
+    "kind": "role",
+    "title": "the glassblower",
+    "lines": [
+      "The furnace has not been out in nine years. If it goes out I start again.",
+      "Everything here was sand, and half of it will be sand again by Thursday.",
+      "Do not touch. It is the same colour hot and cold."
+    ]
+  },
+  {
+    "id": "role:dyer",
+    "kind": "role",
+    "title": "the dyer",
+    "lines": [
+      "Blue is dear because blue is difficult. That is the entire explanation.",
+      "My hands have been this colour since I was nine.",
+      "Downstream of me they complain and upstream of me they do not. Tell the reeve."
+    ]
+  },
+  {
+    "id": "role:fuller",
+    "kind": "role",
+    "title": "the fuller",
+    "lines": [
+      "The hammers stop at dark. Until then nobody on this street sleeps.",
+      "Cloth off the loom is a sieve. It is cloth when it comes off my wheel.",
+      "Takes three days and you cannot hurry any of them."
+    ]
+  },
+  {
+    "id": "role:ropemaker",
+    "kind": "role",
+    "title": "the ropemaker",
+    "lines": [
+      "The building is long because the rope is long. That is all a ropewalk is.",
+      "Hemp for the ships, horsehair for anything that has to hold a person.",
+      "Splice it, never knot it. A knot is where it breaks."
+    ]
+  },
+  {
+    "id": "role:wheelwright",
+    "kind": "role",
+    "title": "the wheelwright",
+    "lines": [
+      "A wheel is a dozen things that have to disagree about nothing at all.",
+      "The tyre goes on hot and shrinks. If you blink you miss the whole business.",
+      "Bring the axle. I cannot fit it to a description."
+    ]
+  },
+  {
+    "id": "role:saddler",
+    "kind": "role",
+    "title": "the saddler",
+    "lines": [
+      "Bring the horse. I have never once fitted a saddle to a man's opinion of a horse.",
+      "Cheap tack costs you the animal. That is not a sales line, it is arithmetic.",
+      "The military order in fifties and pay in years."
+    ]
+  },
+  {
+    "id": "role:cutler",
+    "kind": "role",
+    "title": "the cutler",
+    "lines": [
+      "The smith makes the steel. I make it worth carrying.",
+      "That edge will last if you strop it and will not if you do not.",
+      "Handle in horn, bolster in brass, and the price goes up in that order."
+    ]
+  },
+  {
+    "id": "role:tinker",
+    "kind": "role",
+    "title": "the tinker",
+    "lines": [
+      "Pots, pans, anything with a hole in it. I am here until market day.",
+      "Mend it now and it lasts a year. Mend it in winter and it lasts a month.",
+      "I have been in every settlement between here and the coast. Ask me anything."
+    ]
+  },
+  {
+    "id": "role:nailer",
+    "kind": "role",
+    "title": "the nailer",
+    "lines": [
+      "Four thousand a week, and every one of them by hand.",
+      "Lath nails, floor nails, clout nails. Say which or I will guess and charge for it.",
+      "You never think about nails until there are none. Then you think of nothing else."
+    ]
+  },
+  {
+    "id": "role:goldsmith",
+    "kind": "role",
+    "title": "the goldsmith",
+    "lines": [
+      "Keep your hands where I can see them. No offence is meant and none should be taken.",
+      "I weigh everything twice, in front of you, and you will watch me do it.",
+      "What is on the shelf is what somebody else did not come back for."
+    ]
+  },
+  {
+    "id": "role:engraver",
+    "kind": "role",
+    "title": "the engraver",
+    "lines": [
+      "A seal takes a week and cannot be copied. That is the whole of what you pay for.",
+      "Backwards, small, and in metal. Any two of those is easy.",
+      "I have cut seals for three mayors and I remember what all of them wanted."
+    ]
+  },
+  {
+    "id": "role:furrier",
+    "kind": "role",
+    "title": "the furrier",
+    "lines": [
+      "Cold in here on purpose. Warm and they spoil and then we are both sad.",
+      "Winter-caught or it is not worth having. Summer fur is a blanket for a dog.",
+      "The trapper brings them in. I decide which of them were worth walking for."
+    ]
+  },
+  {
+    "id": "role:hatter",
+    "kind": "role",
+    "title": "the hatter",
+    "lines": [
+      "There is a block on that shelf with your head's name on it, if you can pay.",
+      "Felt, and do not ask what is in the felt.",
+      "A man is known by the hat before he is known by the face. I did not invent it."
+    ]
+  },
+  {
+    "id": "role:tailor",
+    "kind": "role",
+    "title": "the tailor",
+    "lines": [
+      "I had your measure when you came through the door. Stand there anyway.",
+      "Cloth from the weaver, dye from the dyer, and the blame all comes to me.",
+      "Turn it and it will see you through another winter. Half the price of new."
+    ]
+  },
+  {
+    "id": "role:cobbler",
+    "kind": "role",
+    "title": "the cobbler",
+    "lines": [
+      "I mend more than I make and I am not ashamed of that.",
+      "Those will do another season if you let me at the heel.",
+      "New boots, three weeks. New boots by Thursday, a different price."
+    ]
+  },
+  {
+    "id": "role:glover",
+    "kind": "role",
+    "title": "the glover",
+    "lines": [
+      "Kid for the fine work, dog for anything you actually intend to use.",
+      "Small stitches. If you can see them from arm's length I have not earned it.",
+      "Show me your hands. No — properly, flat."
+    ]
+  },
+  {
+    "id": "role:basketmaker",
+    "kind": "role",
+    "title": "the basketmaker",
+    "lines": [
+      "Willow, soaked a week, worked in an afternoon.",
+      "I do the work on the step because the light is better and so is the company.",
+      "That one will carry a hundredweight of fish and smell of it forever."
+    ]
+  },
+  {
+    "id": "role:thatcher",
+    "kind": "role",
+    "title": "the thatcher",
+    "lines": [
+      "Reed lasts forty years. Straw lasts fifteen and costs a third. Choose.",
+      "I am on a roof most days. You will find me by looking up.",
+      "A ridge every dozen years whatever else you do. That is where it goes."
+    ]
+  },
+  {
+    "id": "role:brickmaker",
+    "kind": "role",
+    "title": "the brickmaker",
+    "lines": [
+      "Dug in the autumn, frosted over winter, moulded in spring, fired in summer.",
+      "The clay from the pit is not the clay from the river. They are not the same trade.",
+      "A kiln-load is thirty thousand and the whole year turns on it coming out right."
+    ]
+  },
+  {
+    "id": "role:greengrocer",
+    "kind": "role",
+    "title": "the greengrocer",
+    "lines": [
+      "What came in this morning is on the front. What did not is not here.",
+      "Ask me in March and the answer is turnips. It is always turnips in March.",
+      "Bruised at half, and bruised is not bad, whatever the innkeeper tells you."
+    ]
+  },
+  {
+    "id": "role:fishmonger",
+    "kind": "role",
+    "title": "the fishmonger",
+    "lines": [
+      "Landed at dawn. If you wanted it landed at noon you wanted a different sea.",
+      "Look at the eye. If the eye is dull, walk away, and not only from me.",
+      "The queue starts before the boat is in. I do not make the queue."
+    ]
+  },
+  {
+    "id": "role:spicer",
+    "kind": "role",
+    "title": "the spicer",
+    "lines": [
+      "Half of this came further than you have ever been and it is priced accordingly.",
+      "Smell, do not taste. Some of these are only pleasant in small quantities.",
+      "Pepper by the grain, saffron by the thread, and both of them by weight."
+    ]
+  },
+  {
+    "id": "role:ironmonger",
+    "kind": "role",
+    "title": "the ironmonger",
+    "lines": [
+      "It is all on a hook and none of it is labelled. Tell me what it is for.",
+      "Hinges, hasps, hooks, hoops. If it holds two things together I have it.",
+      "The smith makes it, I keep it, and you need it on a day he is not working."
+    ]
+  },
+  {
+    "id": "role:haberdasher",
+    "kind": "role",
+    "title": "the haberdasher",
+    "lines": [
+      "Buttons by the dozen, thread by the skein, and ribbon by whatever you can afford.",
+      "There is a system to these drawers. There is one person who knows it.",
+      "The tailor sends people here. The tailor also owes me money."
+    ]
+  },
+  {
+    "id": "role:bookseller",
+    "kind": "role",
+    "title": "the bookseller",
+    "lines": [
+      "Forty books, and I can tell you what is in every one of them.",
+      "That one is a copy of a copy and the second copyist was drunk.",
+      "Nobody buys. People come in and read standing up and I let them."
+    ]
+  },
+  {
+    "id": "role:pawnbroker",
+    "kind": "role",
+    "title": "the pawnbroker",
+    "lines": [
+      "Six months, and then it is mine and we are both sorry.",
+      "I lend against the thing, not against the story. Keep the story.",
+      "Everything on that wall meant a great deal to somebody very recently."
+    ]
+  },
+  {
+    "id": "role:pedlar",
+    "kind": "role",
+    "title": "the pedlar",
+    "lines": [
+      "Everything I own is on this tray and most of it is worth having.",
+      "I was in three settlements this week. Ask me about any of them.",
+      "No, I do not have a licence. Is the constable about?"
+    ]
+  },
+  {
+    "id": "role:merchant",
+    "kind": "role",
+    "title": "the merchant",
+    "lines": [
+      "I live over the business because the business does not close.",
+      "What moves through this house in a season would feed the settlement in a year.",
+      "I do not sell retail. Talk to the market, and tell them I sent you, and pay more."
+    ]
+  },
+  {
+    "id": "role:clothier",
+    "kind": "role",
+    "title": "the clothier",
+    "lines": [
+      "Six villages weave it and it is all measured on this floor.",
+      "A yard is a yard against that rod on the wall and nowhere else.",
+      "The weavers think I rob them. The buyers think I rob them. It balances."
+    ]
+  },
+  {
+    "id": "role:cornfactor",
+    "kind": "role",
+    "title": "the corn factor",
+    "lines": [
+      "The price of bread is settled in this room before noon. Everything else follows.",
+      "A sample sack tells you the whole load, if you know how to put your hand in it.",
+      "A bad harvest is not my doing and I will be blamed for it regardless."
+    ]
+  },
+  {
+    "id": "role:auctioneer",
+    "kind": "role",
+    "title": "the auctioneer",
+    "lines": [
+      "Nothing in this room belongs to anybody in this room. That is the point of it.",
+      "Two bids and a nod. Do not scratch your nose during a lot.",
+      "Sold as seen, and seen means you had your chance to look."
+    ]
+  },
+  {
+    "id": "role:physician",
+    "kind": "role",
+    "title": "the physician",
+    "lines": [
+      "Sit. Do not tell me what it is, tell me when it started.",
+      "Half of what I do is stopping people doing what they were going to do instead.",
+      "The bed at the end is free. It has been free for a week, which is unusual."
+    ]
+  },
+  {
+    "id": "role:healer",
+    "kind": "role",
+    "title": "the healer",
+    "lines": [
+      "Knock at any hour. I will complain, and I will open the door.",
+      "Willow for the ache, comfrey for the bone, and rest for both, which nobody takes.",
+      "Pay me when the harvest is in. You are not the first and you will not be the last."
+    ]
+  },
+  {
+    "id": "role:warden",
+    "kind": "role",
+    "title": "the warden",
+    "lines": [
+      "The gate shuts at dusk and opens at light. It is not a negotiation.",
+      "Everything that comes through gets looked at. Yes, including that.",
+      "Two of mine on the wall at all times. It has been that way since before me."
+    ]
+  },
+  {
+    "id": "role:tutor",
+    "kind": "role",
+    "title": "the tutor",
+    "lines": [
+      "Four of them, and one is here because his father pays and not because he learns.",
+      "Letters first, figures after. In that order, whatever the merchants say.",
+      "I was at the academy once. It is a long way from here in several directions."
+    ]
+  },
+  {
+    "id": "role:librarian",
+    "kind": "role",
+    "title": "the librarian",
+    "lines": [
+      "Chained to the desk, because the last set was not.",
+      "Read here or do not read. There is no third arrangement.",
+      "Somebody has been at the shelf in the corner. I know exactly which volume."
+    ]
+  },
+  {
+    "id": "role:scribe",
+    "kind": "role",
+    "title": "the scribe",
+    "lines": [
+      "Nobody has spoken in this room since first light and I would rather keep it so.",
+      "Four pages a day, and a bad quill costs you two of them.",
+      "The book I am copying is the only one. That is what makes it worth the winter."
+    ]
+  },
+  {
+    "id": "role:scholar",
+    "kind": "role",
+    "title": "the scholar",
+    "lines": [
+      "We teach the second-best of everything. The best is not taught.",
+      "The question has been open for two hundred years. I do not expect to close it.",
+      "Endowed by a family that wanted to be remembered, and it worked."
+    ]
+  },
+  {
+    "id": "role:hermit",
+    "kind": "role",
+    "title": "the hermit",
+    "lines": [
+      "The door is usually shut and you have found it open, which is your good fortune.",
+      "I came out here to stop having conversations. You see the difficulty.",
+      "There is a spring below the rock. Take water and take nothing else."
+    ]
+  },
+  {
+    "id": "role:hedgewitch",
+    "kind": "role",
+    "title": "the hedge wizard",
+    "lines": [
+      "Charms for the cattle, words for the weather. No guild will have me and I sleep well.",
+      "What they teach in a tower is the same thing with a fee attached.",
+      "Take it, wear it, and do not open it. It stops working when you open it."
+    ]
+  },
+  {
+    "id": "role:herbalist",
+    "kind": "role",
+    "title": "the herbalist",
+    "lines": [
+      "Laid out by property, not by colour. Colour is how people poison themselves.",
+      "Two of those beds are fenced and I am not going to explain which two.",
+      "Cut before flowering or you may as well cut hay."
+    ]
+  },
+  {
+    "id": "role:carter",
+    "kind": "role",
+    "title": "the carter",
+    "lines": [
+      "Every one of them is spoken for. I can put you down for the week after.",
+      "Loaded by weight, not by bulk. The axle does not care how big your crate is.",
+      "Four leagues a day with a full cart, and less if it has rained."
+    ]
+  },
+  {
+    "id": "role:dockhand",
+    "kind": "role",
+    "title": "the dockhand",
+    "lines": [
+      "Shallow draught only. Anything deeper stands off and we go out to it.",
+      "Everything gets carried the last twenty feet. That last twenty feet is my whole trade.",
+      "Tide in two hours. After that you are waiting until tomorrow."
+    ]
+  },
+  {
+    "id": "role:ferryman",
+    "kind": "role",
+    "title": "the ferryman",
+    "lines": [
+      "Ring the bell for the far bank. Ring it once — I heard it the first time.",
+      "In flood I do not cross, whatever you are carrying and whoever you are.",
+      "A coin each way, and the horse counts as two."
+    ]
+  },
+  {
+    "id": "role:farrier",
+    "kind": "role",
+    "title": "the farrier",
+    "lines": [
+      "Shoes. Only shoes. The smith is four doors down for anything else.",
+      "Bring her round in the morning when she is calm. Afternoon she is not.",
+      "A shoe lasts six weeks on that road. Less if you keep to the stones."
+    ]
+  },
+  {
+    "id": "townsfolk",
+    "kind": "townsfolk",
+    "lines": [
+      "Cold one, is it not.",
+      "Mind the third step by the well. Everybody says so and nobody fixes it.",
+      "You are not from the valley. No offence in it.",
+      "There was a cart through here at dawn and nobody knows whose.",
+      "They say the old workings are open again. They say that most years.",
+      "If you are buying, the market is better in the morning.",
+      "My brother went east for work. That was a while ago now.",
+      "Rain coming. My knee has never been wrong about it.",
+      "Watch yourself past the wall after dark. Or do not. It is your evening.",
+      "The levy is due and the harvest was not what it was."
+    ]
+  },
+  {
+    "id": "names",
+    "kind": "names",
+    "lines": [
+      "Aldith",
+      "Brannoc",
+      "Cynwise",
+      "Dunstan",
+      "Eadgyth",
+      "Frideswide",
+      "Godric",
+      "Hereward",
+      "Leofric",
+      "Mildgyth",
+      "Osgar",
+      "Wulfstan",
+      "Aelfric",
+      "Beorn",
+      "Ceolwen",
+      "Drogo",
+      "Edeva",
+      "Grimbald",
+      "Hild",
+      "Ketil",
+      "Morcar",
+      "Sigeric"
+    ]
+  }
+]
