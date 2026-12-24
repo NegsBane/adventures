@@ -105,7 +105,7 @@ import { storeItems, takeItems, storeLoads, takeLoads, breakLoad, bundleLoad, Go
 import { detectBuildings, purposeRefusal, assignPurpose, hasPurpose, PURPOSES, PurposeId } from '../../bases/utils/Buildings';
 import { gatherAt as gatherAtProducer, producerAt, countsSaid } from '../../bases/utils/Production';
 import { storeHolder, withStoreFrom } from '../../bases/utils/StoreHolder';
-import { buildStep, buildWorkPerAction, takeDownTile, BuildStep, TakeDown } from '../../bases/utils/Construction';
+import { buildStep, footprintOf, buildWorkPerAction, takeDownTile, BuildStep, TakeDown } from '../../bases/utils/Construction';
 import { tileRecipe, materialChoice } from '../../bases/data/TileRecipes';
 import { COMMODITY_BY_TAG, cargoSpace, cargoCapacity, loadsOf } from '../../trade/utils/Cargo';
 import { partyCamp } from '../../items/utils/CampGear';
@@ -4262,6 +4262,11 @@ export const useGameSession = (): GameSessionState => {
      * Plan a ghost at the base the party is in — see `bases/utils/Blueprints.ts`. From anywhere on
      * the map: a ghost is a promise, worked later by Builders or the party. A refusal is logged.
      */
+    /** Cells somebody stands on, where nothing can be built. In the live world the party steps aside for it. */
+    const standingOn = (map: MapInstance): Set<string> => new Set(map.entities
+        .filter(one => !one.incapacitated && !(liveRoad.current && one.faction === 'party'))
+        .map(one => `${one.position.x},${one.position.y}`));
+
     const planBaseTile = useCallback((position: Position, recipeId: string, choiceId: string): 'planned' | 'refused' => {
         const current = latestSession.current ?? session;
         const here = current?.currentLocation;
@@ -4270,7 +4275,7 @@ export const useGameSession = (): GameSessionState => {
         const recipe = tileRecipe(recipeId);
         const choice = recipe ? materialChoice(recipe, choiceId) : undefined;
         if (!current || !base || !map || !recipe || !choice) return 'refused';
-        const occupied = new Set(map.entities.filter(one => !one.incapacitated).map(one => `${one.position.x},${one.position.y}`));
+        const occupied = standingOn(map);
         const refused = planRefusal({ base, depth: map.level, position, recipe, choice, occupied });
         if (refused) {
             setAwards(previous => [...previous, logEntry(refused, 'info')].slice(-LOG_LIMIT));
@@ -4466,7 +4471,7 @@ export const useGameSession = (): GameSessionState => {
         const map = current ? getCurrentMap(current) : null;
         const blueprint = party?.blueprints?.find(one => one.id === blueprintId);
         if (!base || !map || !blueprint) return 'refused';
-        const occupied = new Set(map.entities.filter(one => !one.incapacitated).map(one => `${one.position.x},${one.position.y}`));
+        const occupied = standingOn(map);
         const stamped = stampBlueprint({ base, depth: map.level, origin, blueprint, occupied });
         if (stamped.placed > 0) persistBase(stamped.base);
         const parts = [
@@ -4808,12 +4813,12 @@ export const useGameSession = (): GameSessionState => {
         const choice = recipe ? materialChoice(recipe, choiceId) : undefined;
         if (!current || !base || !map || !recipe || !choice) return { status: 'refused', reason: 'There is nothing to build here.' };
 
-        const near = map.entities.some(one => one.faction === 'party' && !one.incapacitated
-            && Math.max(Math.abs(one.position.x - position.x), Math.abs(one.position.y - position.y)) === 1);
+        /* From beside any tile of it, for what is wider than one. */
+        const near = footprintOf(recipe, position).some(at => map.entities.some(one => one.faction === 'party' && !one.incapacitated
+            && Math.max(Math.abs(one.position.x - at.x), Math.abs(one.position.y - at.y)) === 1));
         if (!near) return { status: 'away' };
 
-        const occupied = new Set(map.entities.filter(one => !one.incapacitated)
-            .map(one => `${one.position.x},${one.position.y}`));
+        const occupied = standingOn(map);
         /* Decor some of which is unlocked (`bases/data/Decor.ts`). */
         const locked = decorRefusal(base, recipe, current.standings ?? {}, party?.knownRecipes ?? []);
         const step: BuildStep = locked ? { status: 'refused', reason: locked } : buildStep({ base, depth: map.level, position, recipe, choice, members, items, occupied });

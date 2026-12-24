@@ -12,14 +12,15 @@ import { hashSeed } from '../../../shared/utils/Rng';
 import { Player, useLiveCast } from '../hooks/useLiveCast';
 import { usePause } from '../hooks/useStageUp';
 import { useTasks } from '../hooks/useTasks';
-import { isWintry } from '../../game-map/utils/TerrainPictures';
-import { fromStage, Layout, layoutChanges, layoutOf, placeOrder, Spot, spotsOf, toStage, openToSky } from '../utils/Places';
+import { anchorBeyond, fromStage, Layout, layoutChanges, layoutOf, MARK_COLORS, placeOrder, Spot, spotsOf, toStage, openToSky } from '../utils/Places';
 import { lookOfTownsperson } from '../utils/Looks';
 import { stage } from '../utils/Stage';
 import { LiveCanvas } from './LiveCanvas';
 
 /** What else can be done with a cell close by: a base's work, a bed, a waypoint. */
 export interface Offer { label: string; run: () => void }
+/** The cells something would take if it went where the leader looks, and whether it can. */
+export interface Aim { cells: Position[]; fits: boolean }
 
 interface LivePlaceProps {
     play: PlaySessionState;
@@ -30,12 +31,18 @@ interface LivePlaceProps {
     /** The town's own clock, for where its sun stands. */
     townClock?: number;
     weather?: string;
+    /** Whether snow lies outside (`Places.snowLies`). */
+    snowy?: boolean;
     chosen: Record<string, string>;
     onChange: (character: Character) => void;
     onLeave?: () => void;
     stationed?: Map<string, StationedFigure>;
     onSpeak?: (characterId: string) => void;
     offerAt?: (position: Position) => Offer | null;
+    /** While something is being placed: what a cell close by would show. */
+    aimAt?: (position: Position) => Aim;
+    /** Cells with a frame on the ground: what is planned there, what is broken. */
+    marked?: { planned: string[]; broken: string[] };
     /** Handed the way to cast a spell on the spot, for the buttons outside the picture. */
     castRef?: React.MutableRefObject<((spell: Spell) => string | null) | null>;
     /** Handed the cell the leader looks at, for skills that are tried on something. */
@@ -63,8 +70,8 @@ const hourOf = (clock: number): number => Math.round(((7 + (clock % TOWN_DAY) / 
  * stage what the map holds, and the play session what the party has done on the stage.
  */
 export const LivePlace: React.FC<LivePlaceProps> = ({
-    play, map, templates, charactersById, items, townClock = 0, weather, chosen,
-    onChange, onLeave, stationed, onSpeak, offerAt, castRef, aheadRef
+    play, map, templates, charactersById, items, townClock = 0, weather, snowy = false, chosen,
+    onChange, onLeave, stationed, onSpeak, offerAt, aimAt, marked, castRef, aheadRef
 }) => {
     /* Which map the stage has up. Another one is not standing yet: whoever is there would come on in the old. */
     const [standsFor, setStandsFor] = useState<string | null>(null);
@@ -78,7 +85,7 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
     /* ---- The floor ---- */
     /* Snow on the ground is settled as the party arrives: a whole town does not turn white in a blink. */
     const snow = useRef<{ mapId: string; lies: boolean } | null>(null);
-    if (snow.current?.mapId !== map.id) snow.current = { mapId: map.id, lies: openToSky(map) && (weather === 'snow' || isWintry()) };
+    if (snow.current?.mapId !== map.id) snow.current = { mapId: map.id, lies: openToSky(map) && snowy };
     const snowed = snow.current.lies;
     const layout = useMemo(() => layoutOf(map, templates, snowed), [map, templates, snowed]);
     const laid = useRef<{ mapId: string; layout: Layout } | null>(null);
@@ -95,15 +102,15 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
             if (changes.length > 0) stage.tell(...changes);
         } else {
             setStandsFor(null);
-            stage.tell(placeOrder(map, layout, leader?.position ?? { x: layout.minX, y: layout.minY }, { hour, weather }));
+            stage.tell(placeOrder(map, layout, leader?.position ?? { x: layout.minX, y: layout.minY }, { hour, weather, snow: snowed ? 1 : 0 }));
         }
         laid.current = { mapId: map.id, layout };
         // eslint-disable-next-line react-hooks/exhaustive-deps -- the sky has its own effect, and where the leader stands is asked only once
     }, [map.id, layout]);
 
     useEffect(() => {
-        if (standing) stage.tell({ do: 'sky', hour, weather: weather ?? 'clear' });
-    }, [standing, hour, weather]);
+        if (standing) stage.tell({ do: 'sky', hour, weather: weather ?? 'clear', snow: snowed ? 1 : 0 });
+    }, [standing, hour, weather, snowed]);
 
     /* ---- Who is there ---- */
     const onStage = useRef(new Set<string>());
@@ -182,8 +189,53 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
         } else if (id === 'mark') play.searchHere(at);
         else if (id === 'board') play.readBoardAt(at);
         else if (id === 'leave') onLeave?.();
-        else if (id === 'offer') offered.current?.run();
+        else if (id === 'offer') {
+            /* Whoever of the party stands where it goes makes room. */
+            const cell = offered.current?.key.split(',').map(Number);
+            const here = laid.current?.layout;
+            const aim = cell && aimed({ x: cell[0], y: cell[1] });
+            if (aim?.underfoot) return play.say('You are standing on the ground it would take. Step back first.', 'info');
+            if (here && leader && aim?.fits) {
+                const taken = new Set(aim.cells.map(one => `${one.x},${one.y}`));
+                map.entities.filter(one => one.faction === 'party' && one.id !== leader.id).forEach((one, i) => {
+                    const at = cells.current.get(one.id);
+                    if (at && taken.has(`${at.x},${at.y}`)) stage.tell({ do: 'move', id: one.id, at: toStage(here, leader.position), crowd: i + 1 });
+                });
+            }
+            offered.current?.run();
+        }
     };
+
+    /** Where what is being placed would go, lying away from the leader, and never under their own feet. */
+    const under = leader?.position;
+    const aimed = useCallback((ahead: Position): (Aim & { at: Position; underfoot: boolean }) | null => {
+        const first = aimAt?.(ahead);
+        if (!aimAt || !first || !under) return null;
+        const at = anchorBeyond(under, ahead, first.cells);
+        const aim = at.x === ahead.x && at.y === ahead.y ? first : aimAt(at);
+        const underfoot = aim.cells.some(one => one.x === under.x && one.y === under.y);
+        return { at, cells: aim.cells, fits: aim.fits && !underfoot, underfoot };
+    }, [aimAt, under]);
+
+    /* ---- Frames on the ground ---- */
+    const framed = useRef('');
+    const frame = useCallback((ahead: Position) => {
+        const here = laid.current?.layout;
+        if (!here) return;
+        const colors = new Map<string, string>();
+        for (const key of marked?.planned ?? []) colors.set(key, MARK_COLORS.planned);
+        for (const key of marked?.broken ?? []) colors.set(key, MARK_COLORS.broken);
+        const aim = aimed(ahead);
+        aim?.cells.forEach(({ x, y }) => colors.set(`${x},${y}`, aim.fits ? MARK_COLORS.fits : MARK_COLORS.refused));
+        const cells = [...colors].map(([key, color]) => {
+            const [x, y] = key.split(',').map(Number);
+            return [...toStage(here, { x, y }), color];
+        });
+        const said = JSON.stringify(cells);
+        if (said === framed.current) return;
+        framed.current = said;
+        stage.tell({ do: 'marks', cells });
+    }, [marked, aimed]);
 
     /* What lies ahead of the leader, and whether something can be done with it. */
     const lookAhead = useCallback((x: number, y: number, yaw: number) => {
@@ -192,7 +244,8 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
         const ahead = fromStage(here, Math.floor(x - Math.sin(yaw) * 0.75), Math.floor(y - Math.cos(yaw) * 0.75));
         const under = fromStage(here, Math.floor(x), Math.floor(y));
         if (aheadRef) aheadRef.current = ahead;
-        const found = [ahead, under].map(at => ({ at, offer: offerAt?.(at) ?? null })).find(one => one.offer !== null);
+        frame(ahead);
+        const found = [ahead, under].map(at => ({ at, offer: offerAt?.(aimed(at)?.at ?? at) ?? null })).find(one => one.offer !== null);
         const key = found ? `${found.at.x},${found.at.y}` : '';
         const label = found?.offer?.label ?? '';
         const before = offered.current;
@@ -203,7 +256,7 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
         if (before) stage.tell({ do: 'unspot', id: `offer:${before.key}` });
         offered.current = found?.offer ? { key, label, run: found.offer.run } : null;
         if (found) stage.tell({ do: 'spot', id: `offer:${key}`, label, at: toStage(here, found.at), reach: 4.4 });
-    }, [offerAt, aheadRef]);
+    }, [offerAt, aheadRef, frame, aimed]);
 
     const latest = useRef({ lookAhead, activeId: play.activeEntityId });
     latest.current = { lookAhead, activeId: play.activeEntityId };
@@ -216,6 +269,7 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
             case 'stands':
                 cells.current.clear();
                 offered.current = null;
+                framed.current = '[]';
                 setStandsFor(laid.current?.mapId ?? null);
                 break;
             case 'cell': {
@@ -243,7 +297,9 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
     }, [castRef, cast]);
 
     /* ---- What can be used ---- */
-    const spots = useMemo(() => spotsOf(map, templates, onLeave !== undefined), [map, templates, onLeave]);
+    /* While something is being placed, the key that uses things places it, and nothing else. */
+    const placing = aimAt !== undefined;
+    const spots = useMemo(() => placing ? [] : spotsOf(map, templates, onLeave !== undefined), [map, templates, onLeave, placing]);
     const spotted = useRef(new Map<string, string>());
     useEffect(() => {
         if (!standing) {

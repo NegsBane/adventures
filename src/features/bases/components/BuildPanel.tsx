@@ -95,8 +95,8 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
             <div className="npc-panel base-build">
                 <p className="npc-note">
                     Materials come from the store first, then from the party&rsquo;s packs, and are used up
-                    when the work is done. Choose what to build, then click cleared ground: the party works
-                    it from beside it. Most tiles are built near the station they need, or in the same
+                    when the work is done. Choose what to build, then cleared ground for it: click it, or
+                    look at it and press E. The party works it from beside it. Most tiles are built near the station they need, or in the same
                     building as it.
                 </p>
                 <div className="npc-service">

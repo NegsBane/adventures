@@ -3,6 +3,17 @@
 What changed in each version of Adventures, newest first. Downloads are on the
 [Releases](https://github.com/NegsBane/adventures/releases) page.
 
+## 2.0.1 — 2026-12-24
+
+- **Build where you look.** At your base, building, planning, stamping and taking down now happen in the
+  3D world. A frame on the ground shows where it would go: green where it can, red where it cannot.
+  Planned tiles have a blue frame and broken ones an orange one.
+- **Winter has come to the country.** Snow lies on the land, the trees and the towns all winter and
+  while it snows, though never in the desert.
+- **Rain looks like rain,** and slants in a storm. Snowflakes are easier to see.
+- **Boulders are boulders,** not blocks.
+- A job of clearing or building no longer stops now and then because the party was a moment late.
+
 ## 2.0.0 — 2026-12-24
 
 - **The game is in 3D.** Towns, dungeons, camps and the open country are places you walk through,

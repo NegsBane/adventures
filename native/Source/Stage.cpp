@@ -205,7 +205,11 @@ void Stage::obey(StringView text) {
     } else if (what == "unspot") unspot(m["id"].asString());
     else if (what == "cell" && m_where == Where::Place) m_place.change(static_cast<u32>(whole(m, "x")), static_cast<u32>(whole(m, "y")), places::placeCell(m["kind"].asString()));
     else if (what == "cell" && m_where == Where::Land) m_land.put(whole(m, "x"), whole(m, "y"), m["kind"].asString().empty() ? 0u : places::placeCell(m["kind"].asString()));
-    else if (what == "lock") m_place.lock(static_cast<u32>(whole(m, "x")), static_cast<u32>(whole(m, "y")), m["on"].asBool(true));
+    else if (what == "marks") {
+        Array<places::Place::Mark> marks;
+        for (const JsonValue& one : m["cells"].items()) marks.push(places::Place::Mark{static_cast<i32>(one[0u].asInt()), static_cast<i32>(one[1u].asInt()), colorOf(one[2u], 0xFFD27A)});
+        if (m_where == Where::Place) m_place.mark(marks);
+    } else if (what == "lock") m_place.lock(static_cast<u32>(whole(m, "x")), static_cast<u32>(whole(m, "y")), m["on"].asBool(true));
     else if (what == "move") {
         Actor* const a = find(m["id"].asString());
         if (!a) return;
@@ -252,6 +256,8 @@ void Stage::sky(const JsonValue& m) {
     render::RenderSettings& settings = m_engine->renderer().settings;
     m_dark = number(m, "dark", m_dark);
     const StringView weather = m["weather"].asString("clear");
+    const f32 snow = m_where == Where::Place && m_place.plan().inside ? 0.0f : number(m, "snow", 0);
+    m_placeKit.frost(number(m, "frost", snow)), m_land.snow(snow);
     if (m_where == Where::Place && m_place.plan().inside) {
         // A little light from everywhere, that has found its way around many corners
         const f32 light = lerp(0.95f, 0.5f, saturate(m_dark));

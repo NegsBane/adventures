@@ -8,6 +8,7 @@
 
 import { Position, Room } from '../../room-editor/types/Room';
 import { MapInstance } from '../../world/types/World';
+import { Season } from '../../world/types/Weather';
 import { buildMapGrid, MapGrid } from '../../game-map/utils/MapGrid';
 import { circuitOf, isBarred, isLocked, workedCircuits } from '../../game-map/utils/Mechanisms';
 import { isFound } from '../../game-map/utils/Secrets';
@@ -84,7 +85,7 @@ export const toStage = (layout: Pick<Layout, 'minX' | 'minY'>, at: Position): [n
 export const fromStage = (layout: Pick<Layout, 'minX' | 'minY'>, x: number, y: number): Position => ({ x: x + layout.minX, y: y + layout.minY });
 
 /** What goes on beyond the map: the ground there is most of along its edge. The sea around a deck, sand around a desert town. */
-const aroundOf = ({ kinds, width, height }: Layout): string => {
+const aroundOf = ({ kinds, width, height }: Layout, snowed: boolean): string => {
     const count = new Map<string, number>();
     kinds.forEach((kind, at) => {
         const x = at % width;
@@ -92,11 +93,11 @@ const aroundOf = ({ kinds, width, height }: Layout): string => {
         if (x > 0 && y > 0 && x < width - 1 && y < height - 1) return;
         if (AROUND.has(kind)) count.set(kind, (count.get(kind) ?? 0) + 1);
     });
-    return [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'grass';
+    return [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? (snowed ? 'snow' : 'grass');
 };
 const AROUND = new Set(['grass', 'sand', 'snow', 'water', 'dirt', 'gravel']);
 
-export const placeOrder = (map: MapInstance, layout: Layout, start: Position, sky: { hour: number; weather?: string; dark?: boolean }): Order => {
+export const placeOrder = (map: MapInstance, layout: Layout, start: Position, sky: { hour: number; weather?: string; dark?: boolean; snow?: number }): Order => {
     const legend = [...new Set(layout.kinds)];
     const numbers = new Map(legend.map((kind, index) => [kind, index]));
     const cells: Array<number | [number, number]> = [];
@@ -120,10 +121,26 @@ export const placeOrder = (map: MapInstance, layout: Layout, start: Position, sk
             return toStage(layout, { x, y });
         }),
         start: [...toStage(layout, start), facing(layout, start)],
-        around: aroundOf(layout),
+        around: aroundOf(layout, (sky.snow ?? 0) > 0),
         ...sky
     };
 };
+
+/** Whether snow lies on the ground: while it falls, all winter but in the desert, and on the tundra until summer. */
+export const snowLies = (season: Season, biome: string | undefined, weather?: string): boolean =>
+    weather === 'snow' || (biome !== 'desert' && season === Season.Winter) || (biome === 'tundra' && season !== Season.Summer);
+
+/**
+ * Where to put the top left corner of something that takes several cells, for all of it to lie
+ * ahead of whoever looks at `ahead`: west and north of them it is moved on by its own size.
+ */
+export const anchorBeyond = (from: Position, ahead: Position, cells: Position[]): Position => ({
+    x: ahead.x < from.x ? ahead.x - Math.max(0, ...cells.map(one => one.x - ahead.x)) : ahead.x,
+    y: ahead.y < from.y ? ahead.y - Math.max(0, ...cells.map(one => one.y - ahead.y)) : ahead.y
+});
+
+/** Frames that shine on the ground: planned, broken, and where something would go or could not. */
+export const MARK_COLORS = { planned: '#7AB8FF', broken: '#FF9A3D', fits: '#7DFF8A', refused: '#FF4A3D' };
 
 /**
  * Whether a place lies under the open sky.

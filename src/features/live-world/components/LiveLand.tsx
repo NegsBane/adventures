@@ -24,6 +24,9 @@ interface LiveLandProps {
     landAt: LandAt;
     hour: number;
     weather: string;
+    /** Whether snow lies on the country, and on what grows where the party is (`Places.snowLies`). */
+    snowy: boolean;
+    frosty: boolean;
     boat: boolean;
     /** The animal the party owns, if any. */
     mount: { id: string; name: string } | null;
@@ -51,7 +54,7 @@ const ESCAPE = 6;
 
 /** The country, live: chunks come and go around the party, and what waits on the road meets it there. */
 export const LiveLand: React.FC<LiveLandProps> = ({
-    position, members, items, foes, landAt, hour, weather, boat, mount, chosen,
+    position, members, items, foes, landAt, hour, weather, snowy, frosty, boat, mount, chosen,
     onArrive, onChange, onSay, onDefeat, onEscaped, onEnter, onHarvest, onLead, castRef
 }) => {
     const [standing, setStanding] = useState(false);
@@ -59,8 +62,9 @@ export const LiveLand: React.FC<LiveLandProps> = ({
     const { paused, released } = usePause();
     const sails = useRef(false);
 
-    const latest = useRef({ landAt, boat, onSay, position, hour, weather });
-    latest.current = { landAt, boat, onSay, position, hour, weather };
+    const sky = useMemo(() => ({ hour, weather, snow: snowy ? 1 : 0, frost: frosty ? 1 : 0 }), [hour, weather, snowy, frosty]);
+    const latest = useRef({ landAt, boat, onSay, position, sky });
+    latest.current = { landAt, boat, onSay, position, sky };
 
     /* ---- The country ---- */
     const last = useRef<Position | null>(null);
@@ -73,10 +77,10 @@ export const LiveLand: React.FC<LiveLandProps> = ({
         given.current.clear();
         sails.current = false;
         setStanding(false);
-        stage.tell({ do: 'land', x: position.x, y: position.y, legend: LAND_LEGEND, hour: latest.current.hour, weather: latest.current.weather });
+        stage.tell({ do: 'land', x: position.x, y: position.y, legend: LAND_LEGEND, ...latest.current.sky });
     }, [position]);
 
-    useEffect(() => { if (standing) stage.tell({ do: 'sky', hour, weather }); }, [standing, hour, weather]);
+    useEffect(() => { if (standing) stage.tell({ do: 'sky', ...sky }); }, [standing, sky]);
 
     /* A vein worked out, a base that has grown: only what changed on the chunks that are there. */
     useEffect(() => {

@@ -25,7 +25,7 @@ import { tracerFor, stride } from '../utils/Reach';
 import { occupies } from '../utils/Footprint';
 import { buildMapGrid } from '../utils/MapGrid';
 import { isBedCell } from '../../bases/utils/Rest';
-import { LivePlace, Offer } from '../../live-world';
+import { Aim, LivePlace, Offer } from '../../live-world';
 import { isThrown, spellToThrow } from '../../live-world/utils/LiveCombat';
 import { decideHostileAction } from '../utils/HostileAi';
 import { isClaimedElsewhere } from '../../../shared/utils/KeyTargets';
@@ -309,6 +309,8 @@ interface PlayViewProps {
     /** The town's or the base's own clock, for where the live world's sun stands. */
     townClock?: number;
     weather?: string;
+    /** Whether snow lies outside, for the live world. */
+    snowy?: boolean;
     planned?: {
         ghosts: Map<string, { cell: CellType; title: string }>;
         /** Tiles raiders broke, by `"x,y"`, with what they are: worked, they are mended (`bases/utils/Breaking.ts`). */
@@ -368,6 +370,8 @@ interface PlayViewProps {
          */
         mode: 'build' | 'remove' | 'plan' | 'stamp';
         work: (position: Position) => 'working' | 'built' | 'removed' | 'refused' | 'away';
+        /** The cells it would take there, and whether it can go there: for the frame in the live world. */
+        aim: (position: Position) => Aim;
         onStop: () => void;
     } | null;
     /**
@@ -402,6 +406,8 @@ const CAMP_NIGHT_MS = 3200;
 
 /** How long each action of clearing takes to play out, so a clear is watched rather than skipped. */
 const CLEAR_STEP_MS = 120;
+/** How many looks in a row the party may be found standing before its way counts as blocked. */
+const PATIENCE = 4;
 
 const NO_SPELLS: Record<string, string> = {};
 
@@ -458,7 +464,8 @@ export const PlayView: React.FC<PlayViewProps> = ({
     chosenSpells = NO_SPELLS,
     onChooseSpell,
     townClock,
-    weather
+    weather,
+    snowy
 }) => {
     const play = usePlaySession({
         session, templates, charactersById, items, onSessionChange, onCharacterChange,
@@ -706,6 +713,8 @@ export const PlayView: React.FC<PlayViewProps> = ({
     const plannedRef = useRef(planned);
     plannedRef.current = planned;
     const lastSpot = useRef<string | null>(null);
+    /* How often in a row the party was found where it had been: see `PATIENCE`. */
+    const stillFor = useRef(0);
 
     useEffect(() => {
         if (!clearingJob) return;
@@ -782,8 +791,14 @@ export const PlayView: React.FC<PlayViewProps> = ({
                 setClearingJob(null);
                 return;
             }
-            if (!here || !play.map || key === lastSpot.current) {
+            /*
+             * Where it was at the last look. The way may be blocked, or the step may only be late: on a
+             * busy computer one look came before it, and the party left its work without a word.
+             */
+            stillFor.current = key === lastSpot.current ? stillFor.current + 1 : 0;
+            if (!here || !play.map || stillFor.current > PATIENCE) {
                 lastSpot.current = null;
+                stillFor.current = 0;
                 setClearingJob(null);
                 return;
             }
@@ -1623,9 +1638,19 @@ export const PlayView: React.FC<PlayViewProps> = ({
         ? play.map.name.slice(play.map.name.indexOf(', the ') + 2)
         : play.map.name.split(' — ')[1] ?? null;
 
+    const marked = planned ? { planned: [...planned.ghosts.keys()], broken: [...(planned.broken?.keys() ?? [])] } : undefined;
+
     /** What the live world offers with the E key on a cell close by: whatever a click on it would do. */
     const offerAt = (at: Position): Offer | null => {
         if (!play.map) return null;
+        if (placing) {
+            const name = placing.name.toLowerCase();
+            /* Red says no already; asked all the same, the game says why. */
+            const label = placing.mode === 'remove' ? 'Take this down'
+                : placing.mode === 'plan' ? `Plan here: ${name}`
+                    : placing.mode === 'stamp' ? `Stamp here: ${placing.name}` : `Build here: ${name}`;
+            return { label, run: () => handleCellClick(at) };
+        }
         const type = buildMapGrid(play.map, templates).cellAt(at)?.type;
         const run = () => handleCellClick(at);
         const somebody = stationed?.people.get(`${at.x},${at.y}`);
@@ -2079,7 +2104,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                         Your companions are acting…
                     </div>
                 )}
-                {live && !placing ? (
+                {live ? (
                     <LivePlace
                         play={play}
                         map={play.map}
@@ -2088,12 +2113,15 @@ export const PlayView: React.FC<PlayViewProps> = ({
                         items={items}
                         townClock={townClock}
                         weather={weather}
+                        snowy={snowy}
                         chosen={chosenSpells}
                         onChange={onCharacterChange}
                         onLeave={onLeave}
                         stationed={stationed?.people}
                         onSpeak={stationed?.onSpeak}
                         offerAt={offerAt}
+                        aimAt={placing?.aim}
+                        marked={marked}
                         castRef={liveCast}
                         aheadRef={liveAhead}
                     />

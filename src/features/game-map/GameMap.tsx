@@ -43,7 +43,7 @@ import { PlayView, type EnemyPace } from './components/PlayView';
 import { PlayLogEntry } from './hooks/usePlaySession';
 import { OverworldView } from './components/OverworldView';
 import { Character } from '../character-builder/types/Character';
-import { LiveLand, roadHour, useLiveWorld, weatherWord } from '../live-world';
+import { LiveLand, roadHour, snowLies, useLiveWorld, weatherWord } from '../live-world';
 import { packWorth } from '../live-world/utils/Packs';
 import { spoilsOf } from './utils/Spoils';
 import { PanelMenu, ContextTab } from './components/PanelMenu';
@@ -88,9 +88,11 @@ import { BaseOverview } from '../bases/components/BaseOverview';
 import { startedBuilds } from '../bases/utils/CatchUp';
 import { brokenTiles, tileCellsAt } from '../bases/utils/Breaking';
 import { isDefender } from '../bases/utils/Defenders';
-import { footprintOf } from '../bases/utils/Construction';
+import { buildStep, footprintOf } from '../bases/utils/Construction';
+import { planRefusal } from '../bases/utils/Blueprints';
+import { layerOf, storedTile } from '../bases/utils/BaseTiles';
 import { tileRecipe, materialChoice } from '../bases/data/TileRecipes';
-import { CellType } from '../room-editor/types/Room';
+import { CellType, Position } from '../room-editor/types/Room';
 import { StationedFigure } from './components/DungeonView';
 import type { Tracked } from '../gathering/utils/Tracking';
 import { partyCamp } from '../items/utils/CampGear';
@@ -489,6 +491,9 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
     setSeasonLook(session && mapHere && session.currentLocation?.kind === 'base' && mapHere.level === 0
         ? { season: seasonForDay(session.dayNumber), biome: bases.find(one => one.id === session.currentLocation?.id)?.biome ?? '' }
         : null);
+    /* Whether snow lies where the party is, for the live world. */
+    const snowyHere = session !== null
+        && snowLies(seasonForDay(session.dayNumber), overworld.landAt(overworld.partyPosition).tile.biome, weatherWord(overworld.weather.id));
     const townStreet = inCity && mapHere !== null && !isUnderground(mapHere);
     /* A base's surface is under the sky too, with the town's day and night (`Light.TOWN_WATCH`). */
     const baseYard = session?.currentLocation?.kind === 'base' && mapHere !== null && !isUnderground(mapHere);
@@ -1106,6 +1111,8 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                     landAt={overworld.landAt}
                     hour={roadHour(session.dayNumber, (session.dayProgress ?? 0) / DAY_TRAVEL_COST)}
                     weather={weatherWord(overworld.weather.id)}
+                    snowy={snowLies(seasonForDay(session.dayNumber), undefined, weatherWord(overworld.weather.id))}
+                    frosty={snowyHere}
                     boat={overworld.boat !== null}
                     mount={overworld.mount}
                     chosen={chosenSpells}
@@ -1222,6 +1229,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                     /* A camp on the road, or the first square: the hour the road has it, on the town's clock. */
                     : (roadHour(session.dayNumber, (session.dayProgress ?? 0) / DAY_TRAVEL_COST) + 17) % 24 / 24 * TOWN_DAY}
                 weather={weatherWord(overworld.weather.id)}
+                snowy={snowyHere}
                 siege={siegeHere}
                 actionsSlot={actionsSlot}
                 titleStart={titleStart}
@@ -1339,6 +1347,26 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                             : placing.mode === 'stamp'
                                 ? (stampBlueprintAt(placing.blueprintId ?? '', position) === 'placed' ? 'built' : 'refused')
                                 : workBuildTile(position, placing.recipeId, placing.choiceId).status),
+                    aim: position => {
+                        const layer = layerOf(baseHere, mapHere!.level);
+                        if (placing.mode === 'remove') return { cells: [position], fits: Boolean(layer && storedTile(layer, position)?.built) };
+                        const occupied = new Set(mapHere!.entities.filter(one => one.faction !== 'party').map(one => `${one.position.x},${one.position.y}`));
+                        const fitsAt = (at: Position, recipeId: string, choiceId: string): boolean => {
+                            const recipe = tileRecipe(recipeId);
+                            const choice = recipe && materialChoice(recipe, choiceId);
+                            if (!recipe || !choice) return false;
+                            /* The same questions that the work itself asks: green is a promise. */
+                            const what = { base: baseHere, depth: mapHere!.level, position: at, recipe, choice, occupied };
+                            return placing.mode === 'build' ? buildStep({ ...what, members, items }).status !== 'refused' : !planRefusal(what);
+                        };
+                        if (placing.mode === 'stamp') {
+                            const tiles = party?.blueprints?.find(one => one.id === placing.blueprintId)?.tiles ?? [];
+                            const cells = tiles.map(one => ({ x: position.x + one.dx, y: position.y + one.dy }));
+                            /* A stamp leaves out what cannot go: it fits where any of it does. */
+                            return { cells, fits: tiles.some((one, i) => fitsAt(cells[i], one.recipe, one.variant)) };
+                        }
+                        return { cells: footprintOf(tileRecipe(placing.recipeId), position), fits: fitsAt(position, placing.recipeId, placing.choiceId) };
+                    },
                     onStop: () => setPlacing(null)
                 } : null}
                 camp={session.currentLocationId === CAMP_LOCATION_ID && campTerms

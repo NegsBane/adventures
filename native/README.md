@@ -53,7 +53,8 @@ One JSON object for each message, obeyed in order. `do` says what it is.
 | `spot` `unspot` | `id label at\|near dx dy reach item color` | Something to use, with `item` a thing that glints there |
 | `cell` `lock` | `x y kind`, `x y on` | One cell became another; a door locks or opens |
 | `sail` | `on` | Puts to sea with everybody aboard, or lands |
-| `sky` | `hour weather dark` | `weather`: clear, dull, rain, snow, storm, fog |
+| `sky` | `hour weather dark snow frost` | `weather`: clear, dull, rain, snow, storm, fog. `snow`: how much lies on open country, 0 to 1. `frost`: the same on trees, hedges and boulders, as `snow` if it is left out. `place` and `land` take all of these too |
+| `marks` | `cells[[x,y,color]…]` | Frames that shine on the ground of a place, instead of those before |
 | `pause` | `on mouse` | Holds everything still; `mouse` takes it again |
 | `options` | `quality sensitivity inverted volume` | |
 | `rules` | `own` | For scenes without an app: blows do damage by themselves |

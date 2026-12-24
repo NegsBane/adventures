@@ -72,6 +72,9 @@ const EVERY_TOPIC: HelpTopic[] = [
             'What glints or has a name over it can be used with **E**: doors, chests, stairs, '
             + 'people, a friend on the ground, a horse, the helm of a boat. Crates, pots and '
             + 'barrels break. They are whole again when you come back.',
+            'At your own base, choose something under **Build** and look at the ground: a frame shows '
+            + 'where it would go, green where it can and red where it cannot, and **E** sets the party '
+            + 'to work. Blue frames are planned, orange ones are broken.',
             'On a boat, **E** at the helm lets go of it, and you can walk about the deck. If '
             + 'somebody goes overboard, swim to the hull and climb with **E**.',
             'Press **Escape** to have the mouse back; the world waits until you click it again. '

@@ -14,13 +14,14 @@ import { generateWildernessRoom } from '../../game-map/data/WildernessMaps';
 import { BUILT_IN_SPELLS } from '../../magic/data/BuiltInSpells';
 import { CONVEYANCES } from '../../party/types/Conveyance';
 import { Biome } from '../../world/types/Biome';
+import { Season } from '../../world/types/Weather';
 import { tileAtWorld } from '../../world/utils/ChunkGeneration';
 import { createRng } from '../../../shared/utils/Rng';
 import { boltOf, healthPart, isThrown, mannerOf, spellBlow, spellToHeal, spellToThrow, strikeBlow } from '../utils/LiveCombat';
 import { chunkOrder, heightOf, LAND_LEGEND, roadHour, weatherWord, wordOn } from '../utils/Lands';
 import { lookOfCharacter, lookOfMount, lookOfTownsperson } from '../utils/Looks';
 import { packEntities, packFor, packRange, packWorth } from '../utils/Packs';
-import { facing, layoutChanges, layoutOf, openToSky, placeOrder, spotsOf } from '../utils/Places';
+import { anchorBeyond, facing, layoutChanges, layoutOf, openToSky, placeOrder, snowLies, spotsOf } from '../utils/Places';
 
 const person = (race = 'human', job = 'fighter'): Character =>
     CharacterStorage.createBaseCharacter('Wren', 'user', race, job, 'soldier', 'local_hero', 'human_warrior');
@@ -195,6 +196,31 @@ describe('places', () => {
         expect(green.kinds).toContain('grass');
         expect(white.kinds).not.toContain('grass');
         expect(white.kinds.map((kind, at) => (kind === 'snow' ? green.kinds[at] : kind))).toEqual(green.kinds);
+    });
+
+    it('has snow beyond the map as well, where nothing else is known', () => {
+        const layout = { ...layoutOf(town, templates), kinds: layoutOf(town, templates).kinds.map(() => 'wall') };
+        expect(placeOrder(town, layout, { x: 6, y: 3 }, { hour: 9, snow: 1 }).around).toBe('snow');
+        expect(placeOrder(town, layout, { x: 6, y: 3 }, { hour: 9 }).around).toBe('grass');
+    });
+
+    it('has snow lie in winter and while it falls, on the tundra until summer, and not in the desert', () => {
+        expect(snowLies(Season.Winter, Biome.Grassland, 'clear')).toBe(true);
+        expect(snowLies(Season.Winter, Biome.Desert, 'clear')).toBe(false);
+        expect(snowLies(Season.Spring, Biome.Grassland, 'rain')).toBe(false);
+        expect(snowLies(Season.Spring, Biome.Grassland, 'snow')).toBe(true);
+        expect(snowLies(Season.Autumn, Biome.Tundra, 'clear')).toBe(true);
+        expect(snowLies(Season.Summer, Biome.Tundra, 'clear')).toBe(false);
+    });
+
+    it('lays what is wide away from whoever places it', () => {
+        const wide = (at: { x: number; y: number }) => [at, { x: at.x + 1, y: at.y }];
+        const from = { x: 5, y: 5 };
+        const put = (ahead: { x: number; y: number }) => anchorBeyond(from, ahead, wide(ahead));
+        expect(put({ x: 6, y: 5 })).toEqual({ x: 6, y: 5 });
+        expect(put({ x: 4, y: 5 })).toEqual({ x: 3, y: 5 });
+        expect(put({ x: 5, y: 4 })).toEqual({ x: 5, y: 4 });
+        expect(anchorBeyond(from, { x: 5, y: 4 }, [{ x: 5, y: 4 }, { x: 5, y: 6 }])).toEqual({ x: 5, y: 2 });
     });
 
     it('looks where there is room', () => {
