@@ -16,6 +16,7 @@ import { findPlacements, hasBeenResolved, hasDeparted, PlacementMarker } from '.
 import { isUnderground } from '../../game-map/utils/Light';
 import { hashSeed } from '../../../shared/utils/Rng';
 import { Order } from '../types';
+import type { Home } from './Homes';
 
 /** A map laid out for the stage: every cell's kind, row after row, from its north-west corner. */
 export interface Layout {
@@ -69,11 +70,14 @@ export const layoutOf = (map: MapInstance, templates: Map<string, Room>, snowed 
     }
     /* Every place by the road has a way out all around, but for the deck of a ship. */
     const deck = map.locationId === 'wilderness' && !kinds.includes('exit');
-    /* Out in the open the whole edge is the way out, and it is country like the rest: no row of gates. */
-    if (map.locationId === 'wilderness' || map.locationId === 'camp') {
-        const inside = (at: number): string => [at - 1, at + 1, at - width, at + width, at - width - 1, at - width + 1, at + width - 1, at + width + 1]
-            .map(one => kinds[one]).find(kind => kind && kind !== 'exit' && kind !== 'void' && !SHUT.has(kind)) ?? 'grass';
-        kinds.forEach((kind, at) => { if (kind === 'exit') kinds[at] = inside(at); });
+    /* Out in the open the whole edge is the way out, and it is country like the rest: no row of gates.
+       So it is around a town without a wall; one with a wall has gates, a few cells wide. */
+    const exits = kinds.filter(kind => kind === 'exit').length;
+    if (map.locationId === 'wilderness' || map.locationId === 'camp' || (openToSky(map) && exits > width)) {
+        const ground = (at: number): string | undefined => [at - 1, at + 1, at - width, at + width, at - width - 1, at - width + 1, at + width - 1, at + width + 1]
+            .map(one => before[one]).find(kind => kind && kind !== 'exit' && kind !== 'void' && !SHUT.has(kind));
+        const before = [...kinds];
+        kinds.forEach((kind, at) => { if (kind === 'exit') kinds[at] = ground(at) ?? 'grass'; });
     }
     if (deck) kinds.forEach((kind, at) => { if (kind === 'floor') kinds[at] = 'planks'; });
     if (snowed) kinds.forEach((kind, at) => { if (SNOWED.has(kind)) kinds[at] = 'snow'; });
@@ -97,14 +101,41 @@ const aroundOf = ({ kinds, width, height }: Layout, snowed: boolean): string => 
 };
 const AROUND = new Set(['grass', 'sand', 'snow', 'water', 'dirt', 'gravel']);
 
-export const placeOrder = (map: MapInstance, layout: Layout, start: Position, sky: { hour: number; weather?: string; dark?: boolean; snow?: number }): Order => {
-    const legend = [...new Set(layout.kinds)];
+/**
+ * What only the eye needs, on the free floor of a map drawn by hand: the square where a run begins
+ * is twelve bare cells on the flat map, and it is the first thing anybody sees of the world.
+ * The rules do not know of it, so it stays off the way from the start to the stair and the gate.
+ */
+const SCENERY: Record<string, { floor: string; things: Array<[number, number, string]> }> = {
+    loc_starter_town: {
+        floor: 'cobbles',
+        things: [
+            [1, 1, 'tree'], [2, 1, 'flowers'], [10, 1, 'flowers'], [11, 1, 'tree'], [3, 1, 'bench'],
+            [2, 3, 'fountain'], [1, 5, 'tree'], [2, 5, 'flowers'], [4, 5, 'bench'], [8, 5, 'lantern_post'],
+            [9, 1, 'lantern_post'], [10, 5, 'crate'], [11, 5, 'barrel'], [11, 4, 'barrel']
+        ]
+    }
+};
+const dressed = (map: MapInstance, layout: Layout): string[] => {
+    const scenery = map.level === 0 ? SCENERY[map.locationId] : undefined;
+    if (!scenery) return layout.kinds;
+    const kinds = layout.kinds.map(kind => (kind === 'floor' ? scenery.floor : kind));
+    scenery.things.forEach(([x, y, kind]) => {
+        const at = y * layout.width + x;
+        if (kinds[at] === scenery.floor) kinds[at] = kind;
+    });
+    return kinds;
+};
+
+export const placeOrder = (map: MapInstance, layout: Layout, start: Position, sky: { hour: number; weather?: string; dark?: boolean; snow?: number }, homes: Home[] = []): Order => {
+    const kinds = dressed(map, layout);
+    const legend = [...new Set(kinds)];
     const numbers = new Map(legend.map((kind, index) => [kind, index]));
     const cells: Array<number | [number, number]> = [];
-    for (let i = 0; i < layout.kinds.length;) {
+    for (let i = 0; i < kinds.length;) {
         let often = 1;
-        while (layout.kinds[i + often] === layout.kinds[i]) often++;
-        const kind = numbers.get(layout.kinds[i])!;
+        while (kinds[i + often] === kinds[i]) often++;
+        const kind = numbers.get(kinds[i])!;
         cells.push(often === 1 ? kind : [kind, often]);
         i += often;
     }
@@ -121,14 +152,15 @@ export const placeOrder = (map: MapInstance, layout: Layout, start: Position, sk
             return toStage(layout, { x, y });
         }),
         start: [...toStage(layout, start), facing(layout, start)],
+        ...(homes.length > 0 ? { homes: homes.map(one => [one.kind, one.x, one.y, one.w, one.h, one.door, one.luck]) } : {}),
         around: aroundOf(layout, (sky.snow ?? 0) > 0),
         ...sky
     };
 };
 
-/** Whether snow lies on the ground: while it falls, all winter but in the desert, and on the tundra until summer. */
+/** Whether snow lies on the ground: while it falls, and on the tundra until summer. Winter alone is no snow. */
 export const snowLies = (season: Season, biome: string | undefined, weather?: string): boolean =>
-    weather === 'snow' || (biome !== 'desert' && season === Season.Winter) || (biome === 'tundra' && season !== Season.Summer);
+    weather === 'snow' || (biome === 'tundra' && season !== Season.Summer);
 
 /**
  * Where to put the top left corner of something that takes several cells, for all of it to lie
@@ -139,8 +171,49 @@ export const anchorBeyond = (from: Position, ahead: Position, cells: Position[])
     y: ahead.y < from.y ? ahead.y - Math.max(0, ...cells.map(one => one.y - ahead.y)) : ahead.y
 });
 
-/** Frames that shine on the ground: planned, broken, and where something would go or could not. */
-export const MARK_COLORS = { planned: '#7AB8FF', broken: '#FF9A3D', fits: '#7DFF8A', refused: '#FF4A3D' };
+/**
+ * Frames that shine on the ground: planned, broken, marked to be cleared, and where something
+ * would go or could not. The pale two are the rest of a row, before it is asked for.
+ */
+export const MARK_COLORS = {
+    planned: '#7AB8FF', broken: '#FF9A3D', wanted: '#FFD23D', fits: '#7DFF8A', refused: '#FF4A3D',
+    rowFits: '#C4F5C9', rowRefused: '#F5B8B2',
+    /** Around a cell that has work in it and no other frame. */
+    working: '#F2E3B8'
+};
+
+/** A frame on a cell of the map, and what it shows beside its color. */
+export interface GroundMark {
+    /** The cell, as `x,y` on the map. */
+    key: string;
+    color: string;
+    /** A kind of cell: what is planned there is shown standing on it, and stops nobody. */
+    shows?: string;
+    /** 0 to 1: how far the work on the cell is, as a bar over it. */
+    done?: number;
+}
+
+/**
+ * The frames of a place, as the stage is told them. One frame a cell: a later mark takes the
+ * cell and its color, and keeps what an earlier one showed where it shows nothing itself.
+ */
+export const marksOrder = (layout: Pick<Layout, 'minX' | 'minY'>, marks: GroundMark[]): Order => {
+    const byCell = new Map<string, GroundMark>();
+    marks.forEach(mark => {
+        const before = byCell.get(mark.key);
+        byCell.set(mark.key, { ...mark, shows: mark.shows ?? before?.shows, done: mark.done ?? before?.done });
+    });
+    return {
+        do: 'marks',
+        cells: [...byCell.values()].map(({ key, color, shows, done }) => {
+            const [x, y] = key.split(',').map(Number);
+            const cell: Array<string | number> = [...toStage(layout, { x, y }), color];
+            if (shows !== undefined || done !== undefined) cell.push(shows ?? '');
+            if (done !== undefined) cell.push(Math.round(Math.max(0, Math.min(1, done)) * 100) / 100);
+            return cell;
+        })
+    };
+};
 
 /**
  * Whether a place lies under the open sky.

@@ -12,7 +12,9 @@ import { hashSeed } from '../../../shared/utils/Rng';
 import { Player, useLiveCast } from '../hooks/useLiveCast';
 import { usePause } from '../hooks/useStageUp';
 import { useTasks } from '../hooks/useTasks';
-import { anchorBeyond, fromStage, Layout, layoutChanges, layoutOf, MARK_COLORS, placeOrder, Spot, spotsOf, toStage, openToSky } from '../utils/Places';
+import { homesOf } from '../utils/Homes';
+import { anchorBeyond, fromStage, GroundMark, Layout, layoutChanges, layoutOf, MARK_COLORS, marksOrder, placeOrder, Spot, spotsOf, toStage, openToSky } from '../utils/Places';
+import { createArrival } from '../utils/Arrival';
 import { lookOfTownsperson } from '../utils/Looks';
 import { stage } from '../utils/Stage';
 import { LiveCanvas } from './LiveCanvas';
@@ -20,7 +22,14 @@ import { LiveCanvas } from './LiveCanvas';
 /** What else can be done with a cell close by: a base's work, a bed, a waypoint. */
 export interface Offer { label: string; run: () => void }
 /** The cells something would take if it went where the leader looks, and whether it can. */
-export interface Aim { cells: Position[]; fits: boolean }
+export interface Aim {
+    cells: Position[];
+    fits: boolean;
+    /** Why it cannot go there, said as the work itself would say it. */
+    why?: string | null;
+    /** The kind of cell each of them would become, to show it standing there before it is built. */
+    shows?: Array<string | undefined>;
+}
 
 interface LivePlaceProps {
     play: PlaySessionState;
@@ -42,7 +51,15 @@ interface LivePlaceProps {
     /** While something is being placed: what a cell close by would show. */
     aimAt?: (position: Position) => Aim;
     /** Cells with a frame on the ground: what is planned there, what is broken. */
-    marked?: { planned: string[]; broken: string[] };
+    marked?: { planned: string[]; broken: string[]; more?: GroundMark[] };
+    /** Told the cell the leader looks at, whenever it is another one: where what is placed would go. */
+    onAim?: (at: Position | null) => void;
+    /** The cell the party works on, and when it last did: whoever is led swings at it. */
+    working?: { at: Position; tick: number } | null;
+    /** A word that rises over whoever is led: what a clear gave. */
+    said?: { text: string; tick: number } | null;
+    /** Shown over the picture: what can be done here, and what is being done. */
+    overlay?: React.ReactNode;
     /** Handed the way to cast a spell on the spot, for the buttons outside the picture. */
     castRef?: React.MutableRefObject<((spell: Spell) => string | null) | null>;
     /** Handed the cell the leader looks at, for skills that are tried on something. */
@@ -55,8 +72,11 @@ const FAR = 18;
 
 const away = (a: Position, b: Position): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
+/** How long a swing at a tree or a wall takes, before the next one. */
+const SWING_MS = 900;
+
 type Task =
-    | { kind: 'step'; at: Position }
+    | { kind: 'step'; at: Position; mapId: string }
     | { kind: 'defeat'; id: string; by: string | null }
     | { kind: 'down'; down: Set<string> }
     | { kind: 'use'; what: string };
@@ -71,7 +91,7 @@ const hourOf = (clock: number): number => Math.round(((7 + (clock % TOWN_DAY) / 
  */
 export const LivePlace: React.FC<LivePlaceProps> = ({
     play, map, templates, charactersById, items, townClock = 0, weather, snowy = false, chosen,
-    onChange, onLeave, stationed, onSpeak, offerAt, aimAt, marked, castRef, aheadRef
+    onChange, onLeave, stationed, onSpeak, offerAt, aimAt, marked, onAim, working, said, overlay, castRef, aheadRef
 }) => {
     /* Which map the stage has up. Another one is not standing yet: whoever is there would come on in the old. */
     const [standsFor, setStandsFor] = useState<string | null>(null);
@@ -89,6 +109,9 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
     const snowed = snow.current.lies;
     const layout = useMemo(() => layoutOf(map, templates, snowed), [map, templates, snowed]);
     const laid = useRef<{ mapId: string; layout: Layout } | null>(null);
+    /* Whether the stage has this place up yet: until then it still speaks of the one before. */
+    const up = useRef(false);
+    const arrival = useRef(createArrival());
     const leader = map.entities.find(one => one.id === play.activeEntityId)
         ?? map.entities.find(one => one.faction === 'party') ?? null;
     const outdoors = openToSky(map);
@@ -102,7 +125,8 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
             if (changes.length > 0) stage.tell(...changes);
         } else {
             setStandsFor(null);
-            stage.tell(placeOrder(map, layout, leader?.position ?? { x: layout.minX, y: layout.minY }, { hour, weather, snow: snowed ? 1 : 0 }));
+            up.current = false;
+            stage.tell(placeOrder(map, layout, leader?.position ?? { x: layout.minX, y: layout.minY }, { hour, weather, snow: snowed ? 1 : 0 }, homesOf(map, templates, layout)));
         }
         laid.current = { mapId: map.id, layout };
         // eslint-disable-next-line react-hooks/exhaustive-deps -- the sky has its own effect, and where the leader stands is asked only once
@@ -157,7 +181,12 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
     const cells = useRef(new Map<string, Position>());
     const todo = useTasks<Task>(task => {
         switch (task.kind) {
-            case 'step': return play.moveTo(task.at, cells.current);
+            case 'step': {
+                /* Said on another floor, or where the party stands already: no step. */
+                const here = leader?.position;
+                if (task.mapId !== map.id || (here && here.x === task.at.x && here.y === task.at.y)) return;
+                return play.moveTo(task.at, cells.current);
+            }
             case 'defeat': return play.defeat(task.id, task.by);
             case 'down': return play.setDown(task.down);
             case 'use': return use(task.what);
@@ -214,7 +243,7 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
         const at = anchorBeyond(under, ahead, first.cells);
         const aim = at.x === ahead.x && at.y === ahead.y ? first : aimAt(at);
         const underfoot = aim.cells.some(one => one.x === under.x && one.y === under.y);
-        return { at, cells: aim.cells, fits: aim.fits && !underfoot, underfoot };
+        return { ...aim, at, fits: aim.fits && !underfoot, underfoot };
     }, [aimAt, under]);
 
     /* ---- Frames on the ground ---- */
@@ -222,22 +251,25 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
     const frame = useCallback((ahead: Position) => {
         const here = laid.current?.layout;
         if (!here) return;
-        const colors = new Map<string, string>();
-        for (const key of marked?.planned ?? []) colors.set(key, MARK_COLORS.planned);
-        for (const key of marked?.broken ?? []) colors.set(key, MARK_COLORS.broken);
+        const marks: GroundMark[] = [
+            ...(marked?.planned ?? []).map(key => ({ key, color: MARK_COLORS.planned })),
+            ...(marked?.broken ?? []).map(key => ({ key, color: MARK_COLORS.broken })),
+            ...(marked?.more ?? [])
+        ];
+        /* Where it fits it is shown standing there. Where it does not, something else is in its place. */
         const aim = aimed(ahead);
-        aim?.cells.forEach(({ x, y }) => colors.set(`${x},${y}`, aim.fits ? MARK_COLORS.fits : MARK_COLORS.refused));
-        const cells = [...colors].map(([key, color]) => {
-            const [x, y] = key.split(',').map(Number);
-            return [...toStage(here, { x, y }), color];
-        });
-        const said = JSON.stringify(cells);
+        aim?.cells.forEach(({ x, y }, i) => marks.push({
+            key: `${x},${y}`, color: aim.fits ? MARK_COLORS.fits : MARK_COLORS.refused, ...(aim.fits && aim.shows?.[i] ? { shows: aim.shows[i] } : {})
+        }));
+        const order = marksOrder(here, marks);
+        const said = JSON.stringify(order.cells);
         if (said === framed.current) return;
         framed.current = said;
-        stage.tell({ do: 'marks', cells });
+        stage.tell(order);
     }, [marked, aimed]);
 
     /* What lies ahead of the leader, and whether something can be done with it. */
+    const lookedAt = useRef<Position | null>(null);
     const lookAhead = useCallback((x: number, y: number, yaw: number) => {
         const here = laid.current?.layout;
         if (!here) return;
@@ -247,6 +279,12 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
         frame(ahead);
         const found = [ahead, under].map(at => ({ at, offer: offerAt?.(aimed(at)?.at ?? at) ?? null })).find(one => one.offer !== null);
         const key = found ? `${found.at.x},${found.at.y}` : '';
+        /* The cell a press of the key would be about, or the one looked at. */
+        const looked = aimed(found?.at ?? ahead)?.at ?? found?.at ?? ahead;
+        if (looked.x !== lookedAt.current?.x || looked.y !== lookedAt.current?.y) {
+            lookedAt.current = looked;
+            onAim?.(looked);
+        }
         const label = found?.offer?.label ?? '';
         const before = offered.current;
         if ((before?.key ?? '') === key && (before?.label ?? '') === label) {
@@ -256,10 +294,10 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
         if (before) stage.tell({ do: 'unspot', id: `offer:${before.key}` });
         offered.current = found?.offer ? { key, label, run: found.offer.run } : null;
         if (found) stage.tell({ do: 'spot', id: `offer:${key}`, label, at: toStage(here, found.at), reach: 4.4 });
-    }, [offerAt, aheadRef, frame, aimed]);
+    }, [offerAt, aheadRef, frame, aimed, onAim]);
 
-    const latest = useRef({ lookAhead, activeId: play.activeEntityId });
-    latest.current = { lookAhead, activeId: play.activeEntityId };
+    const latest = useRef({ lookAhead, activeId: play.activeEntityId, stood: leader?.position });
+    latest.current = { lookAhead, activeId: play.activeEntityId, stood: leader?.position };
     const breath = useRef(1);
 
     useEffect(() => stage.listen(report => {
@@ -270,12 +308,16 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
                 cells.current.clear();
                 offered.current = null;
                 framed.current = '[]';
+                lookedAt.current = null;
+                up.current = true;
+                if (latest.current.stood) arrival.current.came(latest.current.stood, performance.now());
                 setStandsFor(laid.current?.mapId ?? null);
                 break;
             case 'cell': {
+                if (!up.current) break;
                 const at = fromStage(here, report.x, report.y);
                 cells.current.set(report.id, at);
-                if (report.led) todo({ kind: 'step', at });
+                if (report.led && arrival.current.isStep(at, performance.now())) todo({ kind: 'step', at, mapId: laid.current!.mapId });
                 break;
             }
             case 'pose':
@@ -296,6 +338,19 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
         return () => { castRef.current = null; };
     }, [castRef, cast]);
 
+    /* A portal has set the party down elsewhere on the same floor: the stage has yet to hear of it. */
+    const stood = useRef<{ id: string; mapId: string; at: Position } | null>(null);
+    useEffect(() => {
+        const before = stood.current;
+        stood.current = leader ? { id: leader.id, mapId: map.id, at: leader.position } : null;
+        if (!standing || !leader || before?.id !== leader.id || before.mapId !== map.id || away(before.at, leader.position) <= 1) return;
+        const said = cells.current.get(leader.id);
+        if (said && said.x === leader.position.x && said.y === leader.position.y) return;
+        arrival.current.came(leader.position, performance.now());
+        stage.tell(...map.entities.filter(one => one.faction === 'party' && !one.incapacitated)
+            .map(one => ({ do: 'move', id: one.id, at: toStage(layout, one.position) })));
+    }, [standing, leader, map, layout]);
+
     /* ---- What can be used ---- */
     /* While something is being placed, the key that uses things places it, and nothing else. */
     const placing = aimAt !== undefined;
@@ -315,8 +370,27 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
         spotted.current = next;
     }, [standing, spots, layout]);
 
+    /* ---- Work that is seen ---- */
+    /* Whoever is led swings at what the party works on, if they stand by it: not at every stroke, a swing takes its time. */
+    const swung = useRef(0);
+    const workedAt = working?.tick;
+    useEffect(() => {
+        const now = performance.now();
+        if (!working || !standing || !leader || away(working.at, leader.position) > 1 || now - swung.current < SWING_MS) return;
+        swung.current = now;
+        stage.tell({ do: 'work' });
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each stroke, wherever the leader stands then
+    }, [workedAt]);
+
+    const saidAt = said?.tick;
+    useEffect(() => {
+        if (said && standing && leader) stage.tell({ do: 'note', id: leader.id, note: said.text, color: '#FFE9A8', seconds: 2.4 });
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each thing said
+    }, [saidAt]);
+
     return (
         <LiveCanvas>
+            {overlay}
             {wind < 0.98 && <div className="live-wind" aria-label="Breath"><span style={{ width: `${Math.max(0, wind) * 100}%` }} /></div>}
             {released && <div className="live-hint">The world waits. Click it to go on.</div>}
         </LiveCanvas>

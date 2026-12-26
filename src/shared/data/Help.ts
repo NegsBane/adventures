@@ -72,9 +72,16 @@ const EVERY_TOPIC: HelpTopic[] = [
             'What glints or has a name over it can be used with **E**: doors, chests, stairs, '
             + 'people, a friend on the ground, a horse, the helm of a boat. Crates, pots and '
             + 'barrels break. They are whole again when you come back.',
-            'At your own base, choose something under **Build** and look at the ground: a frame shows '
-            + 'where it would go, green where it can and red where it cannot, and **E** sets the party '
-            + 'to work. Blue frames are planned, orange ones are broken.',
+            'At your own base, **B** opens the build window. Choose something and look at the ground: '
+            + 'it stands there before it is built, in a frame that is green where it can go and red '
+            + 'where it cannot, and **E** sets the party to work. The card in the corner says what it '
+            + 'costs and why a place is refused. **G** lays a row from the last one to where you look. '
+            + 'Blue frames are planned, orange ones are broken; **E** on a planned tile builds it and '
+            + 'then every planned tile you walk past, and **X** on one cancels it.',
+            'To clear ground, look at a tree, a rock or a patch of meadow: the card says what it '
+            + 'takes and what it gives. **E** clears it now. **G** marks it instead, in yellow, and '
+            + '**Shift G** marks all like it close by: marked ground is cleared as the party walks '
+            + 'past, so nobody has to wait beside a tree. **X** stops whatever is going on.',
             'On a boat, **E** at the helm lets go of it, and you can walk about the deck. If '
             + 'somebody goes overboard, swim to the hull and climb with **E**.',
             'Press **Escape** to have the mouse back; the world waits until you click it again. '
@@ -96,7 +103,9 @@ const EVERY_TOPIC: HelpTopic[] = [
             ['E', 'Use, speak, help up, climb, ride'],
             ['Q and Z', 'Be the next or the previous member'],
             ['H', 'Whistle for your horse'],
-            ['B', 'Put to sea, or land']
+            ['B', 'Put to sea, or land; at your base, build'],
+            ['G', 'At your base: mark ground to clear, or lay a row'],
+            ['X', 'At your base: stop, or cancel a plan']
         ]
     },
     {
@@ -105,8 +114,9 @@ const EVERY_TOPIC: HelpTopic[] = [
         scope: 'map',
         summary: 'Make somebody, set out, and find the rest of your party in the world.',
         body: [
-            'A run begins with exactly one character. Make one in the Character Builder, come '
-            + 'back to the Game Map, and choose them.',
+            'A run begins with exactly one character. Press Create a character: take somebody '
+            + 'ready-made, let the game surprise you, or build your own step by step. You see '
+            + 'them as you go, and what you have begun is kept if you leave.',
             'You will not build a party at the start, and that is deliberate: companions are '
             + 'found out in the world — in a street, in a ruin, at a guild — and a companion '
             + 'you met somewhere is worth more than one you picked off a list.',

@@ -2,6 +2,7 @@
 
 #include <Nothonics/Core/Log.h>
 #include <Nothonics/Core/String.h>
+#include <Nothonics/Core/Hash.h>
 #include <Nothonics/Math/Scalar.h>
 #include <Nothonics/Packs/Basics/Effects.h>
 #include <Nothonics/Packs/Basics/Sounds.h>
@@ -63,14 +64,15 @@ void Stage::say(const char* format, ...) {
 bool Stage::onStart(Engine& engine) {
     m_engine = &engine;
     m_build.start(engine);
+    m_magic.create(engine);
     engine.renderer().settings.exposureCompensation = 0.5f;
     m_sun = engine.world().create(LocalTransform{}, SunLight{});
     m_eye = engine.world().create(LocalTransform{Transform::fromTranslation({0, 2, 6})}, CameraView{});
     if (!m_things.make(engine)) return false;
     m_armory.create(engine);
-    m_placeKit.create(engine);
+    m_placeKit.create(engine), m_wardrobe.create(engine);
     using namespace basics;
-    m_bolt = makeFlames(), m_burst = makeSparkBurst(), m_blood = makeHit(), m_clash = makeClash(), m_glitter = makeGlitter(), m_heal = makeSparkle();
+    m_blood = makeHit(), m_clash = makeClash(), m_glitter = makeGlitter(), m_heal = makeSparkle();
     m_swing = makeWhoosh(0.24f, 3), m_thud = makeThud(5), m_clang = makeClang(1.0f, 7), m_twang = makeTwang(1.0f, 9), m_cast = makeWhoosh(0.5f, 8);
     m_fray.create(engine, *this, 11);
     m_fray.befriend(Party, Others), m_fray.befriend(Foes, Others);
@@ -116,20 +118,35 @@ bool Stage::onStart(Engine& engine) {
     return true;
 }
 
+// Whether a new place has all its models: then the party can come. The app hears how much is on its way, and shows a curtain
+// until the party is there, and dressed.
+bool Stage::arrived(f32 dt) {
+    if (!m_curtain) return true;
+    m_arriving += dt;
+    const bool late = m_arriving > 60.0f; // a bad line should not keep anybody out forever
+    // The first frames only find out what is needed
+    const u32 models = m_placeKit.library.waiting() + (m_arriving < 0.1f || !m_engine->assets().downloads().finished() ? 1 : 0);
+    const u32 left = late ? 0 : models + m_wardrobe.waiting() + (leading() ? 0 : 1);
+    if (left != m_left) m_left = left, say("{\"say\":\"loading\",\"left\":%u}", left);
+    m_curtain = left > 0;
+    return late || models == 0;
+}
+
 void Stage::clearStage() {
-    m_voyage.destroy();
+    m_voyage.destroy(), m_embarks = false;
     m_leader.leave();
     m_led = {};
-    m_fray.clear();
+    m_fray.clear(), m_magic.clear();
     for (UniquePtr<Actor>& a : m_actors) a->fighter.destroy(), a->creature.destroy();
-    m_actors.clear(), m_party.clear();
+    m_actors.clear(), m_party.clear(), m_motions.clear();
     while (!m_spots.empty()) unspot(String(m_spots.back().id).view());
+    m_wildlife.clear(), m_cover.clear();
     m_place.clear(), m_land.clear();
     m_engine->overlay().clear();
     if (!m_lamp.isNull()) m_engine->world().destroy(m_lamp), m_lamp = {};
     if (!m_falling.isNull()) m_engine->world().destroy(m_falling), m_falling = {};
-    m_focus = {}, m_crouches = false, m_ready = false;
-    m_leader.room = 3.4f;
+    m_focus = {}, m_crouches = false, m_ready = false, m_curtain = true, m_arriving = 0.0f;
+    m_leader.room = 3.4f, m_portrait = false;
 }
 
 void Stage::onStop(Engine&) {
@@ -138,11 +155,8 @@ void Stage::onStop(Engine&) {
 }
 
 void Stage::onEvent(Engine&, const platform::Event& event) {
-    if (event.type == platform::EventType::MouseButtonDown && !m_captured && m_wantsMouse && !m_paused) return capture(true); // browsers want a click
-    if (event.type == platform::EventType::CursorLockLost || event.type == platform::EventType::FocusLost) {
-        if (m_captured) say("{\"say\":\"mouse\",\"on\":false}");
-        m_captured = false;
-    }
+    if (event.type == platform::EventType::MouseButtonDown && !m_captured && m_wantsMouse && !m_paused && !m_portrait) return capture(true); // browsers want a click
+    if (event.type == platform::EventType::CursorLockLost || event.type == platform::EventType::FocusLost) capture(false); // a dialog has the keyboard: the mouse has to go along
 }
 
 void Stage::capture(bool on) {
@@ -168,7 +182,7 @@ void Stage::obey(StringView text) {
     } else if (what == "party") party(m);
     else if (what == "spawn") {
         const u32 crowd = m["crowd"].isNumber() ? static_cast<u32>(whole(m, "crowd")) : 0u;
-        bring(m, false, spotFor(m, crowd), m["yaw"].isNumber() ? number(m, "yaw", 0) : static_cast<f32>(crowd) * 1.7f);
+        bring(m, false, spotFor(m, crowd) + Vec3{number(m, "dx", 0), 0, number(m, "dy", 0)}, m["yaw"].isNumber() ? number(m, "yaw", 0) : static_cast<f32>(crowd) * 1.7f);
     } else if (what == "stats") {
         if (Actor* const a = find(m["id"].asString())) stats(*a, m), dress(*a, m);
     } else if (what == "health") {
@@ -203,11 +217,17 @@ void Stage::obey(StringView text) {
         }
         m_spots.push(move(spot));
     } else if (what == "unspot") unspot(m["id"].asString());
-    else if (what == "cell" && m_where == Where::Place) m_place.change(static_cast<u32>(whole(m, "x")), static_cast<u32>(whole(m, "y")), places::placeCell(m["kind"].asString()));
+    else if (what == "cell" && m_where == Where::Place) {
+        m_place.change(static_cast<u32>(whole(m, "x")), static_cast<u32>(whole(m, "y")), places::placeCell(m["kind"].asString()));
+        m_cover.renew(m_place.at(whole(m, "x"), whole(m, "y")), 2.5f); // other plants grow there now, or none
+    }
     else if (what == "cell" && m_where == Where::Land) m_land.put(whole(m, "x"), whole(m, "y"), m["kind"].asString().empty() ? 0u : places::placeCell(m["kind"].asString()));
     else if (what == "marks") {
         Array<places::Place::Mark> marks;
-        for (const JsonValue& one : m["cells"].items()) marks.push(places::Place::Mark{static_cast<i32>(one[0u].asInt()), static_cast<i32>(one[1u].asInt()), colorOf(one[2u], 0xFFD27A)});
+        for (const JsonValue& one : m["cells"].items()) { // [x, y, color], then what is planned there, and how far the work on it is
+            const StringView planned = one[3u].asString();
+            marks.push(places::Place::Mark{static_cast<i32>(one[0u].asInt()), static_cast<i32>(one[1u].asInt()), colorOf(one[2u], 0xFFD27A), planned.empty() ? 0u : places::placeCell(planned), one[4u].isNumber() ? static_cast<f32>(one[4u].asNumber()) : -1.0f});
+        }
         if (m_where == Where::Place) m_place.mark(marks);
     } else if (what == "lock") m_place.lock(static_cast<u32>(whole(m, "x")), static_cast<u32>(whole(m, "y")), m["on"].asBool(true));
     else if (what == "move") {
@@ -228,8 +248,13 @@ void Stage::obey(StringView text) {
         m_fray.frozen = m_paused;
         if (m_paused) capture(false);
         else if (m["mouse"].asBool()) capture(true);
-    } else if (what == "sail") sail(m["on"].asBool(true));
+    } else if (what == "sail") sail(m["on"].asBool(true), static_cast<u32>(whole(m, "luck")));
     else if (what == "sky") sky(m);
+    else if (what == "memory") { // for scripts
+        const render::MeshPool::Usage used = m_engine->scene().meshes().used();
+        const places::Cover& cover = m_where == Where::Land ? m_land.cover() : m_cover; // the plants between the trees, and the animals
+        say("{\"say\":\"memory\",\"vertices\":%u,\"indices\":%u,\"meshes\":%u,\"plants\":%u,\"plantTriangles\":%u,\"animals\":%u,\"instances\":%u}", used.vertices, used.indices, used.meshes, cover.shown(), cover.triangles(), m_wildlife.count(), m_engine->scene().instanceHighWater());
+    }
     else if (what == "options") {
         m_sensitivity = number(m, "sensitivity", m_sensitivity), m_inverted = m["inverted"].asBool(m_inverted);
         if (m["volume"].isNumber()) m_engine->audio().setBusVolume(audio::kMasterBus, number(m, "volume", 1.0f));
@@ -239,14 +264,68 @@ void Stage::obey(StringView text) {
             render::RenderSettings& settings = m_engine->renderer().settings;
             settings = render::qualitySettings(quality == "low" ? render::QualityPreset::Low : quality == "medium" ? render::QualityPreset::Medium : quality == "ultra" ? render::QualityPreset::Ultra : render::QualityPreset::High, rhi::deviceInfo(m_engine->device()));
             settings.exposureCompensation = exposure, settings.manualEv100 = ev, settings.autoExposure = automatic;
+            m_scale.setMost(settings.renderScale);
+            // Fewer plants between the trees and fewer animals on slow machines
+            m_land.cover().density = m_cover.density = quality == "low" ? 0.45f : quality == "medium" ? 0.7f : 1.0f, m_wildlife.much = quality == "low" ? 0.6f : 1.0f;
+            m_land.cover().renew(), m_cover.renew();
         }
-    } else if (what == "rules") m_ownRules = m["own"].asBool(true);
-    else if (what == "act") { // for scripts: what a player would do
+    } else if (what == "magic") { // a spell that the app has let happen: over those it names, around the caster, or ahead
+        Actor* const a = find(m["id"].asString());
+        FrayMember* const by = a ? m_fray.find(a->member) : nullptr;
+        if (!by) return;
+        const basics::SpellLook look{basics::spellKindNamed(m["kind"].asString()), colorFromHex(colorOf(m["color"], 0xFFB050))};
+        if (by->fighter && by->fighter->cast()) a->shows = look, a->showing = 0.9f; // the gesture goes with it
+        const StringView form = m["form"].asString();
+        if (form == "wave") m_magic.wave(look, by->feet(), number(m, "reach", 6.0f));
+        else if (form == "breath") m_magic.breathe(look, by->fighter ? by->fighter->castsFrom() : by->creature->mouth(), by->facing(), number(m, "reach", 9.0f));
+        for (const JsonValue& one : m["to"].items()) {
+            const Actor* const t = find(one.asString());
+            if (const FrayMember* const who = t ? m_fray.find(t->member) : nullptr) m_magic.bless(look, who->feet(), who->tall());
+        }
+    } else if (what == "rules") {
+        m_ownRules = m["own"].asBool(true);
+        // For pictures: fewer plants between the trees, and animals that come nearer
+        if (m["cover"].isNumber()) m_land.cover().density = m_cover.density = number(m, "cover", 1.0f), m_land.cover().renew(), m_cover.renew();
+        m_wildlife.range = number(m, "wild", m_wildlife.range), m_wildlife.much = number(m, "animals", m_wildlife.much);
+    }
+    else if (what == "work") m_leader.wish.heavy = true; // whoever is led swings at what is before them: a tree, a rock, a wall that is built
+    else if (what == "motion") { // for looking at a clip of recorded motion: somebody does it, over whatever else they do
+        Actor* const a = find(m["id"].asString());
+        if (!a || !a->human()) return;
+        characters::Person& person = a->fighter.person;
+        if (const StringView file = m["file"].asString(); !file.empty()) { // another file of motions than the pack's, for trying one out
+            Array<u8> bytes;
+            UniquePtr<characters::MotionSet> set = makeUnique<characters::MotionSet>();
+            if (platform::readFile(String(file).cStr(), bytes) != platform::FileError::None || !set->load(bytes.span()) || set->find("Idle_Loop") == characters::MotionSet::kNone) return NT_LOG_WARNING("Stage", "No motions for people in '%.*s'", static_cast<int>(file.size()), file.data());
+            a->motions = set.get(), person.motion.use(*set), m_motions.push(move(set));
+        }
+        const characters::MotionSet* const set = a->motions ? a->motions : person.kit().motions;
+        if (!set || !person.walks()) return;
+        const u32 clip = set->find(m["clip"].asString());
+        if (clip == characters::MotionSet::kNone && !m["clip"].asString().empty()) NT_LOG_WARNING("Stage", "There is no motion '%.*s'", static_cast<int>(m["clip"].asString().size()), m["clip"].asString().data());
+        person.motion.act(clip, number(m, "in", 0.1f), number(m, "out", 0.2f), number(m, "speed", 1.0f)); // no clip: ends the one that plays
+    } else if (what == "portrait") { // somebody to look at, as when a character is made: nobody steers them
+        m_portrait = m["on"].asBool(true), m_portraitTurn = number(m, "turn", m_portraitTurn), m_portraitFar = number(m, "far", m_portraitFar);
+        if (m["angle"].isNumber()) m_portraitAngle = number(m, "angle", 0);
+    } else if (what == "act") { // for scripts: what a player would do
         m_scriptMove = {number(m, "x", 0), number(m, "y", 0)}, m_scriptLook = {number(m, "turn", 0), number(m, "tilt", 0)};
         m_scriptAttack = m["attack"].asBool(), m_high = m["high"].asBool(m_high);
+        m_scriptEvery = max(static_cast<u32>(whole(m, "every", 34)), 1u);
+        if (const JsonValue& eye = m["view"]; eye.isArray()) m_view = {static_cast<f32>(eye[0u].asNumber()), static_cast<f32>(eye[1u].asNumber()), static_cast<f32>(eye[2u].asNumber())};
+        m_scriptSprint = m["sprint"].asBool(), m_scriptWalk = m["walk"].asBool(), m_scriptBlock = m["block"].asBool();
         m_crouches = m["crouch"].asBool();
+        if (m["door"].isBool()) m_voyage.ship.orders.door = m["door"].asBool();
+        if (const JsonValue& to = m["aboard"]; to.isArray() && m_voyage.sails() && leading()) { // somewhere on the ship, in its space
+            const Vec3 at = m_voyage.ship.toWorld({static_cast<f32>(to[0u].asNumber()), static_cast<f32>(to[1u].asNumber()), static_cast<f32>(to[2u].asNumber())});
+            m_voyage.leaveHelm(), leading()->fighter->person.teleport(at, 0.0f), m_leader.camera.jump(at);
+        }
+        if (const JsonValue& to = m["to"]; to.isArray() && leading()) { // anywhere, m
+            const Vec3 at{static_cast<f32>(to[0u].asNumber()), static_cast<f32>(to[1u].asNumber()), static_cast<f32>(to[2u].asNumber())};
+            leading()->fighter->person.teleport(at, 0.0f), m_leader.camera.jump(at);
+        }
         Leader::Wish& wish = m_leader.wish;
         wish.jump = m["jump"].asBool(), wish.cast = m["cast"].asBool(), wish.dodge = m["dodge"].asBool(), wish.mount = m["mount"].asBool();
+        wish.heavy = m["heavy"].asBool(), wish.thrust = m["thrust"].asBool();
         if (m["camera"].isNumber()) m_leader.camera.angles.yaw = number(m, "camera", 0);
     } else NT_LOG_WARNING("Stage", "Nobody knows how to do '%.*s'", static_cast<int>(what.size()), what.data());
 }
@@ -264,7 +343,7 @@ void Stage::sky(const JsonValue& m) {
         m_build.dimSky(Vec3{11, 11, 13} * light, Vec3{7.6f, 7.2f, 7.0f} * light);
         m_engine->world().getMut<SunLight>(m_sun)->sun.illuminance = 0.0f;
         settings.autoExposure = false, settings.manualEv100 = 4.6f, settings.exposureCompensation = 0.0f;
-        scene.fog.enabled = false;
+        scene.fog.enabled = false, scene.environmentIntensity = 1.0f, m_roofed = 0.0f;
         return;
     }
     if (!m_falling.isNull()) m_engine->world().destroy(m_falling), m_falling = {};
@@ -276,6 +355,7 @@ void Stage::sky(const JsonValue& m) {
     scene.clearSkybox();
     settings.autoExposure = true, settings.exposureCompensation = 0.5f;
     const f32 hour = number(m, "hour", 10.0f), day = sin((hour - 6.0f) / 12.0f * kPi); // 1 at noon
+    m_wildlife.hour = hour, m_wildlife.rain = weather == "storm" ? 1.0f : weather == "rain" ? 0.8f : weather == "snow" ? 0.6f : weather == "fog" ? 0.3f : 0.0f;
     const bool night = day < 0.05f, dull = weather != "clear";
     const f32 high = night ? 0.6f : max(asin(clamp(day, 0.12f, 0.96f)), 0.14f);
     m_engine->world().getMut<LocalTransform>(m_sun)->value.rotation = Quat::fromAxisAngle({0, 1, 0}, (hour - 12.0f) / 12.0f * kPi + 0.6f) * Quat::fromAxisAngle({1, 0, 0}, -high);
@@ -285,13 +365,34 @@ void Stage::sky(const JsonValue& m) {
     const f32 t = saturate(day * 1.6f);
     sun.color = night ? moon : LinearColor{lerp(low.r, noon.r, t), lerp(low.g, noon.g, t), lerp(low.b, noon.b, t), 1};
     scene.fog.enabled = true, scene.fog.heightFalloff = 0.012f, scene.fog.maxOpacity = 1.0f;
-    scene.fog.density = weather == "fog" ? 0.016f : weather == "storm" || weather == "snow" ? 0.008f : weather == "rain" ? 0.005f : 0.0014f;
+    m_haze = weather == "fog" ? 0.009f : weather == "storm" || weather == "snow" ? 0.006f : weather == "rain" ? 0.005f : 0.0014f;
+    m_night = night;
+    // Windows: daylight falls in from outside, and at night the lamps within are seen
+    const f32 bright = night ? 0.004f : lerp(0.25f, 1.0f, saturate(day)) * (dull ? 0.5f : 1.0f);
+    m_placeKit.library.shine("Works_PaneDay", bright), m_placeKit.library.shine("Works_Pane", night ? 1.0f : 0.2f);
     const f32 glow = night ? 0.02f : lerp(0.45f, 1.0f, saturate(day)) * (dull ? 0.6f : 1.0f);
     // Warm like the horizon while the sun is low
     scene.fog.color = {lerp(15500.0f, 13000.0f, t) * glow, lerp(14500.0f, 16000.0f, t) * glow, lerp(13500.0f, 19500.0f, t) * glow, 1};
     scene.atmosphere.groundVisible = false;
     // Clouds are not drawn one by one: a grey roof hides the blue
     if (dull) settings.exposureCompensation = 0.9f, m_build.dimSky(Vec3{0.62f, 0.68f, 0.78f} * (10500.0f * glow), Vec3{scene.fog.color.r, scene.fog.color.g, scene.fog.color.b} * 0.95f);
+    shelter(0.0f);
+}
+
+// In a house there is no haze and no rain, and little light comes in from the sky
+void Stage::shelter(f32 dt) {
+    if (m_where == Where::Place && m_place.plan().inside) return;
+    const bool below = m_voyage.sails() && leading() && m_voyage.below(*leading());
+    const bool roofed = below || (leading() && (m_where == Where::Place ? m_place.homes() : m_land.homes()).inside(leading()->feet()));
+    if (m_voyage.sails()) m_leader.room = below ? 2.6f : 8.0f; // for the camera
+    // Under the roof of a house of the town plan it is dry, but its light is that of the day
+    const bool dry = !roofed && leading() && m_where == Where::Place && m_place.roofed(leading()->feet());
+    m_roofed += ((roofed ? 1.0f : dry ? 0.6f : 0.0f) - m_roofed) * (1.0f - exp(-3.0f * dt));
+    render::Scene& scene = m_engine->scene();
+    scene.fog.density = m_haze * max(0.0f, 1.0f - 1.7f * m_roofed);
+    scene.environmentIntensity = lerp(1.0f, m_night ? 0.5f : 0.06f, m_roofed);
+    // The eye gets used to the dark, but a night should still look like one
+    if (m_night) m_engine->renderer().settings.exposureCompensation = lerp(-1.1f, 0.5f, m_roofed);
 }
 
 void Stage::place(const JsonValue& m) {
@@ -309,7 +410,12 @@ void Stage::place(const JsonValue& m) {
         const u32 often = cell.isArray() ? static_cast<u32>(cell[1u].asInt(1)) : 1u, kind = static_cast<u32>(cell.isArray() ? cell[0u].asInt() : cell.asInt()) & 255u;
         for (u32 i = 0; i < often && at < plan.cells.size(); ++i) plan.cells[at++] = cells[kind];
     }
+    for (const JsonValue& h : m["homes"].items()) { // whole houses: [kind, x, y, w, h, door, luck]
+        const auto n = [&](u32 i) { return static_cast<i32>(h[i].asInt()); };
+        plan.homes.push({.kind = models::findKind(h[0u].asString()), .x = n(1), .y = n(2), .w = n(3), .h = n(4), .door = static_cast<u32>(n(5)), .luck = static_cast<u32>(n(6))});
+    }
     m_place.build(*m_engine, m_placeKit, m_things, plan);
+    if (!plan.inside) m_wildlife.create(*m_engine, m_placeKit.library, &m_wardrobe), m_cover.create(*m_engine, m_placeKit.library);
     for (const JsonValue& l : m["locked"].items()) m_place.lock(static_cast<u32>(l[0u].asInt()), static_cast<u32>(l[1u].asInt()), true);
     m_start = m_place.at(static_cast<i32>(m["start"][0u].asInt()), static_cast<i32>(m["start"][1u].asInt())), m_startYaw = static_cast<f32>(m["start"][2u].asNumber());
     sky(m);
@@ -326,6 +432,7 @@ void Stage::land(const JsonValue& m) {
     m_landCells.clear();
     for (const JsonValue& word : m["legend"].items()) m_landCells.push(String(word.asString()));
     m_land.create(*m_engine, m_placeKit);
+    m_wildlife.create(*m_engine, m_placeKit.library, &m_wardrobe);
     m_start = {(number(m, "x", 0) + 0.5f) * places::kTile, 0, (number(m, "y", 0) + 0.5f) * places::kTile};
     sky(m);
 }
@@ -347,12 +454,13 @@ void Stage::chunk(const JsonValue& m) {
 
 Stage::Look& Stage::lookOf(const JsonValue& m) {
     const StringView key = m["look"].asString();
+    const u32 version = m["crowd"].isNumber() ? static_cast<u32>(whole(m, "crowd")) % 4 : 0u;
     for (UniquePtr<Look>& look : m_looks) {
-        if (look->key == key) return *look;
+        if (look->key == key && look->version == version) return *look;
     }
     m_looks.push(makeUnique<Look>());
     Look& look = *m_looks.back();
-    look.key = String(key), look.folk = !m["creature"].isObject();
+    look.key = String(key), look.version = version, look.folk = !m["creature"].isObject();
     look.asFolk.detail = 1.25f, look.asCreature.detail = 1.35f; // coarser than in films: there are many
     if (look.folk) readFolk(m["folk"], look.asFolk);
     else readCreature(m["creature"], look.asCreature);
@@ -360,8 +468,9 @@ Stage::Look& Stage::lookOf(const JsonValue& m) {
 }
 
 void Stage::make(Look& look) {
-    if (look.folk) makeFolk(*m_engine, look.asFolk, look.person);
-    else makeCreature(*m_engine, look.asCreature, look.creature);
+    const u32 luck = packs::models::mixLuck(static_cast<u32>(fnv1a64(look.key.cStr(), look.key.size())), look.version);
+    if (look.folk) m_wardrobe.dress(look.asFolk, luck, look.person);
+    else m_wardrobe.dress(look.asCreature, luck, look.creature);
     look.made = true;
 }
 
@@ -378,7 +487,31 @@ Stage::Actor* Stage::actorOf(u32 member) {
     return nullptr;
 }
 
-Vec3 Stage::groundAt(Vec3 at) const { return m_where == Where::Land ? m_land.on(at.x, at.z) : Vec3{at.x, 0, at.z}; }
+// A town under the sky: plants and animals keep to its grass, and to the ground around it
+bool Stage::siteOf(f32 x, f32 z, places::Site& s) const {
+    if (m_where == Where::Land) return m_land.site(x, z, s);
+    if (m_where != Where::Place || m_place.plan().inside) return false;
+    const places::PlacePlan& plan = m_place.plan();
+    const i32 cx = static_cast<i32>(floor(x / places::kCell)), cy = static_cast<i32>(floor(z / places::kCell));
+    const auto groundOf = [&](i32 a, i32 b) { return plan.has(a, b) ? places::groundOf(plan.at(a, b)) : plan.around; };
+    const places::Ground ground = groundOf(cx, cy);
+    const bool soil = ground == places::Ground::Grass || ground == places::Ground::Sand || ground == places::Ground::Snow;
+    s = {};
+    s.biome = ground == places::Ground::Sand ? places::Biome::Desert : ground == places::Ground::Snow ? places::Biome::Tundra : places::Biome::Grass;
+    s.snow = ground == places::Ground::Snow ? 1.0f : 0.0f;
+    s.height = m_place.floorAt({x, 0, z}), s.road = soil ? 3.0f : 0.0f; // streets are never far
+    s.free = soil && (!plan.has(cx, cy) || (m_place.open(cx, cy) && places::whatIs(plan.at(cx, cy)) == places::What::Floor));
+    for (i32 b = cy - 1; b <= cy + 1; ++b) { // a pond or a moat next to it
+        for (i32 a = cx - 1; a <= cx + 1; ++a) {
+            if (groundOf(a, b) != places::Ground::Water) continue;
+            const f32 lowX = static_cast<f32>(a) * places::kCell, lowZ = static_cast<f32>(b) * places::kCell;
+            s.water = min(s.water, length(Vec2{max(max(lowX - x, x - lowX - places::kCell), 0.0f), max(max(lowZ - z, z - lowZ - places::kCell), 0.0f)})), s.surface = s.height - 0.3f;
+        }
+    }
+    return true;
+}
+
+Vec3 Stage::groundAt(Vec3 at) const { return m_where == Where::Land ? m_land.on(at.x, at.z) : Vec3{at.x, m_where == Where::Place ? m_place.floorAt(at) : 0.0f, at.z}; }
 void Stage::cellOf(Vec3 at, i32& x, i32& y) const {
     if (m_where == Where::Land) places::Land::tileAt(at, x, y);
     else if (m_where == Where::Place) m_place.cellAt(at, x, y);
@@ -395,7 +528,7 @@ Vec3 Stage::spotFor(const JsonValue& m, u32 crowd) {
     const Vec3 middle = m_place.at(x, y), aside = middle + Vec3{sin(a) * r, 0, cos(a) * r};
     i32 cx, cy;
     m_place.cellAt(aside, cx, cy);
-    return (cx == x && cy == y) || m_place.sees(middle + Vec3{0, 1, 0}, aside + Vec3{0, 1, 0}) ? aside : middle;
+    return (cx == x && cy == y) || m_place.sees(middle + Vec3{0, 1, 0}, aside + Vec3{0, 1, 0}) ? groundAt(aside) : groundAt(middle);
 }
 Vec3 Stage::aroundLeader(u32 index, f32 far) {
     const FrayMember* const lead = leading();
@@ -416,6 +549,7 @@ void Stage::stats(Actor& actor, const JsonValue& m) {
         actor.spell = Spell{};
         actor.spell.key = String(s["key"].asString()), actor.spell.color = colorOf(s["color"], 0xFFB050);
         actor.spell.speed = number(s, "speed", 16.0f), actor.spell.blast = number(s, "blast", 0.0f), actor.spell.own = s["own"].asBool();
+        actor.spell.kind = basics::spellKindNamed(s["kind"].asString());
     }
     FrayMember* const who = m_fray.find(actor.member);
     if (!who) return;
@@ -518,7 +652,7 @@ void Stage::party(const JsonValue& m) {
     m_party.clear();
     u32 index = 0;
     u32 lead = 0;
-    if (m_where == Where::Land) m_start = groundAt(m_start);
+    if (m_where == Where::Land) m_land.before(m_start, m_start, m_startYaw), m_start = groundAt(m_start); // out of the camp or town that stands there
     for (const JsonValue& one : m["members"].items()) {
         const StringView id = one["id"].asString();
         Actor* actor = find(id);
@@ -529,7 +663,8 @@ void Stage::party(const JsonValue& m) {
             const f32 a = 1.3f * static_cast<f32>(index);
             Vec3 at = there ? there->feet() : front ? front->feet() + Vec3{sin(a), 0, cos(a)} : m_start + Quat::fromAxisAngle({0, 1, 0}, m_startYaw).rotate({index ? (index % 2 ? 0.75f : -0.75f) : 0.0f, 0, 0.9f * static_cast<f32>((index + 1) / 2)});
             const f32 yaw = there ? there->fighter->person.yaw : m_startYaw;
-            if (m_where == Where::Land) at = groundAt(at) + Vec3{0, 0.1f, 0};
+            if (m_where != Where::Nowhere && !there) at = groundAt(at) + Vec3{0, m_where == Where::Land ? 0.1f : 0.02f, 0};
+            else if (m_where == Where::Land) at = groundAt(at) + Vec3{0, 0.1f, 0};
             const bool wasLed = there && there->led;
             bring(one, true, at, yaw);
             actor = find(id);
@@ -554,20 +689,23 @@ void Stage::party(const JsonValue& m) {
 }
 
 // To sea, where there is some near; or ashore again
-void Stage::sail(bool out) {
+void Stage::sail(bool out, u32 luck) {
     FrayMember* const lead = leading();
+    m_embarks = false;
     if (!lead || m_where != Where::Land || out == m_voyage.sails()) return;
     Vec3 at;
     f32 yaw = 0.0f;
     if (out) {
         if (!m_land.harbor(lead->feet(), at, yaw)) return say("{\"say\":\"sails\",\"on\":false,\"why\":\"water\"}");
-        if (!m_shipKit) {
-            m_shipKit = makeUnique<seafaring::ShipKit>();
-            if (!m_shipKit->make(*m_engine)) return;
+        // One of three ships, by luck, and it has to arrive first
+        if (const u32 version = 1 + luck % seafaring::ShipKit::kVersions; !m_shipKit || version != m_shipVersion) {
+            m_shipKit = makeUnique<seafaring::ShipKit>(), m_shipVersion = version;
+            if (!m_shipKit->make(*m_engine, &m_placeKit.library, version)) return m_shipKit.reset();
         }
+        if (!m_shipKit->update()) return m_embarks = true, m_shipLuck = luck, static_cast<void>(0);
         m_leader.getOff();
         m_land.shores(false);
-        const seafaring::ShipLook look = seafaring::navyLook();
+        const seafaring::ShipLook look = seafaring::randomLook(luck);
         m_voyage.create(*m_engine, *m_shipKit, at + Vec3{0, 0.1f, 0}, yaw, look);
         m_voyage.wind = 14.0f;
         m_voyage.board(m_fray, m_party);
@@ -631,8 +769,10 @@ void Stage::wakes(FrayMember& who) {
 }
 
 void Stage::shoots(FrayMember& by, FrayMember* to) {
-    const Actor* const actor = actorOf(by.id);
+    Actor* const actor = actorOf(by.id);
     if (!actor) return;
+    m_magic.release(by.id);
+    if (actor->showing > 0.0f) return void(actor->showing = 0.0f); // the app has let it happen already
     const Spell& spell = actor->spell;
     const bool bow = by.fighter && by.fighter->arms().bow && spell.key.empty();
     if (by.led && !to) to = m_leader.meant();
@@ -640,7 +780,8 @@ void Stage::shoots(FrayMember& by, FrayMember* to) {
     if (!bow) {
         m_engine->playAt(by.middle(), m_cast, 0.6f, 1.2f);
         if (!spell.key.empty() || by.led) say("{\"say\":\"cast\",\"by\":\"%s\",\"to\":\"%s\",\"spell\":\"%s\"}", quoted(actor->id.view()).cStr(), target ? quoted(target->id.view()).cStr() : "", quoted(spell.key.view()).cStr());
-        if (spell.own || (spell.key.empty() && by.led)) return void(m_engine->effects().play(m_heal, by.middle()));
+        if (spell.key.empty() && by.led) return void(m_engine->effects().play(m_heal, by.middle()));
+        if (spell.own) return m_magic.bless(spell.look(), by.feet(), by.tall());
     }
     Shot shot;
     shot.by = by.id;
@@ -661,27 +802,24 @@ void Stage::shoots(FrayMember& by, FrayMember* to) {
     } else {
         shot.blast = spell.blast, shot.stopped = false, shot.radius = 0.16f;
         if (to && !by.led) shot.seeks = to->id;
-        // A ball of its own light
-        const LinearColor color = colorFromHex(spell.color);
-        const Entity ball = m_build.decor(shot.at, m_build.sphere(0.13f), m_build.glow(spell.color, 5200.0f));
-        LightSource light;
-        light.light.color = color, light.light.range = 6.0f, light.light.intensity = 320.0f, light.light.castShadows = false;
-        m_engine->world().add(ball, light);
-        shot.shown = ball;
-        render::EffectDesc& trail = m_bolt;
-        shot.trail = m_engine->effects().play(trail, shot.at);
+        // What flies is made by the kind of the spell, with a light of its own
+        const basics::SpellShow::Flight flight = m_magic.fly(spell.look(), shot.at, at, speed);
+        shot.velocity = flight.velocity, shot.gravity = flight.gravity, shot.shown = flight.shown, shot.trail = flight.trail;
+        while (m_spellLooks.size() < m_spells.size()) m_spellLooks.emplace();
+        m_spellLooks[name] = spell.look();
     }
     m_fray.shoot(shot);
 }
 
 void Stage::ends(const Shot& shot, Vec3 at) {
     if (shot.sticks) return;
-    m_engine->effects().play(m_burst, at);
+    const u32 name = static_cast<u32>(shot.spell);
+    m_magic.land(shot.spell >= 0 && name < m_spellLooks.size() ? m_spellLooks[name] : basics::SpellLook{}, at, shot.blast);
     if (shot.blast > 0.0f) m_leader.shake.add(0.3f, at, m_engine->world().get<LocalTransform>(m_eye)->value.translation, 14.0f);
 }
 
 bool Stage::sees(Vec3 from, Vec3 to) const { return m_where == Where::Place ? m_place.sees(from, to) : FrayRules::sees(from, to); }
-Vec3 Stage::way(const FrayMember& who, Vec3 from, Vec3 to) { return m_where == Where::Place ? m_place.way(who.id, from, to, min(who.radius(), 0.6f)) : to; }
+Vec3 Stage::way(const FrayMember& who, Vec3 from, Vec3 to) { return m_where == Where::Place ? m_place.way(who.id, from, to, min(who.radius(), 0.6f)) : m_where == Where::Land && !m_voyage.sails() ? m_land.way(from, to) : to; }
 
 // --- Each frame ----------------------------------------------------------------------------------------------------------------------
 
@@ -689,11 +827,12 @@ void Stage::controls(f32 dt) {
     Leader::Wish& wish = m_leader.wish;
     if (m_scripted) {
         wish.move = m_scriptMove, wish.look = m_scriptLook * dt, wish.crouch = m_crouches;
-        wish.attack = m_scriptAttack && m_frame % 34 == 0;
+        wish.sprint = m_scriptSprint, wish.walk = m_scriptWalk, wish.block = m_scriptBlock;
+        wish.attack = m_scriptAttack && m_frame % m_scriptEvery == 0;
         if (m_voyage.sails()) m_helm = m_scriptMove, wish.move = {};
         return;
     }
-    if (m_paused || !m_ready) {
+    if (m_paused || !m_ready || m_portrait) {
         wish = {}, m_helm = {};
         return;
     }
@@ -729,6 +868,7 @@ void Stage::controls(f32 dt) {
             if (m_voyage.inWater(*lead)) m_voyage.climb(*lead);
             else if (steers) m_voyage.leaveHelm();
             else if (m_voyage.nearHelm(*lead)) m_voyage.takeHelm(*lead);
+            else if (m_voyage.nearDoor(*lead)) m_voyage.ship.orders.door = !m_voyage.ship.orders.door;
         }
         return;
     }
@@ -796,6 +936,7 @@ void Stage::report(f32 dt) {
 void Stage::onUpdate(Engine& engine, f64 delta) {
     const f32 dt = static_cast<f32>(delta);
     ++m_frame;
+    if (!m_scripted) engine.renderer().settings.renderScale = m_scale.update(dt, m_ready && !m_curtain);
     // The script speaks for the app
     if (m_wait > 0) --m_wait;
     while (m_wait == 0 && m_line < m_script.size()) {
@@ -824,25 +965,33 @@ void Stage::onUpdate(Engine& engine, f64 delta) {
         m_waiting.resize(m_waiting.size() - done);
     }
 
+    m_wardrobe.update();
     controls(dt);
+    Array<Vec3> walkers; // doors open for them
+    for (const UniquePtr<FrayMember>& who : m_fray.members()) {
+        if (!who->down) walkers.push(who->feet());
+    }
     if (m_where == Where::Land) {
         const FrayMember* const lead = leading();
         const Vec3 at = lead ? lead->feet() : m_start;
-        m_land.update(at, dt);
+        m_land.update(at, dt, walkers.span());
         for (i32 x, y; m_land.asks(x, y);) say("{\"say\":\"chunk\",\"x\":%d,\"y\":%d}", x, y);
-        if (!m_ready && m_land.ready(m_start)) m_ready = true, m_start = groundAt(m_start), say("{\"say\":\"stands\"}"); // now the party can come
+        if (m_land.ready(m_start) && arrived(dt) && !m_ready) m_ready = true, m_land.before(m_start, m_start, m_startYaw), m_start = groundAt(m_start), say("{\"say\":\"stands\"}"); // now the party can come
     } else if (m_where == Where::Place) {
-        Array<Vec3> walkers;
-        for (const UniquePtr<FrayMember>& who : m_fray.members()) {
-            if (!who->down) walkers.push(who->feet());
-        }
         m_place.update(dt, walkers, leading() ? leading()->feet() : m_start);
-        if (!m_ready) m_ready = true, say("{\"say\":\"stands\"}");
+        if (arrived(dt) && !m_ready) m_ready = true, say("{\"say\":\"stands\"}");
+    }
+    if (m_ready && (m_where == Where::Land || (m_where == Where::Place && !m_place.plan().inside))) { // what lives and grows there
+        const Vec3 seen = leading() ? leading()->feet() : m_start;
+        const auto site = [this](f32 x, f32 z, places::Site& s) { return siteOf(x, z, s); };
+        m_wildlife.update(dt, seen, walkers.span(), site);
+        if (m_where == Where::Place) m_cover.update(seen, site);
     }
     if (!leading()) return;
     m_leader.update(dt);
     m_fray.update(dt);
     m_voyage.update(dt);
+    if (m_embarks && m_shipKit->update()) sail(true, m_shipLuck);
     const Vec3 at = leading()->feet();
     Array<String> gone;
     for (UniquePtr<Actor>& a : m_actors) {
@@ -865,6 +1014,7 @@ void Stage::onUpdate(Engine& engine, f64 delta) {
     }
     for (const String& id : gone) say("{\"say\":\"gone\",\"id\":\"%s\"}", quoted(id.view()).cStr()), remove(id.view());
     if (!m_lamp.isNull()) engine.world().getMut<LocalTransform>(m_lamp)->value.translation = at + Vec3{0, 2.3f, 0} + leading()->facing() * -0.4f;
+    shelter(dt);
     focus();
     report(dt);
 }
@@ -877,6 +1027,7 @@ void Stage::bring(Actor& animal, Vec3 to) {
 }
 
 void Stage::step(f32 dt) {
+    m_wildlife.step(dt);
     if (!leading()) return;
     m_voyage.step(dt, m_helm);
     m_leader.step(dt);
@@ -897,14 +1048,30 @@ void Stage::step(f32 dt) {
 void Stage::follow(f32 dt) {
     if (!leading()) return;
     m_fray.late();
+    // Whoever gathers a spell has it in the hand, or in the mouth
+    for (UniquePtr<Actor>& a : m_actors) {
+        a->showing = max(a->showing - dt, 0.0f);
+        const FrayMember* const who = a->member ? m_fray.find(a->member) : nullptr;
+        if (!who || who->down || (a->spell.key.empty() && a->showing <= 0.0f)) continue;
+        const bool casts = who->fighter ? who->fighter->act() == Fighter::Act::Cast : who->creature->doing() == Creature::Act::Cast || who->creature->doing() == Creature::Act::Breath;
+        if (casts) m_magic.gather(who->id, a->showing > 0.0f ? a->shows : a->spell.look(), who->fighter ? who->fighter->castsFrom() : who->creature->mouth());
+    }
     LocalTransform& eye = *m_engine->world().getMut<LocalTransform>(m_eye);
     eye.value = m_leader.follow(dt);
-    if (!m_falling.isNull()) m_engine->world().getMut<LocalTransform>(m_falling)->value.translation = places::weatherAbove(eye.value.translation, m_leader.camera.ahead());
+    if (!m_falling.isNull()) m_engine->world().getMut<LocalTransform>(m_falling)->value.translation = places::weatherAbove(eye.value.translation, m_leader.camera.ahead()) - Vec3{0, m_roofed > 0.5f ? 500.0f : 0.0f, 0};
     if (m_high) eye.value = Transform{leading()->feet() + Vec3{0, 34, 26}, Quat::fromAxisAngle({1, 0, 0}, -0.92f), Vec3{1.0f}};
+    if (length(m_view) > 0.1f) eye.value = Transform{leading()->feet() + m_view, Quat::lookRotation(normalize(Vec3{0, 1.1f, 0} - m_view), {0, 1, 0}), Vec3{1.0f}};
+    if (m_portrait) { // before them, far enough for all of them to be in the picture, and slowly around
+        m_portraitAngle += m_portraitTurn * dt;
+        const FrayMember& who = *leading();
+        const Vec3 ahead = who.facing();
+        const Quat around = Quat::fromAxisAngle({0, 1, 0}, atan2(ahead.x, ahead.z) + m_portraitAngle);
+        eye.value = Transform{who.feet() + Vec3{0, 0.45f * who.tall(), 0} + around.rotate({0, 0, m_portraitFar * who.tall()}), around, Vec3{1.0f}};
+    }
 }
 
 void Stage::onUi(Engine& engine, ui::Context& ui) {
-    if (m_paused || !leading()) return;
+    if (m_paused || m_portrait || !leading()) return;
     const platform::Extent2D size = platform::windowFramebufferSize(platform::windowAt(0));
     const Vec2 screen{static_cast<f32>(size.width), static_cast<f32>(size.height)};
     const auto write = [&](Vec3 at, StringView text) {
@@ -918,6 +1085,7 @@ void Stage::onUi(Engine& engine, ui::Context& ui) {
         const Vec3 over = lead.feet() + Vec3{0, 2.2f, 0};
         if (m_voyage.inWater(lead)) write(over, m_voyage.reachable(lead) ? "E   Climb aboard" : "Swim to the ship");
         else if (m_voyage.helmsman() != lead.id && m_voyage.nearHelm(lead)) write(over, "E   Take the helm");
+        else if (m_voyage.helmsman() != lead.id && m_voyage.nearDoor(lead)) write(over, m_voyage.ship.orders.door ? "E   Close the door" : "E   Open the door");
     }
     // Where a shot would go
     if (const FrayMember& lead = *leading(); lead.fighter && lead.fighter->arms().bow) ui::drawLabel(ui.background(), *ui.fontFamily(), screen * 0.5f, 22.0f * screen.y / 1080.0f, "+", ui::Color::hex(0xFFFFFF, 170), ui::TextAlign::Center);

@@ -1,0 +1,96 @@
+/*
+ * The card over the live world at a base: what the leader looks at, what it takes and gives,
+ * and the keys. Dark and see-through, like the hints of the live world, so that it reads on
+ * snow and at night; in the corner the minimap and the log leave free.
+ */
+.work-card {
+  position: absolute;
+  right: 0.9rem;
+  bottom: 3rem;
+  z-index: 2;
+  width: min(19.5rem, 38vw);
+  padding: 0.55rem 0.75rem 0.6rem;
+  border-radius: 0.45rem;
+  border-left: 3px solid #c9a86a;
+  background: rgba(18, 16, 14, 0.78);
+  color: #f1e6cf;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+/* Only a key or two to say: a narrow strip. */
+.work-card--keys {
+  width: auto;
+  padding: 0.3rem 0.6rem;
+  border-left: none;
+  background: rgba(18, 16, 14, 0.55);
+}
+
+.work-card-title {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #fff3d6;
+}
+
+.work-card-bar {
+  height: 0.4rem;
+  margin: 0.1rem 0 0.4rem;
+  border-radius: 0.2rem;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.work-card-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 0.2rem;
+  background: #ffd23d;
+  transition: width 0.12s linear;
+}
+
+.work-card-lines,
+.work-card-keys {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-card-lines li + li {
+  margin-top: 0.1rem;
+}
+
+.work-card-bad {
+  color: #ff9d8f;
+}
+
+.work-card-good {
+  color: #a8f0b0;
+}
+
+.work-card-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+}
+
+.work-card-lines + .work-card-keys,
+.work-card-bar + .work-card-keys {
+  margin-top: 0.45rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid rgba(201, 168, 106, 0.4);
+}
+
+.work-card-keys kbd {
+  display: inline-block;
+  min-width: 1.3em;
+  margin-right: 0.4em;
+  padding: 0 0.35em;
+  border: 1px solid #c9a86a;
+  border-radius: 0.25em;
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: center;
+  color: #fff3d6;
+}

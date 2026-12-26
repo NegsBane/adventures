@@ -55,7 +55,14 @@ export default defineConfig(({ mode }) => ({
         /* Version 1 answers for itself: without this, its address would open version 2 offline and on. */
         navigateFallbackDenylist: [/\/v1(\/|$)/],
         /* Everything the game loads, the story's pictures and readings included, for play offline. */
-        globPatterns: ['**/*.{js,css,html,json,png,jpg,mp3,wasm}'],
+        globPatterns: ['**/*.{js,css,html,json,png,jpg,mp3,wasm,ntpak}'],
+        /* The world's models are too much to fetch ahead. What a place needed once stays: the parts are
+           named by what is in them, so none ever goes stale. */
+        runtimeCaching: [{
+          urlPattern: /\/world\/\w+\.parts\//,
+          handler: 'CacheFirst',
+          options: { cacheName: 'world-parts', cacheableResponse: { statuses: [200] } }
+        }],
         /* The room catalogue alone is four megabytes; the default ceiling is two. */
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024
       }

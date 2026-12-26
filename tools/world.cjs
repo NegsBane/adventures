@@ -9,7 +9,7 @@
  * kept in the repository, so nobody needs the engine to work on the rest of the game.
  */
 const { execFileSync } = require('node:child_process');
-const { copyFileSync, existsSync, mkdirSync, statSync } = require('node:fs');
+const { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } = require('node:fs');
 const { join } = require('node:path');
 
 const PRESET = 'web-shipping';
@@ -29,3 +29,23 @@ for (const name of ['AdventuresWorld.js', 'AdventuresWorld.wasm', 'THIRD_PARTY_N
     copyFileSync(join(built, name), join(target, name));
     console.log(`${name}: ${Math.round(statSync(join(target, name)).size / 1024)} KB`);
 }
+
+/* The models and their surfaces: an index (.ntpak), and parts named by what is in them (.parts/). */
+const old = new Set(readdirSync(target).filter(name => /\.(ntpak|parts)$/.test(name)));
+for (const name of readdirSync(built).filter(name => /\.(ntpak|parts)$/.test(name))) {
+    old.delete(name);
+    if (name.endsWith('.ntpak')) {
+        copyFileSync(join(built, name), join(target, name));
+        continue;
+    }
+    mkdirSync(join(target, name), { recursive: true });
+    const parts = new Set(readdirSync(join(built, name)));
+    for (const part of readdirSync(join(target, name))) if (!parts.has(part)) rmSync(join(target, name, part));
+    let bytes = 0;
+    for (const part of parts) {
+        bytes += statSync(join(built, name, part)).size;
+        if (!existsSync(join(target, name, part))) copyFileSync(join(built, name, part), join(target, name, part));
+    }
+    console.log(`${name}: ${parts.size} parts, ${Math.round(bytes / 1024 / 1024)} MB`);
+}
+for (const name of old) rmSync(join(target, name), { recursive: true });

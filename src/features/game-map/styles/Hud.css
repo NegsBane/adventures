@@ -406,7 +406,30 @@
   flex: none;
 }
 
-/* In a town the minimap is a button onto the whole-town map — see `GameMap`. */
+/* The same map in large, everywhere that has no whole map of its own — see `BigMap`. */
+.big-map {
+  display: flex;
+  justify-content: center;
+}
+
+.big-map .minimap-overlay,
+.big-map .local-map-overlay {
+  position: static;
+  zoom: 2.4;
+  box-shadow: none;
+  border-width: 1px;
+}
+
+/* The road's map is higher: all of it in the window at once. */
+.big-map .minimap-overlay {
+  zoom: min(2.2, calc((100vh - 16rem) / 310px));
+}
+
+.big-map .minimap-track {
+  display: none;
+}
+
+/* The minimap is a button: onto the whole-town map in a town, onto itself in large elsewhere. */
 .minimap-opens-town {
   flex: none;
   border-radius: 4px;
@@ -414,6 +437,8 @@
 }
 
 .minimap-opens-town:hover .local-map-overlay,
+.minimap-opens-town:hover .minimap-overlay,
+.minimap-opens-town:focus-visible .minimap-overlay,
 .minimap-opens-town:focus-visible .local-map-overlay {
   border-color: var(--color-primary, #7aa2f7);
 }

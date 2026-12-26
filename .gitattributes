@@ -8,3 +8,6 @@
 *.gif binary
 *.mp3 binary
 *.ico binary
+*.wasm binary
+*.ntpak binary
+*.ntpart binary

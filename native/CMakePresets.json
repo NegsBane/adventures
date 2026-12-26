@@ -26,7 +26,11 @@
       "name": "web",
       "hidden": true,
       "inherits": "base",
-      "toolchainFile": "${sourceDir}/../../../Nothonics/Nothonics/CMake/Toolchains/Web-wasm32.cmake"
+      "toolchainFile": "${sourceDir}/../../../Nothonics/Nothonics/CMake/Toolchains/Web-wasm32.cmake",
+      "cacheVariables": {
+        "NT_WEB_PART_SIZE": "0.25",
+        "NT_WEB_TEXTURE_SIZE": "512"
+      }
     },
     {
       "name": "windows-debug",

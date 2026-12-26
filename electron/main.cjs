@@ -17,6 +17,13 @@
  *
  * `npm run app` builds the game and opens it here. Set `ADVENTURES_DEV_URL` (for instance to
  * `http://localhost:5173` while `npm run dev` runs) to open the dev server instead.
+ *
+ * ## The faster graphics card
+ *
+ * Many laptops have two graphics cards: a small one built into the processor, and a fast one.
+ * Left alone, a window like this is drawn by the small one, and the 3D world runs at a third of
+ * the speed it could. So the app asks for the fast one before it starts. Where there is only one
+ * card, nothing changes. Set `ADVENTURES_SHOW_GPU` to see in the console which card draws.
  */
 
 const { app, BrowserWindow, Menu, net, protocol, shell } = require('electron');
@@ -32,6 +39,9 @@ protocol.registerSchemesAsPrivileged([{
     scheme: SCHEME,
     privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, codeCache: true }
 }]);
+
+/* Before the app is ready: the graphics process reads this when it starts. */
+app.commandLine.appendSwitch('force_high_performance_gpu');
 
 /* One copy at a time: a second launch brings the first window forward instead. */
 if (!app.requestSingleInstanceLock()) {
@@ -79,6 +89,24 @@ const buildMenu = () => Menu.buildFromTemplate([
     }
 ]);
 
+/** For checking: which graphics card the 3D world is drawn with, once the page is up. */
+const showGpu = window => {
+    window.webContents.once('did-finish-load', async () => {
+        try {
+            const card = await window.webContents.executeJavaScript(
+                'navigator.gpu ? navigator.gpu.requestAdapter({ powerPreference: "high-performance" })'
+                + '.then(a => a ? [a.info.vendor, a.info.architecture, a.info.description].join(" ") : "none") : "no WebGPU"'
+            );
+            const { gpuDevice = [] } = await app.getGPUInfo('basic');
+            const cards = gpuDevice.map(d => `${d.vendorId.toString(16)}:${d.deviceId.toString(16)}${d.active ? ' (active)' : ''}`);
+            console.log(`Adventures: the world is drawn by: ${card}`);
+            console.log(`Adventures: cards: ${cards.join(', ')}`);
+        } catch (error) {
+            console.log(`Adventures: could not ask for the graphics card: ${error}`);
+        }
+    });
+};
+
 const createWindow = () => {
     const title = `Adventures v${app.getVersion()}`;
     const window = new BrowserWindow({
@@ -109,6 +137,7 @@ const createWindow = () => {
     });
 
     window.loadURL(DEV_URL ?? `${SCHEME}://${HOST}/index.html`);
+    if (process.env.ADVENTURES_SHOW_GPU) showGpu(window);
     return window;
 };
 

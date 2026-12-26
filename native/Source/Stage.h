@@ -3,10 +3,14 @@
 #include <Nothonics/Characters/Folk.h>
 #include <Nothonics/Characters/Leader.h>
 #include <Nothonics/Core/Json.h>
+#include <Nothonics/Packs/Basics/Spells.h>
 #include <Nothonics/Packs/Medieval/Armory.h>
+#include <Nothonics/Packs/Models/Wardrobe.h>
 #include <Nothonics/Packs/Places/Land.h>
 #include <Nothonics/Packs/Places/Weather.h>
+#include <Nothonics/Packs/Places/Wildlife.h>
 #include <Nothonics/Packs/Seafaring/Voyage.h>
+#include <Nothonics/Render/AdaptiveScale.h>
 #include <Nothonics/Runtime/Game.h>
 #include <Nothonics/Runtime/WorldBuilder.h>
 
@@ -30,6 +34,7 @@ private:
     enum class Where : u8 { Nowhere, Place, Land };
     struct Look { // of a race, a kind of monster, somebody: made when the first one comes
         String key;
+        u32 version = 0; // of a crowd: they are not all the same
         bool folk = true, made = false;
         characters::FolkLook asFolk;
         characters::CreatureLook asCreature;
@@ -41,6 +46,8 @@ private:
         u32 color = 0xFFB050;
         f32 speed = 16.0f, blast = 0.0f;
         bool own = false;        // for the caster or a friend: nothing flies
+        packs::basics::SpellKind kind = packs::basics::SpellKind::Plain; // what it looks like
+        packs::basics::SpellLook look() const { return {kind, colorFromHex(color)}; }
     };
     struct Actor {
         String id, name;
@@ -51,10 +58,13 @@ private:
         u32 member = 0;          // 0: an animal to ride
         Spell spell;
         bool talks = false;
+        packs::basics::SpellLook shows; // a spell that the app has let happen: the gesture for it lets nothing fly
+        f32 showing = 0.0f;             // seconds left of that
         bool comes = false;      // an animal that was whistled for
         f32 waited = 0.0f; // since the whistle
         f32 gone = 0.0f;         // seconds since it fell
         i32 x = -9999, y = 0;    // the cell that was told last
+        const characters::MotionSet* motions = nullptr; // other than the pack's: `motion` with a file
         bool human() const { return look->folk; }
     };
     struct Spot { // something to use
@@ -71,8 +81,9 @@ private:
     void land(const JsonValue& m);
     void chunk(const JsonValue& m);
     void party(const JsonValue& m);
-    void sail(bool out);
+    void sail(bool out, u32 luck = 0);
     void sky(const JsonValue& m);
+    void shelter(f32 dt);
     bool bring(const JsonValue& m, bool ofParty, Vec3 at, f32 yaw); // false: its look has to be made first
     void dress(Actor& actor, const JsonValue& m);
     void stats(Actor& actor, const JsonValue& m);
@@ -94,6 +105,7 @@ private:
     bool sees(Vec3 from, Vec3 to) const override;
     Vec3 way(const characters::FrayMember& who, Vec3 from, Vec3 to) override;
 
+    bool arrived(f32 dt);
     void clearStage();
     void controls(f32 dt);
     void step(f32 dt);
@@ -108,6 +120,7 @@ private:
     characters::FrayMember* leading() { return m_leader.member(); }
     void cellOf(Vec3 at, i32& x, i32& y) const;
     Vec3 groundAt(Vec3 at) const;
+    bool siteOf(f32 x, f32 z, packs::places::Site& site) const; // what the ground is like, for plants and animals
 
     runtime::Engine* m_engine = nullptr;
     runtime::WorldBuilder m_build;
@@ -115,17 +128,25 @@ private:
     packs::medieval::MedievalKit m_things;
     packs::medieval::Armory m_armory;
     packs::places::PlaceKit m_placeKit;
+    packs::models::Wardrobe m_wardrobe;
     packs::places::Place m_place;
     packs::places::Land m_land;
+    packs::places::Wildlife m_wildlife; // birds, butterflies, deer: they only live there
+    packs::places::Cover m_cover;       // what grows on the grass of a town; the open country has its own
     UniquePtr<packs::seafaring::ShipKit> m_shipKit;
     packs::seafaring::Voyage m_voyage;
+    u32 m_shipVersion = 0, m_shipLuck = 0;
+    bool m_embarks = false; // as soon as the ship has been loaded
     characters::Fray m_fray;
     characters::Leader m_leader;
     Array<UniquePtr<Look>> m_looks;
     Array<UniquePtr<Actor>> m_actors;
+    Array<UniquePtr<characters::MotionSet>> m_motions; // files that `motion` has read, for as long as the actors are there
     Array<u32> m_party;
     Array<Spot> m_spots;
     Array<String> m_spells;      // by the number that shots carry
+    Array<packs::basics::SpellLook> m_spellLooks; // of each of them, as it was cast last
+    packs::basics::SpellShow m_magic;
     Array<String> m_waiting;     // messages, in order
     Array<String> m_landCells;   // what tiles have on them
     String m_led;
@@ -133,15 +154,20 @@ private:
     f32 m_startYaw = 0.0f;
 
     runtime::Entity m_sun, m_eye, m_lamp, m_falling;
+    f32 m_haze = 0.0f, m_roofed = 0.0f; // of the weather; whether the leader is in a house, from 0 to 1
+    bool m_night = false;
     f32 m_dark = 0.0f;
-    render::EffectDesc m_bolt, m_burst, m_blood, m_clash, m_glitter, m_heal;
+    render::EffectDesc m_blood, m_clash, m_glitter, m_heal;
     audio::Sound m_swing, m_thud, m_clang, m_twang, m_cast;
 
     input::Action* m_move = nullptr;
     input::Action* m_turn = nullptr;
     input::Action* m_buttons[14] = {};
     Vec2 m_helm{};
-    bool m_crouches = false, m_paused = false, m_captured = false, m_wantsMouse = false, m_ownRules = false, m_ready = false;
+    bool m_crouches = false, m_paused = false, m_captured = false, m_wantsMouse = false, m_ownRules = false, m_ready = false, m_curtain = false;
+    render::AdaptiveScale m_scale{{.slow = 1.0f / 42.0f, .least = 0.6f}}; // of the picture, for slow computers
+    u32 m_left = 0;       // models of a new place that are on their way, as last said
+    f32 m_arriving = 0.0f; // seconds since it was built
     f32 m_sensitivity = 1.0f, m_sinceReport = 0.0f;
     bool m_inverted = false;
     String m_focus;              // what would be used now: "spot:id", "who:id"
@@ -151,6 +177,11 @@ private:
     Array<String> m_script;
     Vec2 m_scriptMove{}, m_scriptLook{};
     bool m_scriptAttack = false, m_scripted = false, m_high = false;
+    bool m_scriptSprint = false, m_scriptWalk = false, m_scriptBlock = false;
+    u32 m_scriptEvery = 34;      // frames between two blows of a script
+    Vec3 m_view{};               // not 0: the eye of a script, from the feet of the one who is led
+    bool m_portrait = false;     // somebody to look at: the camera stands before the one who is led, and goes around them
+    f32 m_portraitAngle = 0.0f, m_portraitTurn = 0.0f, m_portraitFar = 1.15f; // radians, 0 in front; a second; in their heights
 };
 
 } // namespace adventures

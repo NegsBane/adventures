@@ -10,7 +10,7 @@ import { ResourceNode } from '../../gathering/utils/Nodes';
 import { Player, useLiveCast } from '../hooks/useLiveCast';
 import { usePause } from '../hooks/useStageUp';
 import { useTasks } from '../hooks/useTasks';
-import { chunkOrder, LAND_LEGEND, LandAt, wordOn } from '../utils/Lands';
+import { chunkOrder, LAND_LEGEND, LandAt, sailOrder, wordOn } from '../utils/Lands';
 import { lookOfMount } from '../utils/Looks';
 import { stage } from '../utils/Stage';
 import { LiveCanvas } from './LiveCanvas';
@@ -27,7 +27,8 @@ interface LiveLandProps {
     /** Whether snow lies on the country, and on what grows where the party is (`Places.snowLies`). */
     snowy: boolean;
     frosty: boolean;
-    boat: boolean;
+    /** What they would sail, or null: it decides how the ship looks. */
+    boat: string | null;
     /** The animal the party owns, if any. */
     mount: { id: string; name: string } | null;
     chosen: Record<string, string>;
@@ -63,8 +64,9 @@ export const LiveLand: React.FC<LiveLandProps> = ({
     const sails = useRef(false);
 
     const sky = useMemo(() => ({ hour, weather, snow: snowy ? 1 : 0, frost: frosty ? 1 : 0 }), [hour, weather, snowy, frosty]);
-    const latest = useRef({ landAt, boat, onSay, position, sky });
-    latest.current = { landAt, boat, onSay, position, sky };
+    const party = members.map(one => one.id);
+    const latest = useRef({ landAt, boat, onSay, position, sky, party });
+    latest.current = { landAt, boat, onSay, position, sky, party };
 
     /* ---- The country ---- */
     const last = useRef<Position | null>(null);
@@ -164,7 +166,7 @@ export const LiveLand: React.FC<LiveLandProps> = ({
             case 'pose': setWind(before => (Math.abs(before - report.wind) > 0.04 || (report.wind >= 1 && before < 1) ? report.wind : before)); break;
             case 'use': todo({ kind: 'use', what: report.what }); break;
             case 'sail':
-                if (!report.on || latest.current.boat) stage.tell({ do: 'sail', on: report.on });
+                if (!report.on || latest.current.boat) stage.tell(sailOrder(report.on, latest.current.party, latest.current.boat));
                 else latest.current.onSay('The party has no boat. A harbour town may sell one.', 'info');
                 break;
             case 'sails':
@@ -188,7 +190,7 @@ export const LiveLand: React.FC<LiveLandProps> = ({
     const mountName = mount?.name;
     useEffect(() => {
         if (!standing) return;
-        if (landAt(latest.current.position).tile.biome === Biome.Ocean && latest.current.boat) stage.tell({ do: 'sail', on: true });
+        if (landAt(latest.current.position).tile.biome === Biome.Ocean && latest.current.boat) stage.tell(sailOrder(true, latest.current.party, latest.current.boat));
         if (!mountId) return;
         const { size, ...look } = lookOfMount(mountId);
         stage.tell({ do: 'spawn', id: 'mount', name: mountName, ...look, size, near: 4, crowd: 1, ride: true });

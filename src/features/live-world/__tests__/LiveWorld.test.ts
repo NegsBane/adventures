@@ -18,10 +18,10 @@ import { Season } from '../../world/types/Weather';
 import { tileAtWorld } from '../../world/utils/ChunkGeneration';
 import { createRng } from '../../../shared/utils/Rng';
 import { boltOf, healthPart, isThrown, mannerOf, spellBlow, spellToHeal, spellToThrow, strikeBlow } from '../utils/LiveCombat';
-import { chunkOrder, heightOf, LAND_LEGEND, roadHour, weatherWord, wordOn } from '../utils/Lands';
+import { chunkOrder, heightOf, LAND_LEGEND, roadHour, sailOrder, weatherWord, wordOn } from '../utils/Lands';
 import { lookOfCharacter, lookOfMount, lookOfTownsperson } from '../utils/Looks';
 import { packEntities, packFor, packRange, packWorth } from '../utils/Packs';
-import { anchorBeyond, facing, layoutChanges, layoutOf, openToSky, placeOrder, snowLies, spotsOf } from '../utils/Places';
+import { anchorBeyond, facing, layoutChanges, layoutOf, MARK_COLORS, marksOrder, openToSky, placeOrder, snowLies, spotsOf } from '../utils/Places';
 
 const person = (race = 'human', job = 'fighter'): Character =>
     CharacterStorage.createBaseCharacter('Wren', 'user', race, job, 'soldier', 'local_hero', 'human_warrior');
@@ -204,8 +204,8 @@ describe('places', () => {
         expect(placeOrder(town, layout, { x: 6, y: 3 }, { hour: 9 }).around).toBe('grass');
     });
 
-    it('has snow lie in winter and while it falls, on the tundra until summer, and not in the desert', () => {
-        expect(snowLies(Season.Winter, Biome.Grassland, 'clear')).toBe(true);
+    it('has snow lie while it falls, and on the tundra until summer, but not all winter', () => {
+        expect(snowLies(Season.Winter, Biome.Grassland, 'clear')).toBe(false);
         expect(snowLies(Season.Winter, Biome.Desert, 'clear')).toBe(false);
         expect(snowLies(Season.Spring, Biome.Grassland, 'rain')).toBe(false);
         expect(snowLies(Season.Spring, Biome.Grassland, 'snow')).toBe(true);
@@ -223,6 +223,21 @@ describe('places', () => {
         expect(anchorBeyond(from, { x: 5, y: 4 }, [{ x: 5, y: 4 }, { x: 5, y: 6 }])).toEqual({ x: 5, y: 2 });
     });
 
+    it('frames a cell once, with what is planned there and how far the work on it is', () => {
+        const here = { minX: 10, minY: 20 };
+        /* A frame alone is three things, as it always was: an engine that knows no more reads it the same. */
+        expect(marksOrder(here, [{ key: '12,23', color: MARK_COLORS.planned }])).toEqual({ do: 'marks', cells: [[2, 3, MARK_COLORS.planned]] });
+        const order = marksOrder(here, [
+            { key: '12,23', color: MARK_COLORS.working, done: 0.456 },
+            { key: '12,23', color: MARK_COLORS.planned, shows: 'timber_wall' },
+            { key: '13,23', color: MARK_COLORS.wanted, done: 2 },
+            { key: '12,23', color: MARK_COLORS.refused }
+        ]);
+        /* The last mark has the cell and its color; what the earlier ones showed stays. */
+        expect(order.cells).toEqual([[2, 3, MARK_COLORS.refused, 'timber_wall', 0.46], [3, 3, MARK_COLORS.wanted, '', 1]]);
+        expect(marksOrder(here, [])).toEqual({ do: 'marks', cells: [] });
+    });
+
     it('looks where there is room', () => {
         const layout = layoutOf(town, templates);
         expect(facing(layout, { x: 1, y: 3 })).toBeCloseTo(-1.57);
@@ -237,9 +252,28 @@ describe('places', () => {
         expect(layoutChanges(layout, opened)).toEqual([expect.objectContaining({ do: 'cell', x: 1, y: 1, kind: 'rubble' })]);
         expect(layoutChanges(layout, { ...layout, width: 12 })).toBeNull();
     });
+
+    it('dresses the first square, and leaves the way to the stair and the gate free', () => {
+        const layout = layoutOf(town, templates);
+        const order = placeOrder(town, layout, { x: 6, y: 3 }, { hour: 9 }) as unknown as { w: number; legend: string[]; cells: Array<number | [number, number]> };
+        const kinds = order.cells.flatMap(cell => (Array.isArray(cell) ? Array<string>(cell[1]).fill(order.legend[cell[0]]) : [order.legend[cell]]));
+        expect(kinds).toHaveLength(layout.kinds.length);
+        expect(kinds).toEqual(expect.arrayContaining(['fountain', 'tree', 'bench', 'stairs_down', 'exit']));
+        /* Nothing stands before the start, the stair or the gate, nor on what the map has itself. */
+        for (let y = 1; y <= 4; y++) expect(kinds[y * order.w + 6]).toBe('cobbles');
+        layout.kinds.forEach((kind, i) => { if (kind !== 'floor') expect(kinds[i]).toBe(kind); });
+        /* The people of the square have their ground to themselves. */
+        [[5, 2], [9, 4]].forEach(([x, y]) => expect(kinds[y * order.w + x]).toBe('cobbles'));
+    });
 });
 
 describe('country', () => {
+    it('gives a party the same ship each time, and another one for another boat', () => {
+        expect(sailOrder(true, ['b', 'a'], 'cog')).toEqual(sailOrder(true, ['a', 'b'], 'cog'));
+        expect(sailOrder(true, ['a', 'b'], 'cog').luck).not.toBe(sailOrder(true, ['a', 'b'], 'fishing_boat').luck);
+        expect(sailOrder(false, ['a'], 'cog')).toEqual({ do: 'sail', on: false });
+    });
+
     it('gives a chunk its 256 tiles, five numbers each, all in range', () => {
         const order = chunkOrder(-1, 2, at => ({ tile: tileAtWorld(at.x, at.y, 99), location: null, node: null }));
         const tiles = order.tiles as number[];

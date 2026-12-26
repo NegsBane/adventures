@@ -5,6 +5,7 @@
  */
 
 import { Biome } from '../../world/types/Biome';
+import { hashSeed } from '../../../shared/utils/Rng';
 import { WorldLocation } from '../../world/types/World';
 import { CHUNK_SIZE, SEA_LEVEL, TerrainTile } from '../../world/utils/ChunkGeneration';
 import { WeatherKind } from '../../world/types/Weather';
@@ -46,6 +47,11 @@ export const wordOn = ({ location, node }: LandTile): string => (location ? site
 export const heightOf = (elevation: number): number => (elevation < SEA_LEVEL
     ? Math.max(0, Math.round(128 * elevation / SEA_LEVEL))
     : Math.min(255, Math.round(128 + 127 * (elevation - SEA_LEVEL) / (1 - SEA_LEVEL))));
+
+/** To sea, or ashore. The same party has the same ship each time, whoever leads it, until it buys another. */
+export const sailOrder = (on: boolean, party: string[], boat: string | null): Order => ({
+    do: 'sail', on, ...(on && { luck: hashSeed([boat ?? '', ...[...party].sort()].join(':')) % 1000000 })
+});
 
 export const chunkOrder = (cx: number, cy: number, landAt: LandAt): Order => {
     const tiles: number[] = [];

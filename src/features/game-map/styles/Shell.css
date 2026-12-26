@@ -387,9 +387,7 @@
 /*
  * Upper right, offset from both edges.
  *
- * `pointer-events: none` so the map underneath stays clickable — the minimap is something
- * you glance at, and a dead rectangle over the top corner of the world would cost more
- * than it is worth.
+ * `pointer-events: none`, because the button around it takes the click — see `BigMap`.
  */
 .minimap-overlay {
   position: absolute;

@@ -226,7 +226,7 @@ it('founds a base, enters it, leaves by its way out, and goes back in from the o
     expect(savedTile(spot)).toMatchObject({ state: 'built', built: 'workbench', variant: 'plain', recipe: 'workbench' });
     /* The pack is saved a beat after the tile, and later still when the machine is busy. */
     const carriesTimber = () => shelf.characters.get('hero')!.inventory.items.some(one => ALL_ITEMS.find(item => item.id === one.itemId)?.name === 'Timber');
-    for (let waited = 0; waited < 10_000 && carriesTimber(); waited += 250) await pause(250);
+    for (let waited = 0; waited < 30_000 && carriesTimber(); waited += 250) await pause(250);
     expect(carriesTimber()).toBe(false);
     expect(table.log().join(' ')).toMatch(/finishes a workbench/);
     expect(await table.press(/Stop building/, 'stop building')).toBe(true);

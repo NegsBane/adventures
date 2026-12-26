@@ -1,442 +1,235 @@
-import React, { useState } from 'react';
-import { Character, Avatar } from '../types/Character';
+/**
+ * Making a character, at the start of a run (`game-map/components/NewGameSetup`).
+ *
+ * Two ways through, on one screen. Somebody who only wants to play takes a ready-made character,
+ * or a surprise, looks them over and is done in three presses. Somebody who wants to tune goes
+ * step by step: race, class, profession, background, each with what it means in play. Either
+ * way the character is shown whole from the first moment, beside every step, as they will look in
+ * the world; every step has an answer already, so *Next* never waits; and what was begun is still
+ * there if the page is left (`utils/Creation.ts` has the reasons, and all of the logic).
+ */
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Character } from '../types/Character';
+import { CharacterStorage } from '../utils/CharacterStorage';
+import {
+    Draft, REVIEW, STEPS, StepId, anotherName, characterOf, choose, firstDraft, forgetDraft, fromReadyMade,
+    keepDraft, keptDraft, nameProblem, named, summaryOf, surprise
+} from '../utils/Creation';
 import { RACES } from '../data/Races';
 import { CLASSES } from '../data/Classes';
 import { PROFESSIONS } from '../data/Professions';
 import { BACKGROUNDS } from '../data/Backgrounds';
-import { AVATARS, getAvatarsByCategory } from '../data/Avatars';
-import { CharacterStorage } from '../utils/CharacterStorage';
-import { getStartingEquipmentDescription } from '../utils/StartingEquipment';
+import { ReadyMade } from '../data/ReadyMade';
 import { Button } from '../../../shared';
+import { useLiveWorld } from '../../live-world/hooks/useLiveWorld';
+import { CreatorPreview } from './CreatorPreview';
+import { CreatorStep } from './CreatorSteps';
 import './CharacterCreator.css';
-import { CharacterFigure } from '../../sprites/components/CharacterFigure';
-import { figureOf } from '../../sprites/utils/Figures';
 
 interface CharacterCreatorProps {
     onCharacterCreated: (character: Character) => void;
     onClose: () => void;
 }
 
-/** Every character made here is the player's to control: nobody else makes characters. */
-const PLAYER = 'user' as const;
+/** Whether anything has been done to a draft that would be a pity to lose. */
+const begun = (draft: Draft, step: number): boolean =>
+    step > 0 || JSON.stringify(draft) !== JSON.stringify(firstDraft());
 
-export const CharacterCreator: React.FC<CharacterCreatorProps> = ({
-    onCharacterCreated,
-    onClose
-}) => {
-    const [formData, setFormData] = useState({
-        name: '',
-        raceId: '',
-        classId: '',
-        professionId: '',
-        backgroundId: '',
-        avatarId: '',
-        /* The figure drawn for them on the map — see `Character.sex`. */
-        sex: 'female' as 'female' | 'male'
-    });
+const nameOf = (list: Array<{ id: string; name: string }>, id: string): string => list.find(one => one.id === id)?.name ?? '';
 
-    const [currentStep, setCurrentStep] = useState(1);
-    const [previewCharacter, setPreviewCharacter] = useState<Partial<Character> | null>(null);
+const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
-    const handleInputChange = (field: string, value: string) => {
-        const newData = { ...formData, [field]: value };
+export const CharacterCreator: React.FC<CharacterCreatorProps> = ({ onCharacterCreated, onClose }) => {
+    const kept = useMemo(keptDraft, []);
+    const [draft, setDraft] = useState<Draft>(() => kept?.draft ?? firstDraft());
+    const [step, setStep] = useState(() => kept?.step ?? 0);
+    /** They come back to something they had begun: said once, with a way to begin afresh. */
+    const [resumed, setResumed] = useState(kept !== null);
+    const [problem, setProblem] = useState<string | null>(null);
+    const [nameNote, setNameNote] = useState<string | null>(null);
+    const [failure, setFailure] = useState<string | null>(null);
+    const [saving, setSaving] = useState(false);
+    /** Which names are suggested: different each time the creator is opened, and going on from there. */
+    const luck = useRef(Math.floor(Math.random() * 1000));
+    const { live } = useLiveWorld();
 
-        // If race changes, auto-select an appropriate avatar
-        if (field === 'raceId' && value) {
-            const selectedRace = RACES.find(r => r.id === value);
+    const modal = useRef<HTMLDivElement>(null);
+    const heading = useRef<HTMLHeadingElement>(null);
+    const nameInput = useRef<HTMLInputElement>(null);
 
-            if (selectedRace) {
-                const raceAvatars = getAvatarsByCategory(selectedRace.id);
+    const { raceId, classId, professionId, backgroundId, sex } = draft;
+    /* Their body and gear: made anew only when one of these changes, not with every letter of the name. */
+    const body = useMemo(
+        () => characterOf({ ...draft, name: '' }),
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
+        [raceId, classId, professionId, backgroundId, sex]);
+    const summary = useMemo(() => summaryOf(body), [body]);
 
-                // Auto-select the first available avatar
-                if (raceAvatars.length > 0) {
-                    newData.avatarId = raceAvatars[0].id;
-                }
-            }
-        }
+    /* What was begun is kept, wherever they leave it. */
+    useEffect(() => {
+        if (begun(draft, step)) keepDraft({ draft, step });
+        else forgetDraft();
+    }, [draft, step]);
 
-        setFormData(newData);
-        updatePreview(newData);
-    };
-
-    const updatePreview = (data: typeof formData) => {
-        if (data.name && data.raceId && data.classId && data.professionId && data.backgroundId) {
-            try {
-                const character = CharacterStorage.createBaseCharacter(
-                    data.name,
-                    PLAYER,
-                    data.raceId,
-                    data.classId,
-                    data.professionId,
-                    data.backgroundId,
-                    data.avatarId || AVATARS[0].id
-                );
-                setPreviewCharacter(character);
-            } catch (error) {
-                console.error('Failed to create preview character:', error);
-            }
-        }
-    };
-
-    const handleCreateCharacter = async () => {
-        if (!formData.name || !formData.raceId || !formData.classId || !formData.professionId || !formData.backgroundId) {
-            alert('Please fill in all required fields');
+    /* A new step is said to whoever cannot see it, and the keyboard starts at its top. */
+    const first = useRef(true);
+    useEffect(() => {
+        if (first.current) {
+            first.current = false;
+            modal.current?.focus();
             return;
         }
+        heading.current?.focus();
+    }, [step]);
 
+    const change = useCallback((choice: Partial<Draft>) => {
+        setDraft(now => choose(now, choice));
+        if (choice.name !== undefined) setProblem(null), setNameNote(null);
+        setFailure(null);
+    }, []);
+
+    /** To a step. Nobody arrives at the review without a name: one is suggested, and said to be. */
+    const go = useCallback((to: number) => {
+        const next = Math.max(0, Math.min(REVIEW, to));
+        if (next === REVIEW && !draft.name.trim()) {
+            setDraft(named(draft, luck.current));
+            setNameNote('We suggested a name. Type your own, or press “Suggest a name” for another.');
+        }
+        setProblem(null);
+        setStep(next);
+    }, [draft]);
+
+    const goTo = useCallback((id: StepId) => go(STEPS.findIndex(one => one.id === id)), [go]);
+
+    const suggest = () => {
+        luck.current += 1;
+        change({ name: anotherName(draft, luck.current) });
+        nameInput.current?.focus();
+    };
+
+    const takeReadyMade = (made: ReadyMade) => {
+        setDraft(fromReadyMade(made, draft.name, luck.current));
+        setNameNote(draft.name.trim() ? null : 'We suggested a name. Type your own, or press “Suggest a name” for another.');
+        setProblem(null);
+        setStep(REVIEW);
+    };
+
+    const takeSurprise = () => {
+        luck.current += 1;
+        setDraft(surprise(Math.random, draft.name));
+        setNameNote(draft.name.trim() ? null : 'We suggested a name. Type your own, or press “Suggest a name” for another.');
+        setProblem(null);
+        setStep(REVIEW);
+    };
+
+    const afresh = () => {
+        setDraft(firstDraft());
+        setStep(0);
+        setResumed(false);
+        setProblem(null);
+        setNameNote(null);
+    };
+
+    const create = async () => {
+        const wrong = nameProblem(draft.name);
+        if (wrong) {
+            setProblem(wrong);
+            nameInput.current?.focus();
+            return;
+        }
+        setSaving(true);
+        setFailure(null);
         try {
-            const character = CharacterStorage.createBaseCharacter(
-                formData.name,
-                PLAYER,
-                formData.raceId,
-                formData.classId,
-                formData.professionId,
-                formData.backgroundId,
-                formData.avatarId || AVATARS[0].id
-            );
-
-            // Set proper avatar
-            const avatar = AVATARS.find(a => a.id === formData.avatarId) || AVATARS[0];
-            character.avatar = avatar;
-            character.sex = formData.sex;
-
+            const character = characterOf(draft);
             await CharacterStorage.saveCharacter(character);
+            forgetDraft();
             onCharacterCreated(character);
             onClose();
         } catch (error) {
             console.error('Failed to create character:', error);
-            alert('Failed to create character. Please try again.');
+            setFailure('They could not be saved. Nothing is lost: press “Create Character” to try again.');
+            setSaving(false);
         }
     };
 
-    /* Only the playable races: players make characters, not monsters. */
-    const availableRaces = RACES;
-    const selectedRace = availableRaces.find(r => r.id === formData.raceId);
-    const selectedClass = CLASSES.find(c => c.id === formData.classId);
-    const selectedProfession = PROFESSIONS.find(p => p.id === formData.professionId);
-    const selectedBackground = BACKGROUNDS.find(b => b.id === formData.backgroundId);
-
-    /*
-     * Avatars for this race, and **never an empty list**.
-     *
-     * Step 6 asks the player to pick an avatar and step 6 is the last one, so an empty grid
-     * is not a cosmetic problem — it is a character that cannot be created. That is what a
-     * gnome, a cinderscale or a fenhorn hit: `getAvatarsByCategory` matches the race id
-     * against `avatar.category`, and those three had no drawings at all.
-     *
-     * Drawings for them are the obvious half of the fix and not the important half. A race
-     * added later can always arrive without a drawing of its own, and a chain that ends in
-     * the whole catalogue is the only version of this that cannot break again.
-     */
-    const avatarsFor = (categories: string[]): Avatar[] => {
-        for (const category of categories) {
-            const found = getAvatarsByCategory(category);
-            if (found.length > 0) return found;
+    /* Escape closes; Tab stays inside the dialog. */
+    const onKeyDown = (event: React.KeyboardEvent) => {
+        if (event.key === 'Escape') {
+            event.stopPropagation();
+            onClose();
+            return;
         }
-        return AVATARS;
+        if (event.key !== 'Tab' || !modal.current) return;
+        const stops = [...modal.current.querySelectorAll<HTMLElement>(FOCUSABLE)]
+            .filter(one => !one.closest('[inert]') && (one.offsetParent !== null || one === document.activeElement));
+        if (stops.length === 0) return;
+        const at = stops.indexOf(document.activeElement as HTMLElement);
+        if (event.shiftKey && at <= 0) event.preventDefault(), stops[stops.length - 1].focus();
+        else if (!event.shiftKey && at === stops.length - 1) event.preventDefault(), stops[0].focus();
     };
 
-    const availableAvatars = selectedRace
-        ? avatarsFor([selectedRace.id, 'other'])
-        : AVATARS;
-
-    const canProceed = () => {
-        switch (currentStep) {
-            case 1: return formData.name;
-            case 2: return formData.raceId;
-            case 3: return formData.classId;
-            case 4: return formData.professionId;
-            case 5: return formData.backgroundId;
-            case 6: return formData.avatarId;
-            default: return false;
-        }
+    /** What each step holds now, under its name in the row of steps. */
+    const held: Record<StepId, string> = {
+        start: draft.name.trim(),
+        race: nameOf(RACES, raceId),
+        class: nameOf(CLASSES, classId),
+        profession: nameOf(PROFESSIONS, professionId),
+        background: nameOf(BACKGROUNDS, backgroundId),
+        review: ''
     };
+    const now = STEPS[step];
 
     return (
-        <div className="character-creator-overlay">
-            <div className="character-creator-modal">
+        <div className="character-creator-overlay" onKeyDown={onKeyDown}>
+            <div className="character-creator-modal" role="dialog" aria-modal="true" aria-labelledby="creator-title" tabIndex={-1} ref={modal}>
                 <div className="character-creator-header">
-                    <h2>Create New Character</h2>
-                    <button className="close-button" onClick={onClose}>✕</button>
+                    <h2 id="creator-title">Create your character</h2>
+                    <button type="button" className="close-button" onClick={onClose} aria-label="Close" title="Close. What you have begun is kept.">✕</button>
                 </div>
 
-                <div className="character-creator-content">
-                    <div className="creation-steps">
-                        <div className="step-indicator">
-                            {[1, 2, 3, 4, 5, 6].map(step => (
-                                <div
-                                    key={step}
-                                    className={`step ${currentStep === step ? 'active' : ''} ${currentStep > step ? 'completed' : ''}`}
-                                >
-                                    {step}
-                                </div>
-                            ))}
-                        </div>
+                <nav aria-label="Steps">
+                    <ol className="creator-steps">
+                        {STEPS.map((one, index) => (
+                            <li key={one.id}>
+                                <button type="button" className={`creator-step${index === step ? ' active' : ''}`}
+                                    aria-current={index === step ? 'step' : undefined} onClick={() => go(index)}>
+                                    <span className="creator-step-number" aria-hidden="true">{index + 1}</span>
+                                    <span className="creator-step-words">
+                                        <span className="creator-step-label">{one.label}</span>
+                                        {held[one.id] && <span className="creator-step-held">{held[one.id]}</span>}
+                                    </span>
+                                </button>
+                            </li>
+                        ))}
+                    </ol>
+                </nav>
+                <p className="creator-hidden" role="status">Step {step + 1} of {STEPS.length}: {now.label}</p>
 
-                        <div className="step-content">
-                            {currentStep === 1 && (
-                                <div className="step-panel">
-                                    <h3>Basic Information</h3>
-                                    <div className="form-group">
-                                        <label>Character Name *</label>
-                                        <input
-                                            type="text"
-                                            value={formData.name}
-                                            onChange={(e) => handleInputChange('name', e.target.value)}
-                                            placeholder="Enter character name"
-                                            maxLength={50}
-                                        />
-                                    </div>
-                                </div>
-                            )}
+                <div className="creator-body">
+                    <section className="creator-panel" aria-label={now.label}>
+                        {resumed && (
+                            <p className="creator-note creator-resumed">
+                                This is the character you had begun.{' '}
+                                <button type="button" className="creator-link" onClick={afresh}>Start afresh</button>
+                            </p>
+                        )}
+                        <CreatorStep
+                            step={now.id} draft={draft} summary={summary} problem={problem} nameNote={nameNote}
+                            headingRef={heading} nameRef={nameInput}
+                            onChoose={change} onSuggest={suggest} onReadyMade={takeReadyMade} onSurprise={takeSurprise} onGo={goTo}
+                        />
+                    </section>
 
-                            {currentStep === 2 && (
-                                <div className="step-panel">
-                                    <h3>Choose Race</h3>
-                                    <div className="selection-grid">
-                                        {availableRaces.map(race => (
-                                            <div
-                                                key={race.id}
-                                                className={`selection-item ${formData.raceId === race.id ? 'selected' : ''}`}
-                                                onClick={() => handleInputChange('raceId', race.id)}
-                                            >
-                                                <h4>{race.name}</h4>
-                                                {race.category && (
-                                                    <div className="race-category">{race.category}</div>
-                                                )}
-                                                <p>{race.description}</p>
-                                                <div className="attribute-mods">
-                                                    {Object.entries(race.attributeModifiers).map(([attr, mod]) => (
-                                                        mod !== 0 && (
-                                                            <span key={attr} className={`mod ${mod! > 0 ? 'positive' : 'negative'}`}>
-                                                                {attr}: {mod! > 0 ? '+' : ''}{mod}
-                                                            </span>
-                                                        )
-                                                    ))}
-                                                </div>
-                                                <div className="size-speed">
-                                                    Size: {race.size} | Speed: {race.speed}
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-
-                            {currentStep === 3 && (
-                                <div className="step-panel">
-                                    <h3>Choose Class</h3>
-                                    <div className="selection-grid">
-                                        {CLASSES.map(cls => (
-                                            <div
-                                                key={cls.id}
-                                                className={`selection-item ${formData.classId === cls.id ? 'selected' : ''}`}
-                                                onClick={() => handleInputChange('classId', cls.id)}
-                                            >
-                                                <h4>{cls.name}</h4>
-                                                <p>{cls.description}</p>
-                                                <div className="class-info">
-                                                    <span>Primary: {cls.primaryAttribute}</span>
-                                                    <span>Health Die: d{cls.hitDieType}</span>
-                                                </div>
-                                                <div className="abilities">
-                                                    {cls.classAbilities?.map(ability => (
-                                                        <span key={ability} className="ability">{ability}</span>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-
-                            {currentStep === 4 && (
-                                <div className="step-panel">
-                                    <h3>Choose Profession</h3>
-                                    <div className="selection-grid">
-                                        {PROFESSIONS.map(profession => (
-                                            <div
-                                                key={profession.id}
-                                                className={`selection-item ${formData.professionId === profession.id ? 'selected' : ''}`}
-                                                onClick={() => handleInputChange('professionId', profession.id)}
-                                            >
-                                                <h4>{profession.name}</h4>
-                                                <p>{profession.description}</p>
-                                                <div className="profession-info">
-                                                    <span>Starting Gold: {profession.startingGold}</span>
-                                                </div>
-                                                <div className="proficiencies">
-                                                    {profession.proficiencies?.map(prof => (
-                                                        <span key={prof} className="proficiency">{prof}</span>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-
-                            {currentStep === 5 && (
-                                <div className="step-panel">
-                                    <h3>Choose Background</h3>
-                                    <div className="selection-grid">
-                                        {BACKGROUNDS.map(background => (
-                                            <div
-                                                key={background.id}
-                                                className={`selection-item ${formData.backgroundId === background.id ? 'selected' : ''}`}
-                                                onClick={() => handleInputChange('backgroundId', background.id)}
-                                            >
-                                                <h4>{background.name}</h4>
-                                                <p>{background.description}</p>
-                                                {background.skillBonuses && (
-                                                    <div className="skill-bonuses">
-                                                        {Object.entries(background.skillBonuses).map(([skill, bonus]) => (
-                                                            <span key={skill} className="bonus">
-                                                                {skill}: +{bonus}
-                                                            </span>
-                                                        ))}
-                                                    </div>
-                                                )}
-                                                {background.backgroundFeature && (
-                                                    <div className="feature">
-                                                        <strong>Feature:</strong> {background.backgroundFeature}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-
-                            {currentStep === 6 && (
-                                <div className="step-panel">
-                                    {/*
-                                      * The figure they will be on the map — a race's head and a
-                                      * class's body, cut female or male (`sprites/`). Shown for the
-                                      * races and classes the figures can draw.
-                                      */}
-                                    {previewCharacter && figureOf(previewCharacter as Character) && (
-                                        <div className="figure-choice">
-                                            <div className="figure-choice-preview">
-                                                <CharacterFigure
-                                                    character={{ ...(previewCharacter as Character), sex: formData.sex }}
-                                                    tile={72}
-                                                />
-                                            </div>
-                                            <div className="figure-choice-options" role="group" aria-label="Figure">
-                                                <h3>Figure</h3>
-                                                {(['female', 'male'] as const).map(sex => (
-                                                    <button
-                                                        key={sex}
-                                                        type="button"
-                                                        className={`figure-choice-option${formData.sex === sex ? ' selected' : ''}`}
-                                                        aria-pressed={formData.sex === sex}
-                                                        onClick={() => handleInputChange('sex', sex)}
-                                                    >
-                                                        {sex === 'female' ? 'Female' : 'Male'}
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-                                    <h3>Choose Avatar</h3>
-                                    <div className="avatar-grid">
-                                        {availableAvatars.map(avatar => (
-                                            <div
-                                                key={avatar.id}
-                                                className={`avatar-item ${formData.avatarId === avatar.id ? 'selected' : ''}`}
-                                                onClick={() => handleInputChange('avatarId', avatar.id)}
-                                            >
-                                                <div
-                                                    className="avatar-preview"
-                                                    dangerouslySetInnerHTML={{ __html: avatar.imageData }}
-                                                />
-                                                <span>{avatar.name}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    {previewCharacter && (
-                        <div className="character-preview">
-                            <h3>Character Preview</h3>
-                            <div className="preview-content">
-                                <div className="preview-avatar">
-                                    {formData.avatarId && (
-                                        <div
-                                            dangerouslySetInnerHTML={{
-                                                __html: AVATARS.find(a => a.id === formData.avatarId)?.imageData || ''
-                                            }}
-                                        />
-                                    )}
-                                </div>
-                                <div className="preview-info">
-                                    <h4>{previewCharacter.name}</h4>
-                                    {selectedRace && <p>Race: {selectedRace.name}</p>}
-                                    {selectedClass && <p>Class: {selectedClass.name}</p>}
-                                    {selectedProfession && <p>Profession: {selectedProfession.name}</p>}
-                                    {selectedBackground && <p>Background: {selectedBackground.name}</p>}
-
-                                    {previewCharacter.attributes && (
-                                        <div className="preview-attributes">
-                                            <h5>Attributes</h5>
-                                            <div className="attribute-list">
-                                                {Object.entries(previewCharacter.attributes).map(([attr, value]) => (
-                                                    <span key={attr}>{attr}: {value}</span>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {previewCharacter.maxHealth && (
-                                        <p>Health: {previewCharacter.maxHealth}</p>
-                                    )}
-
-                                    {selectedClass && selectedProfession && selectedBackground && (
-                                        <div className="preview-equipment">
-                                            <h5>Starting Equipment</h5>
-                                            <div className="equipment-list">
-                                                {getStartingEquipmentDescription(selectedClass, selectedProfession, selectedBackground).map((description, index) => (
-                                                    <p key={index} className="equipment-line">{description}</p>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    )}
+                    <CreatorPreview body={body} name={draft.name} summary={summary} sex={sex} live={live} onSex={cut => change({ sex: cut })} />
                 </div>
 
                 <div className="character-creator-actions">
-                    <Button
-                        variant="secondary"
-                        onClick={() => setCurrentStep(Math.max(1, currentStep - 1))}
-                        disabled={currentStep === 1}
-                    >
-                        Previous
-                    </Button>
-
-                    {currentStep < 6 ? (
-                        <Button
-                            variant="primary"
-                            onClick={() => setCurrentStep(currentStep + 1)}
-                            disabled={!canProceed()}
-                        >
-                            Next
-                        </Button>
-                    ) : (
-                        <Button
-                            variant="primary"
-                            onClick={handleCreateCharacter}
-                            disabled={!canProceed()}
-                        >
-                            Create Character
-                        </Button>
-                    )}
+                    <Button variant="secondary" onClick={() => go(step - 1)} disabled={step === 0}>Previous</Button>
+                    {failure && <p className="creator-problem" role="alert">{failure}</p>}
+                    {step < REVIEW
+                        ? <Button variant="primary" onClick={() => go(step + 1)}>Next</Button>
+                        : <Button variant="primary" onClick={create} disabled={saving}>Create Character</Button>}
                 </div>
             </div>
         </div>

@@ -39,11 +39,15 @@ export interface Bolt {
     blast?: number;
     /** For oneself or one's friends: nothing flies. */
     own?: boolean;
+    /** What kind of magic it is to look at: fire, frost … (`utils/SpellLooks.ts`). */
+    kind?: string;
     [key: string]: Json;
 }
 
 export type Report =
     | { say: 'ready' }
+    /** How many models of a new place are still on their way; 0: all are there. */
+    | { say: 'loading'; left: number }
     | { say: 'stands' }
     | { say: 'chunk'; x: number; y: number }
     | { say: 'cell'; id: string; x: number; y: number; led: boolean }

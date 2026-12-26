@@ -31,6 +31,6 @@ const tiles = (cx, cy) => Array.from({ length: 256 }, (_, i) => {
     return [sea, sea === 0 ? 90 : sea === 1 ? 128 : 140, 0, sea > 1 && y === 5 ? 68 : 0, x === 9 && y === 4 ? 1 : 0];
 }).flat();
 const chunks = [];
-for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) chunks.push({ do: 'chunk', x, y, tiles: tiles(x, y) });
+for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) chunks.push({ do: 'chunk', x, y, tiles: tiles(x, y) });
 out('Land', [{ do: 'land', x: 2, y: 5, legend: ['', 'site_city'], hour: 16 }, ...chunks, 'wait 10', party, { ...horse, near: 5 }, { do: 'rules', own: true }, 'wait 30', ...goblins(5, { near: 12 })]);
 out('Sea', [{ do: 'land', x: -5, y: 5, legend: ['', 'site_city'], hour: 10 }, ...chunks, 'wait 10', party, 'wait 5', { do: 'sail', on: true }, { do: 'act', y: 1 }, 'wait 400', { do: 'act', y: 1, x: -0.5 }]);

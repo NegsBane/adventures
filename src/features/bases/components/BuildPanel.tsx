@@ -25,6 +25,7 @@
 import React from 'react';
 import { Modal } from '../../../shared/components';
 import { Button } from '../../../shared';
+import { useRemembered } from '../../../shared/hooks';
 import { Character } from '../../character-builder/types/Character';
 import { Item } from '../../items/types/Item';
 import { SKILLS } from '../../character-builder/types/Skills';
@@ -36,12 +37,14 @@ import {
 } from '../data/TileRecipes';
 import { materialOnHand, materialShortfall, REFUND_SHARE, decorRefusal } from '../utils/Construction';
 import { BASE_LEVELS, levelOf } from '../utils/Prestige';
-import { MASTER_LEVEL, MASTER_TIER } from '../utils/Stations';
-import { stationsOf } from '../utils/Stations';
+import { MASTER_LEVEL, MASTER_TIER, stationsOf } from '../utils/Stations';
 import { detectBuildings, purposeRefusal, PURPOSES, PurposeId, barracksSlots, storehouseCapacity, needsSaid } from '../utils/Buildings';
 import { WORK } from '../utils/Work';
 import { startedBuilds, startedRefusal, planKey } from '../utils/CatchUp';
 import { blueprintMaterials } from '../utils/Blueprints';
+
+/** How many choices are kept under *Lately*. */
+const LATELY = 4;
 
 interface BuildPanelProps {
     isOpen: boolean;
@@ -90,6 +93,82 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
         return ` · at a ${tier > 1 ? 'masterwork ' : ''}${name}${have ? '' : ' (none built yet)'}`;
     };
 
+    /* What was chosen lately, newest first, so that the next wall is two clicks and not a search. */
+    const [lately, setLately] = useRemembered<string[]>('adventures.base.lately', []);
+    const remember = (recipe: TileRecipe, choice: MaterialChoice) =>
+        setLately([`${recipe.id}:${choice.id}`, ...lately.filter(one => one !== `${recipe.id}:${choice.id}`)].slice(0, LATELY));
+    const recent = lately.flatMap(key => {
+        const [recipeId, choiceId] = key.split(':');
+        const recipe = tileRecipe(recipeId);
+        const choice = recipe?.materials.find(one => one.id === choiceId);
+        return recipe && choice ? [{ recipe, choice }] : [];
+    });
+
+    /* Finding one in a long list: by a word of its name or its kind, and by whether there are materials for it. */
+    const [find, setFind] = React.useState('');
+    const [onlyReady, setOnlyReady] = React.useState(false);
+    const wanted = find.trim().toLowerCase();
+    const shown = (recipe: TileRecipe, choice: MaterialChoice): boolean =>
+        (!wanted || `${choice.name} ${recipe.name} ${TILE_CATEGORY_NAMES[recipe.category]}`.toLowerCase().includes(wanted))
+        && (!onlyReady || materialShortfall(choice, source).length === 0);
+    const anyShown = TILE_RECIPES.some(recipe => recipe.materials.some(choice => shown(recipe, choice)));
+
+    const choiceRow = (recipe: TileRecipe, choice: MaterialChoice) => {
+        const short = materialShortfall(choice, source);
+        /* Decor some of which is unlocked (`utils/Construction.decorRefusal`). */
+        /*
+         * And a master station, a Stronghold's (`utils/Stations.ts`): said here, as decor's
+         * locks are, and neither built nor planned below it (the 2026-11-13 playtest found
+         * it offered at an Outpost, saying nothing).
+         */
+        const wants = BASE_LEVELS[MASTER_LEVEL - 1];
+        const locked = decorRefusal(source.base, recipe, standings, knownRecipes)
+            ?? ((choice.stationTier ?? 0) >= MASTER_TIER && levelOf(source.base).level < MASTER_LEVEL
+                ? `A ${choice.name.toLowerCase()} wants a ${wants.name} (level ${wants.level}, ${wants.at} prestige).`
+                : null);
+        /* What it costs here: a Forge town takes less metal (`utils/Specializations.ts`). */
+        const cost = costOf(source.base, choice);
+        const uses = cost.length === 0
+            ? 'no materials'
+            : cost
+                .map(one => `${one.count} ${one.item} (${materialOnHand(one.item, source)} to hand)`)
+                .join(', ');
+        const footing = choice.foundation
+            ? ` · on ${choice.foundation.map(cell => CELL_TYPES[cell]?.name.toLowerCase() ?? cell).join(' or ')}`
+            : '';
+        const wide = (recipe.width ?? 1) > 1 ? ` · ${recipe.width} tiles wide` : '';
+        return (
+            <li key={`${recipe.id}:${choice.id}`} className="shop-row base-row">
+                <span className="shop-name">
+                    {choice.name}
+                    <span className="shop-note">
+                        {uses} · {WORK[recipe.work]} work, faster with {SKILLS[choice.skill]?.name ?? choice.skill}
+                        {footing}{stationNote(choice)}{wide}{locked ? ` · ${locked}` : ''}
+                    </span>
+                </span>
+                <Button
+                    variant="primary"
+                    size="small"
+                    disabled={short.length > 0 || locked !== null}
+                    title={locked ?? (short.length > 0 ? `Still needed: ${short.join(', ')}.` : `Build a ${choice.name.toLowerCase()}.`)}
+                    onClick={() => { remember(recipe, choice); onChoose(recipe, choice); }}
+                >
+                    Build
+                </Button>
+                <Button
+                    variant="secondary"
+                    size="small"
+                    disabled={locked !== null}
+                    title={locked ?? `Mark out ${choice.name.toLowerCase()} ghosts: Builders, or the party, fill them in once the materials are there.`}
+                    aria-label={`Plan ${choice.name.toLowerCase()}`}
+                    onClick={() => { remember(recipe, choice); onPlan(recipe, choice); }}
+                >
+                    Plan
+                </Button>
+            </li>
+        );
+    };
+
     return (
         <Modal isOpen={isOpen} onClose={onClose} title={`Build at ${base.name}`} size="large">
             <div className="npc-panel base-build">
@@ -97,7 +176,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
                     Materials come from the store first, then from the party&rsquo;s packs, and are used up
                     when the work is done. Choose what to build, then cleared ground for it: click it, or
                     look at it and press E. The party works it from beside it. Most tiles are built near the station they need, or in the same
-                    building as it.
+                    building as it. In the world, B opens this window, G lays a row from the last one to where you look, and X stops.
                 </p>
                 <div className="npc-service">
                     <Button
@@ -150,69 +229,38 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
                     )}
                 </div>
 
-                {categories.map(category => (
-                    <div key={category} className="npc-shop">
-                        <h4>{TILE_CATEGORY_NAMES[category]}</h4>
-                        <ul className="shop-list">
-                            {TILE_RECIPES.filter(recipe => recipe.category === category).flatMap(recipe =>
-                                recipe.materials.map(choice => {
-                                    const short = materialShortfall(choice, source);
-                                    /* Decor some of which is unlocked (`utils/Construction.decorRefusal`). */
-                                    /*
-                                     * And a master station, a Stronghold's (`utils/Stations.ts`): said here, as decor's
-                                     * locks are, and neither built nor planned below it (the 2026-11-13 playtest found
-                                     * it offered at an Outpost, saying nothing).
-                                     */
-                                    const wants = BASE_LEVELS[MASTER_LEVEL - 1];
-                                    const locked = decorRefusal(source.base, recipe, standings, knownRecipes)
-                                        ?? ((choice.stationTier ?? 0) >= MASTER_TIER && levelOf(source.base).level < MASTER_LEVEL
-                                            ? `A ${choice.name.toLowerCase()} wants a ${wants.name} (level ${wants.level}, ${wants.at} prestige).`
-                                            : null);
-                                    /* What it costs here: a Forge town takes less metal (`utils/Specializations.ts`). */
-                                    const cost = costOf(source.base, choice);
-                                    const uses = cost.length === 0
-                                        ? 'no materials'
-                                        : cost
-                                            .map(one => `${one.count} ${one.item} (${materialOnHand(one.item, source)} to hand)`)
-                                            .join(', ');
-                                    const footing = choice.foundation
-                                        ? ` · on ${choice.foundation.map(cell => CELL_TYPES[cell]?.name.toLowerCase() ?? cell).join(' or ')}`
-                                        : '';
-                                    const wide = (recipe.width ?? 1) > 1 ? ` · ${recipe.width} tiles wide` : '';
-                                    return (
-                                        <li key={`${recipe.id}:${choice.id}`} className="shop-row base-row">
-                                            <span className="shop-name">
-                                                {choice.name}
-                                                <span className="shop-note">
-                                                    {uses} · {WORK[recipe.work]} work, faster with {SKILLS[choice.skill]?.name ?? choice.skill}
-                                                    {footing}{stationNote(choice)}{wide}{locked ? ` · ${locked}` : ''}
-                                                </span>
-                                            </span>
-                                            <Button
-                                                variant="primary"
-                                                size="small"
-                                                disabled={short.length > 0 || locked !== null}
-                                                title={locked ?? (short.length > 0 ? `Still needed: ${short.join(', ')}.` : `Build a ${choice.name.toLowerCase()}.`)}
-                                                onClick={() => onChoose(recipe, choice)}
-                                            >
-                                                Build
-                                            </Button>
-                                            <Button
-                                                variant="secondary"
-                                                size="small"
-                                                disabled={locked !== null}
-                                                title={locked ?? `Mark out ${choice.name.toLowerCase()} ghosts: Builders, or the party, fill them in once the materials are there.`}
-                                                aria-label={`Plan ${choice.name.toLowerCase()}`}
-                                                onClick={() => onPlan(recipe, choice)}
-                                            >
-                                                Plan
-                                            </Button>
-                                        </li>
-                                    );
-                                }))}
-                        </ul>
+                {recent.length > 0 && !wanted && (
+                    <div className="npc-shop">
+                        <h4>Lately</h4>
+                        <ul className="shop-list">{recent.map(({ recipe, choice }) => choiceRow(recipe, choice))}</ul>
                     </div>
-                ))}
+                )}
+
+                <div className="npc-service base-build-find">
+                    <input
+                        type="search"
+                        value={find}
+                        onChange={event => setFind(event.target.value)}
+                        placeholder="Find: wall, bed, forge…"
+                        aria-label="Find something to build"
+                    />
+                    <label>
+                        <input type="checkbox" checked={onlyReady} onChange={event => setOnlyReady(event.target.checked)} />
+                        {' '}Only what there are materials for
+                    </label>
+                </div>
+
+                {categories.map(category => {
+                    const rows = TILE_RECIPES.filter(recipe => recipe.category === category)
+                        .flatMap(recipe => recipe.materials.filter(choice => shown(recipe, choice)).map(choice => choiceRow(recipe, choice)));
+                    return rows.length === 0 ? null : (
+                        <div key={category} className="npc-shop">
+                            <h4>{TILE_CATEGORY_NAMES[category]}</h4>
+                            <ul className="shop-list">{rows}</ul>
+                        </div>
+                    );
+                })}
+                {!anyShown && <p className="panel-empty">Nothing to build fits that.</p>}
 
                 <div className="npc-shop">
                     <h4>Buildings</h4>

@@ -326,6 +326,35 @@
   flex: none;
 }
 
+/* Two buttons of a base's row sit together at the right, not one at each end. */
+.base-row button + button {
+  margin-left: 0.35rem;
+}
+
+/* The build window's search: a field as wide as there is room, and one switch beside it. */
+.base-build-find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.base-build-find input[type="search"] {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--color-border, #b9a98a);
+  border-radius: 0.3rem;
+  background: var(--color-surface, #fff);
+  color: inherit;
+  font: inherit;
+}
+
+.base-build-find label {
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
 /* Buy and sell sit together, so the spread is readable at a glance. */
 .commodity-row button {
   min-width: 5.5rem;

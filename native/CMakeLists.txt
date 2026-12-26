@@ -24,4 +24,4 @@ nt_add_game(AdventuresWorld
     VERSION ${PROJECT_VERSION}
     COMPANY ""
     MODULES Characters Terrain
-    PACKS Basics Medieval Nature Seafaring Places)
+    PACKS Basics Models Medieval Seafaring Places)

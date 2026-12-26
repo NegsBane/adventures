@@ -98,7 +98,7 @@ export const shadow = (cx: number, rx: number, ry = 1.8) =>
 
 /* ==== Four legs ================================================================================ */
 
-export type BeastHead = 'wolf' | 'bear' | 'boar' | 'rat' | 'cat' | 'owl' | 'lion' | 'eagle' | 'lizard' | 'toad' | 'bug' | 'centaur' | 'horse'
+export type BeastHead = 'wolf' | 'bear' | 'boar' | 'rat' | 'cat' | 'lion' | 'eagle' | 'lizard' | 'toad' | 'bug' | 'centaur' | 'horse'
     | 'croc' | 'stag' | 'elephant' | 'rhino' | 'fox' | 'ape' | 'tortoise' | 'hare' | 'seal' | 'man';
 export type BeastTail = 'bushy' | 'thin' | 'stub' | 'tuft' | 'lizard' | 'spiked' | 'feathers' | 'none'
     | 'hand' | 'serpent' | 'sting' | 'flipper';
@@ -122,7 +122,7 @@ export interface HumanFace {
 
 export interface Beast {
     coat: string;
-    /** The belly, the muzzle, an owl's face. */
+    /** The belly and the muzzle. */
     light?: string;
     eyes: string;
     head: BeastHead;
@@ -278,29 +278,18 @@ const beastHead = (b: Beast): HeadDrawing => {
                     <path d="M15 8.6 L17 8.6 L16.8 17 L15.2 17 Z" fill="${mane}"/>${horns.front}`
             };
         }
-        case 'bear': case 'owl': {
-            const owl = b.head === 'owl';
-            const ears = owl
-                ? `<path d="M10.6 11 L10 6.4 L13 9.4 Z M21.4 11 L22 6.4 L19 9.4 Z" fill="${shade}"/>`
-                : `<circle cx="11" cy="10" r="2" fill="${coat}"/><circle cx="21" cy="10" r="2" fill="${coat}"/>
+        case 'bear': {
+            const ears = `<circle cx="11" cy="10" r="2" fill="${coat}"/><circle cx="21" cy="10" r="2" fill="${coat}"/>
                    <circle cx="11" cy="10" r="1" fill="${shade}"/><circle cx="21" cy="10" r="1" fill="${shade}"/>`;
-            const face = owl
-                ? `<circle cx="16" cy="14.4" r="6.4" fill="${coat}"/>
-                   <ellipse cx="13.6" cy="14" rx="2.8" ry="3" fill="${light}"/><ellipse cx="18.4" cy="14" rx="2.8" ry="3" fill="${light}"/>
-                   <path d="M14.8 15.6 L16 19.4 L17.2 15.6 Z" fill="#d4a72c"/>`
-                : `<circle cx="16" cy="14.6" r="6.4" fill="${coat}"/>
+            const face = `<circle cx="16" cy="14.6" r="6.4" fill="${coat}"/>
                    <ellipse cx="16" cy="17.4" rx="3.2" ry="2.4" fill="${light}"/>${nose(16, 16.4)}
                    <path d="M14.8 18.6 Q16 19.4 17.2 18.6" stroke="${DARK}" stroke-width="0.45" fill="none"/>`;
-            const sideFace = owl
-                ? `<path d="M11.4 10.4 L11.6 6 L14 9.8 Z" fill="${shade}"/>
-                   <circle cx="10.4" cy="14" r="5.6" fill="${coat}"/><ellipse cx="7.6" cy="14" rx="2.4" ry="3.2" fill="${light}"/>
-                   <path d="M5.4 14.6 L3 16 Q3.6 17.8 5.6 17.4 Z" fill="#d4a72c"/>`
-                : `<circle cx="12.6" cy="10.4" r="1.8" fill="${coat}"/>
+            const sideFace = `<circle cx="12.6" cy="10.4" r="1.8" fill="${coat}"/>
                    <circle cx="10.4" cy="14.2" r="5.4" fill="${coat}"/>
                    <path d="M6 13.4 L3 15 Q2.8 17.4 4.6 17.8 L8.6 18 Z" fill="${light}"/>${nose(3.4, 15.2, 0.75)}`;
             return {
-                front: { head: `${ears}${face}${horns.front}`, eyes: owl ? `${e(13.6, 13.8, 1.3)}${e(18.4, 13.8, 1.3)}` : `${e(13.6, 13.2, 0.75)}${e(18.4, 13.2, 0.75)}`, mouth: [16, 18.6] },
-                side: { head: `${neck}${sideFace}`, eyes: owl ? e(7.6, 13.6, 1.1) : e(8.4, 12.8, 0.7), mouth: [4, 17] },
+                front: { head: `${ears}${face}${horns.front}`, eyes: `${e(13.6, 13.2, 0.75)}${e(18.4, 13.2, 0.75)}`, mouth: [16, 18.6] },
+                side: { head: `${neck}${sideFace}`, eyes: e(8.4, 12.8, 0.7), mouth: [4, 17] },
                 back: `${ears}<circle cx="16" cy="14.4" r="6" fill="${coat}"/>`
             };
         }

@@ -23,6 +23,25 @@ const SIZES: Record<MonsterDesign['size'], number> = {
     tiny: 0.5, small: 0.75, medium: 1, large: 1.45, huge: 2.1, gargantuan: 3.4
 };
 
+/** Whose face somebody has, where the engine cannot tell from ears and teeth. */
+const KIN: Record<string, string> = {
+    elf: 'elf', dwarf: 'dwarf', halfling: 'halfling', gnome: 'halfling', orc: 'orc', cinderscale: 'dragonfolk',
+    goblin: 'goblin', goblin_sapper: 'goblin', hobgoblin: 'goblin', redcap: 'goblin', boggart: 'goblin', kobold: 'goblin', kobold_shaman: 'goblin', knocker: 'goblin', spriggan: 'goblin',
+    erlking: 'elf', giant: 'giantkin', ogre: 'giantkin', troll: 'giantkin', troll_hag: 'giantkin', gryla: 'giantkin', fomorian: 'giantkin', laestrygonian: 'giantkin',
+    hecatoncheir: 'giantkin', storm_titan: 'giantkin', muspel_giant: 'giantkin'
+};
+
+/** Monsters with a body of their own in the engine's models, which their words alone would not tell. */
+const MODELS: Record<string, string> = {
+    roc: 'Eagle', ziz: 'Eagle', stymphalian_bird: 'Eagle', stitchwing: 'Vulture', phoenix: 'Phoenix', terror_bird: 'TerrorBird',
+    scolopendra: 'Centipede', jaculus: 'SerpentWinged', black_shuck: 'HellHound', frost_whelp: 'Wolf', dire_wolf: 'DireWolf',
+    salamander: 'Lizard', basilisk: 'Lizard', afanc: 'Croc', drake: 'Drake', lindworm: 'Drake', questing_beast: 'Drake', ninki_nanka: 'LongNeck',
+    lamassu: 'Lamassu', sphinx: 'Sphinx', pixie_host: 'FireflySwarm'
+};
+
+/** Whose wings have feathers, and not skin. */
+const FEATHERED = ['harpy', 'siren', 'tengu', 'valkyrie', 'gorgon'];
+
 /** A look under a key of its own, without what is not there. */
 const lookOf = (kind: 'folk' | 'creature', words: Words, size: number): Look => {
     const said = Object.fromEntries(Object.entries(words).filter(([, value]) => value !== undefined && value !== false));
@@ -52,6 +71,7 @@ const personLook = (character: Character): { look: Look; arms: Arms } => {
     const hair = race.hair[sex];
     const scales = race.dragon?.[sex];
     const words: Words = {
+        kin: KIN[race.id],
         female: sex === 'female',
         width: race.build.width,
         skin: scales ? scales.scales : race.skin,
@@ -91,12 +111,13 @@ const personLook = (character: Character): { look: Look; arms: Arms } => {
 };
 
 /** A monster that stands on two feet. */
-const uprightLook = (design: Extract<MonsterDesign, { plan: 'upright' }>, held: Held | undefined, name: string): { look: Look; arms: Arms } => {
+const uprightLook = (design: Extract<MonsterDesign, { plan: 'upright' }>, held: Held | undefined, name: string, id: string): { look: Look; arms: Arms } => {
     const { head, dress } = design;
     /* Faces the engine has no shape for, as the nearest it has. */
     const faces: Record<string, string> = { talisman: 'wraps', twoFaced: 'human', tongue: 'human' };
     const face = head.face ? faces[head.face] ?? head.face : undefined;
     const words: Words = {
+        kin: KIN[id],
         female: design.sex === 'female',
         skin: head.skin,
         eyes: head.eyes,
@@ -124,6 +145,7 @@ const uprightLook = (design: Extract<MonsterDesign, { plan: 'upright' }>, held: 
         headgear: dress.headgear,
         hat: dress.hat,
         wings: dress.wings,
+        feathered: Boolean(dress.wings) && FEATHERED.includes(id),
         tail: dress.tail ?? dress.stinger,
         shell: dress.shell,
         cape: dress.cape,
@@ -137,9 +159,9 @@ const uprightLook = (design: Extract<MonsterDesign, { plan: 'upright' }>, held: 
 };
 
 /** Any other body, as the engine's creatures. */
-const creatureLook = (design: Exclude<MonsterDesign, { plan: 'upright' }>): Look => {
+const creatureLook = (design: Exclude<MonsterDesign, { plan: 'upright' }>, id: string): Look => {
     const size = SIZES[design.size];
-    const say = (words: Words, scale = 1) => lookOf('creature', words, size * scale);
+    const say = (words: Words, scale = 1) => lookOf('creature', { ...words, model: MODELS[id] }, size * scale);
     switch (design.plan) {
         case 'beast': {
             const b = design.beast;
@@ -194,11 +216,11 @@ export const lookOfCharacter = (character: Character): { look: Look; arms?: Arms
         const design = monsterDesign(id);
         if (design?.plan === 'upright') {
             const held = wornItem(character.equipment?.main_hand);
-            const { look, arms } = uprightLook(design, held ? dressFrom({ mainHand: held }).held : undefined, held?.name ?? '');
+            const { look, arms } = uprightLook(design, held ? dressFrom({ mainHand: held }).held : undefined, held?.name ?? '', id);
             return { look, arms };
         }
         /* Whoever goes with the party walks, rides and swings a sword: they need a body that can. */
-        if (design && character.controlType === 'monster') return { look: creatureLook(design) };
+        if (design && character.controlType === 'monster') return { look: creatureLook(design, id) };
     }
     return personLook(character);
 };
@@ -216,7 +238,7 @@ export const lookOfTownsperson = (person: { name: string; title?: string; role?:
         hairColor: looks.hair,
         beard: sex === 'male' && looks.beard ? (hashSeed(`beard:${person.name}`) % 2 === 0 ? 'full' : 'small') : undefined,
         beardColor: looks.hair,
-        garment: dress.garment === 'dress' ? (sex === 'female' ? 'robe' : 'tunic') : garmentWord(dress.garment),
+        garment: dress.garment === 'dress' && sex === 'female' ? 'dress' : dress.apron ? 'apron' : dress.garment === 'dress' ? 'tunic' : garmentWord(dress.garment),
         main: looks.body,
         trim: dress.apron ?? dress.trim,
         legs: dress.legs,
@@ -236,5 +258,5 @@ const COATS: Array<[coat: string, mane: string]> = [['#7a4a2a', '#2a1a10'], ['#4
 /** An animal to ride, by the id of the party's own (`gathering/data/Conveyances.ts`). */
 export const lookOfMount = (id: string, which = 0): Look => {
     const [coat, mane] = COATS[(hashSeed(id) + which) % COATS.length];
-    return lookOf('creature', { plan: 'beast', head: 'horse', tail: 'bushy', coat, mane, eyes: '#1a1210', saddle: '#6a3a20' }, /mule|pony|donkey/i.test(id) ? 0.88 : 1);
+    return lookOf('creature', { plan: 'beast', head: 'horse', tail: 'bushy', coat, mane, eyes: '#1a1210', saddle: '#6a3a20', model: /mule|donkey/i.test(id) ? 'Mule' : /pony/i.test(id) ? 'Pony' : 'Horse' }, /mule|pony|donkey/i.test(id) ? 0.88 : 1);
 };

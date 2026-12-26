@@ -18,6 +18,7 @@ interface EngineLoader {
     loadNothonics(options: {
         canvas: HTMLCanvasElement;
         wasm: string;
+        files: string;
         args: string[];
         onMessage: (text: string) => void;
         onOutput: (stream: 1 | 2, line: string) => void;
@@ -35,10 +36,11 @@ let supported: Promise<boolean> | null = null;
 export const liveWorldSupported = (): Promise<boolean> => {
     supported ??= (async () => {
         const gpu = typeof navigator === 'undefined' ? undefined
-            : (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
+            : (navigator as Navigator & { gpu?: { requestAdapter(options?: { powerPreference: string }): Promise<unknown> } }).gpu;
         if (!gpu) return false;
         try {
-            return (await gpu.requestAdapter()) !== null;
+            /* The fast card where there are two, as the engine asks: so both speak of the same one. */
+            return (await gpu.requestAdapter({ powerPreference: 'high-performance' })) !== null;
         } catch {
             return false;
         }
@@ -123,6 +125,7 @@ class Stage {
             const module = await loader.loadNothonics({
                 canvas,
                 wasm: `${folder}AdventuresWorld.wasm`,
+                files: folder,
                 args: [],
                 onMessage: text => this.hear(text),
                 /* The engine's own log: only what went wrong is worth a line in the console. */

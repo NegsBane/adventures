@@ -497,7 +497,8 @@ nothonicsFeatures.push((env) => ({
 nothonicsFeatures.push((env) => {
     const cancelledFetches = new Set();
     const requests = new Map(); // HttpRequest -> AbortController
-    const baseUrl = () => (typeof document !== 'undefined' ? document.baseURI : globalThis.location?.href);
+    // The option `files`: where packages are, if not beside the page
+    const baseUrl = () => env.options.files ?? (typeof document !== 'undefined' ? document.baseURI : globalThis.location?.href);
 
     // --- Persistent storage --------------------------------------------------------------------
     const OPFS = 1;
@@ -1058,7 +1059,8 @@ nothonicsFeatures.push((env) => {
         canvasSetCursor(handle, shape, mode) {
             const state = canvases.get(handle);
             if (!state) return;
-            state.canvas.style.cursor = mode === 0 ? (CURSORS[shape] ?? 'default') : 'none';
+            // Pointer Lock hides the cursor by itself. Until the browser grants it, and after Esc, the cursor has to show.
+            state.canvas.style.cursor = mode === 1 ? 'none' : CURSORS[shape] ?? 'default';
             const lock = mode === 2;
             state.wantLock = lock;
             if (lock) honourGesture(state);

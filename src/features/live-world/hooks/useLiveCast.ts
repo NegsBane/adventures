@@ -15,8 +15,10 @@ import { Spell } from '../../magic/types/Spell';
 import { castableSpellsFor } from '../../magic/utils/Power';
 import { Arms, Json, Look, Order, Report, SIDE } from '../types';
 import {
-    affords, boltOf, colorOfSpell, healthPart, isThrown, mannerOf, NO_BOLT, spellBlow, spellToHeal, spellToThrow, strikeBlow
+    affords, boltOf, colorOfSpell, healthPart, isOutward, isThrown, mannerOf, NO_BOLT, reachedBy, spellBlow, spellOutward, spellToHeal,
+    spellToThrow, strikeBlow
 } from '../utils/LiveCombat';
+import { showOf } from '../utils/SpellLooks';
 import { lookOfCharacter } from '../utils/Looks';
 import { stage } from '../utils/Stage';
 
@@ -64,6 +66,10 @@ export interface LiveCastOptions {
 
 /** Seconds between what a round of a fight with turns would have done: burning, bleeding, focus coming back. */
 const ROUND = 3;
+/** A monster that has breathed or let loose around it does not do so again for this long, in ms. */
+const BREATH_REST = 9000;
+/** How long after a monster draws breath it comes, in ms: time to get out of the way. */
+const BREATH_WARNING = 700;
 
 export const useLiveCast = (options: LiveCastOptions) => {
     const now = useRef(options);
@@ -74,6 +80,11 @@ export const useLiveCast = (options: LiveCastOptions) => {
     const led = useRef<string | null>(null);
     const changed = useRef(new Map<string, Character>());
     const fallen = useRef(new Set<string>());
+    /** Which cell everybody stands on, as the stage last said. */
+    const where = useRef(new Map<string, [number, number]>());
+    /** When each monster last breathed, and what is still on its way. */
+    const breathed = useRef(new Map<string, number>());
+    const coming = useRef(new Set<ReturnType<typeof setTimeout>>());
 
     const spellOf = useCallback((who: Character): Spell | null => {
         const wanted = now.current.chosen[who.id];
@@ -108,6 +119,9 @@ export const useLiveCast = (options: LiveCastOptions) => {
         if (standing) return;
         told.current.clear();
         fallen.current.clear();
+        breathed.current.clear();
+        coming.current.forEach(clearTimeout);
+        coming.current.clear();
         led.current = null;
     }, [standing]);
 
@@ -227,14 +241,34 @@ export const useLiveCast = (options: LiveCastOptions) => {
         settle(to, by, text ? { text: change > 0 ? `+${text}` : text, color: colorOfSpell(spell) } : undefined);
     }, [settle]);
 
-    /** Casts at oneself or one's own: whoever needs it most, or everybody it reaches. */
-    const castAmongFriends = useCallback((by: Player, spell: Spell) => {
+    /** Casts at oneself or one's own: whoever needs it most, or everybody it reaches. Says whom it reached. */
+    const castAmongFriends = useCallback((by: Player, spell: Spell): Player[] => {
         const friends = now.current.players.filter(one => one.side === by.side && one.character);
         const worst = [...friends].sort((a, b) => healthPart(a.character!) - healthPart(b.character!))[0];
         const reached = spell.delivery.kind === 'self' && spell.shape.kind === 'single' ? [by]
             : spell.shape.kind === 'single' ? [spell.payloads.some(one => one.kind === 'healing') && worst ? worst : by]
                 : friends;
         reached.forEach(one => applySpell(by, spell, one));
+        return reached;
+    }, [applySpell]);
+
+    /**
+     * Casts what goes out from the caster: a breath or a gust ahead, a shock all around. It reaches those
+     * who stand against them, never their own. Says whom it reached.
+     */
+    const castOutward = useCallback((by: Player, spell: Spell): Player[] => {
+        const from = where.current.get(by.id);
+        if (!from || by.side === 'others') return [];
+        const against = now.current.players.filter(one =>
+            one.character && one.character.currentHealth > 0 && (by.side === 'party' ? one.side === 'foes' : one.side === 'party'));
+        const placed = against.flatMap(one => {
+            const at = where.current.get(one.id);
+            return at ? [{ id: one.id, at }] : [];
+        });
+        const ids = new Set(reachedBy(spell, from, placed));
+        const reached = against.filter(one => ids.has(one.id));
+        reached.forEach(one => applySpell(by, spell, one));
+        return reached;
     }, [applySpell]);
 
     const pay = useCallback((who: Character, spell: Spell) => {
@@ -249,21 +283,15 @@ export const useLiveCast = (options: LiveCastOptions) => {
         if (!affords(by.character, spell)) return `${by.character.name} has not the focus for ${spell.name}.`;
         pay(by.character, spell);
         stage.tell({ do: 'note', id: byId, note: spell.name, color: colorOfSpell(spell) });
-        if (spell.shape.kind === 'burst' && spell.targets !== 'allies') {
-            /* Out from the caster: everybody who stands against them and is close. */
-            const around = Math.max(1, spell.shape.radius);
-            const from = where.current.get(byId);
-            now.current.players.filter(one => one.side === 'foes').forEach(foe => {
-                const at = where.current.get(foe.id);
-                if (from && at && Math.max(Math.abs(at[0] - from[0]), Math.abs(at[1] - from[1])) <= around) applySpell(by, spell, foe);
-            });
-        } else castAmongFriends(by, spell);
+        let reached: Player[] = [];
+        /* Out from the caster at those who stand against them, or to their own. */
+        if (isOutward(spell)) castOutward(by, spell);
+        else reached = castAmongFriends(by, spell);
+        /* And it is seen: over them, around the caster, or ahead. */
+        stage.tell({ do: 'magic', id: byId, ...showOf(spell, colorOfSpell(spell), reached.map(one => one.id)) });
         flush();
         return null;
-    }, [find, pay, applySpell, castAmongFriends, flush]);
-
-    /** Which cell everybody stands on, as the stage last said. */
-    const where = useRef(new Map<string, [number, number]>());
+    }, [find, pay, castOutward, castAmongFriends, flush]);
 
     useEffect(() => stage.listen((report: Report) => {
         const { items, onSay, onLead } = now.current;
@@ -301,12 +329,15 @@ export const useLiveCast = (options: LiveCastOptions) => {
                     break;
                 }
                 if (by.side === 'party') pay(by.character, spell);
-                if (!isThrown(spell)) castAmongFriends(by, spell);
+                if (isOutward(spell)) {
+                    castOutward(by, spell);
+                    stage.tell({ do: 'magic', id: by.id, ...showOf(spell, colorOfSpell(spell), []) });
+                } else if (!isThrown(spell)) castAmongFriends(by, spell);
                 break;
             }
             default: break;
         }
-    }), [find, applySpell, castAmongFriends, pay, settle]);
+    }), [find, applySpell, castAmongFriends, castOutward, pay, settle]);
 
     /* The slow clock: wounds that burn, focus that comes back, a healer who sees who needs them. */
     useEffect(() => {
@@ -327,6 +358,37 @@ export const useLiveCast = (options: LiveCastOptions) => {
                     touch(who);
                 }
             });
+            /*
+             * A monster that has a breath, a gust or a shock around it uses it when the party is in its way: one
+             * of them in a round, and each only now and then. It is seen a moment before it comes.
+             */
+            const at = Date.now();
+            const standingParty = now.current.players.flatMap(one => {
+                const cell = where.current.get(one.id);
+                return one.side === 'party' && one.character && one.character.currentHealth > 0 && cell ? [{ id: one.id, at: cell }] : [];
+            });
+            for (const foe of now.current.players) {
+                const who = foe.character;
+                const from = where.current.get(foe.id);
+                if (foe.side !== 'foes' || !who || who.currentHealth <= 0 || !from) continue;
+                if (at - (breathed.current.get(foe.id) ?? -BREATH_REST) < BREATH_REST) continue;
+                const spell = spellOutward(who);
+                if (!spell || reachedBy(spell, from, standingParty).length === 0 || Math.random() < 0.4) continue;
+                breathed.current.set(foe.id, at);
+                now.current.onSay(`${who.name} lets loose ${spell.name}!`, 'danger');
+                stage.tell(
+                    { do: 'note', id: foe.id, note: spell.name, color: colorOfSpell(spell) },
+                    { do: 'magic', id: foe.id, ...showOf(spell, colorOfSpell(spell), []) });
+                const timer = setTimeout(() => {
+                    coming.current.delete(timer);
+                    const still = find(foe.id);
+                    if (!still?.character || still.character.currentHealth <= 0 || now.current.paused) return;
+                    castOutward(still, spell);
+                    flush();
+                }, BREATH_WARNING);
+                coming.current.add(timer);
+                break;
+            }
             const party = now.current.players.filter(one => one.side === 'party' && one.character);
             const hurt = party.find(one => one.character!.currentHealth > 0 && healthPart(one.character!) < 0.5);
             if (!hurt) return;
@@ -338,16 +400,20 @@ export const useLiveCast = (options: LiveCastOptions) => {
                 if (!spell) continue;
                 pay(who, spell);
                 stage.tell({ do: 'note', id: healer.id, note: spell.name, color: colorOfSpell(spell) });
+                stage.tell({ do: 'magic', id: healer.id, ...showOf(spell, colorOfSpell(spell), [hurt.id]) });
                 applySpell(healer, spell, hurt);
                 break;
             }
         }, ROUND * 1000);
+        const waiting = coming.current;
         return () => {
             clearInterval(save);
             clearInterval(round);
+            waiting.forEach(clearTimeout);
+            waiting.clear();
             flush();
         };
-    }, [standing, flush, settle, touch, pay, applySpell]);
+    }, [standing, flush, settle, touch, pay, applySpell, castOutward, find]);
 
     /** Helps somebody of the party who is down back to their feet. */
     const helpUp = useCallback((id: string) => {

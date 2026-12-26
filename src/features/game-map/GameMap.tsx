@@ -43,11 +43,12 @@ import { PlayView, type EnemyPace } from './components/PlayView';
 import { PlayLogEntry } from './hooks/usePlaySession';
 import { OverworldView } from './components/OverworldView';
 import { Character } from '../character-builder/types/Character';
-import { LiveLand, roadHour, snowLies, useLiveWorld, weatherWord } from '../live-world';
+import { LiveLand, roadHour, snowLies, useLiveWorld, weatherWord, withHomes } from '../live-world';
 import { packWorth } from '../live-world/utils/Packs';
 import { spoilsOf } from './utils/Spoils';
 import { PanelMenu, ContextTab } from './components/PanelMenu';
 import { LogCard } from './components/LogCard';
+import { BigMap } from './components/BigMap';
 import { TownMapDialog } from './components/TownMapDialog';
 import { FastTravelPanel } from './components/FastTravelPanel';
 import { isOnOverworld, getCurrentMap } from './types/GameSession';
@@ -73,7 +74,7 @@ import { tileDistance } from './utils/FastTravel';
 import { bearingFrom } from './utils/Portals';
 import { bestGatherer, gatherChance } from '../gathering/utils/Harvest';
 import { bestTamer, tameChance, tameableKind } from '../bases/utils/Taming';
-import { setCrest, setSeasonLook } from './utils/TerrainPictures';
+import { isWintry, setCrest, setSeasonLook } from './utils/TerrainPictures';
 import { harvestsLeft } from '../gathering/utils/Nodes';
 import { BASE_CHARTER, charterHolder, foundingRefusal } from '../bases/utils/Founding';
 import { capacityOf } from '../bases/utils/Goods';
@@ -85,11 +86,12 @@ import { hazardHints } from '../bases/utils/Hazards';
 import { ProductionPanel } from '../bases/components/ProductionPanel';
 import { BaseMapDialog } from '../bases/components/BaseMapDialog';
 import { BaseOverview } from '../bases/components/BaseOverview';
-import { startedBuilds } from '../bases/utils/CatchUp';
+import { planKey, startedBuilds } from '../bases/utils/CatchUp';
 import { brokenTiles, tileCellsAt } from '../bases/utils/Breaking';
 import { isDefender } from '../bases/utils/Defenders';
-import { buildStep, footprintOf } from '../bases/utils/Construction';
-import { planRefusal } from '../bases/utils/Blueprints';
+import { footprintOf } from '../bases/utils/Construction';
+import { awaitsClearing, brokenSite, builtSite, clearingSite, likeNearby, placingRefusal, placingSummary, plannedSite } from '../bases/utils/Sites';
+import { claimedByOthers } from '../bases/utils/Overland';
 import { layerOf, storedTile } from '../bases/utils/BaseTiles';
 import { tileRecipe, materialChoice } from '../bases/data/TileRecipes';
 import { CellType, Position } from '../room-editor/types/Room';
@@ -237,6 +239,8 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
     const [productionOpen, setProductionOpen] = useState(false);
     /* The whole base, layer by layer — see `bases/components/BaseMapDialog`. At a base only. */
     const [baseMapOpen, setBaseMapOpen] = useState(false);
+    /* Everywhere else, the minimap in large (`BigMap`). */
+    const [bigMapOpen, setBigMapOpen] = useState(false);
     /* Every base, from anywhere — see `bases/components/BaseOverview`. */
     const [overviewOpen, setOverviewOpen] = useState(false);
     /* A base marked on the overland minimap, from the overview. */
@@ -252,6 +256,8 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
     const [placing, setPlacing] = useState<{
         mode: 'build' | 'remove' | 'plan' | 'stamp'; recipeId: string; choiceId: string; name: string; blueprintId?: string
     } | null>(null);
+    /* What the last clear at a base gave, until the live world has said it over whoever did it. */
+    const lastFound = useRef<string | null>(null);
 
     /*
      * `M` opens the town map, and closes it again — in a town only (`townMapHere` is set where
@@ -268,6 +274,12 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
             if (event.ctrlKey || event.metaKey || event.altKey) return;
             const target = event.target as HTMLElement | null;
             if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+            /* The same key puts the big map away again. */
+            if (document.querySelector('.big-map')) {
+                event.preventDefault();
+                setBigMapOpen(false);
+                return;
+            }
             /* Not over another dialog (the Production screen, a conversation): the map would open behind it. */
             if (document.querySelector('.modal-overlay, [role="dialog"]:not(.town-map-dialog)')) return;
             if (baseMapHere.current) {
@@ -275,9 +287,9 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                 setBaseMapOpen(open => !open);
                 return;
             }
-            if (!townMapHere.current) return;
             event.preventDefault();
-            setTownMapOpen(open => !open);
+            if (townMapHere.current) setTownMapOpen(open => !open);
+            else setBigMapOpen(open => !open);
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
@@ -493,7 +505,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
         : null);
     /* Whether snow lies where the party is, for the live world. */
     const snowyHere = session !== null
-        && snowLies(seasonForDay(session.dayNumber), overworld.landAt(overworld.partyPosition).tile.biome, weatherWord(overworld.weather.id));
+        && ((session.currentLocation?.kind === 'base' && isWintry()) || snowLies(seasonForDay(session.dayNumber), overworld.landAt(overworld.partyPosition).tile.biome, weatherWord(overworld.weather.id)));
     const townStreet = inCity && mapHere !== null && !isUnderground(mapHere);
     /* A base's surface is under the sky too, with the town's day and night (`Light.TOWN_WATCH`). */
     const baseYard = session?.currentLocation?.kind === 'base' && mapHere !== null && !isUnderground(mapHere);
@@ -1014,7 +1026,14 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                 >
                     {minimap}
                 </div>
-            ) : minimap}
+            ) : minimap && (
+                <BigMap
+                    minimap={minimap}
+                    title={mapHere?.name ?? 'The Marches'}
+                    open={bigMapOpen}
+                    onOpen={setBigMapOpen}
+                />
+            )}
             readout={readout}
             actionsRef={setActionsSlot}
         />
@@ -1111,9 +1130,9 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                     landAt={overworld.landAt}
                     hour={roadHour(session.dayNumber, (session.dayProgress ?? 0) / DAY_TRAVEL_COST)}
                     weather={weatherWord(overworld.weather.id)}
-                    snowy={snowLies(seasonForDay(session.dayNumber), undefined, weatherWord(overworld.weather.id))}
+                    snowy={weatherWord(overworld.weather.id) === 'snow'}
                     frosty={snowyHere}
-                    boat={overworld.boat !== null}
+                    boat={overworld.boat?.id ?? null}
                     mount={overworld.mount}
                     chosen={chosenSpells}
                     onArrive={overworld.arriveAt}
@@ -1271,8 +1290,26 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                         nextTile: position => clearingRouteHere(position)?.route[0] ?? null,
                         work: position => {
                             const step = workBaseTile(position);
+                            /* What it gave, for a word over whoever did it: the log has the whole sentence. */
+                            if (step.status === 'cleared') {
+                                lastFound.current = step.found.length > 0
+                                    ? step.found.map(one => `+${one.quantity} ${one.item.name}`).join(', ') : 'Nothing worth keeping';
+                            }
                             return 'interrupted' in step && step.interrupted ? 'halted' : step.status;
-                        }
+                        },
+                        found: () => {
+                            const text = lastFound.current;
+                            lastFound.current = null;
+                            return text;
+                        },
+                        /* What the party sees of a tile before it clears it, and those like it close by (`bases/utils/Sites.ts`). */
+                        ...(baseHere && mapHere ? {
+                            site: position => clearingSite({
+                                base: baseHere, depth: mapHere.level, position, members, items, claimed: claimedByOthers(bases, baseHere)
+                            }),
+                            like: position => likeNearby(baseHere, mapHere.level, position),
+                            waits: position => awaitsClearing(baseHere, mapHere.level, position)
+                        } : {})
                     }
                     : undefined}
                 /*
@@ -1335,13 +1372,25 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                         const plan = plannedAt(position);
                         if (plan) return workBuildTile(position, plan.recipe, plan.variant).status;
                         return brokenHere(position) ? repairBaseTile(position) : 'refused';
-                    }
+                    },
+                    /* What it still takes, said before the key is pressed (`bases/utils/Sites.ts`). */
+                    site: position => {
+                        const source = { base: baseHere, depth: mapHere.level, position, members, items };
+                        const plan = plannedSite(source);
+                        if (plan) return { kind: 'planned', site: plan };
+                        const broken = brokenSite(source);
+                        return broken ? { kind: 'broken', site: broken } : null;
+                    },
+                    cancel: position => { cancelBasePlan(planKey(mapHere.level, position)); }
                 } : undefined}
                 placing={baseHere && placing ? {
                     name: placing.name,
                     mode: placing.mode,
                     work: position => (placing.mode === 'remove'
-                        ? (takeDownBaseTile(position).ok ? 'removed' : 'refused')
+                        /* A plan goes the same way as what is built: cancelled where it lies. */
+                        ? (plannedAt(position) && !storedTile(layerOf(baseHere, mapHere!.level)!, position)?.built
+                            ? (cancelBasePlan(planKey(mapHere!.level, position)), 'removed')
+                            : takeDownBaseTile(position).ok ? 'removed' : 'refused')
                         : placing.mode === 'plan'
                             ? (planBaseTile(position, placing.recipeId, placing.choiceId) === 'planned' ? 'built' : 'refused')
                             : placing.mode === 'stamp'
@@ -1349,24 +1398,48 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                                 : workBuildTile(position, placing.recipeId, placing.choiceId).status),
                     aim: position => {
                         const layer = layerOf(baseHere, mapHere!.level);
-                        if (placing.mode === 'remove') return { cells: [position], fits: Boolean(layer && storedTile(layer, position)?.built) };
+                        if (placing.mode === 'remove') {
+                            const there = layer ? storedTile(layer, position) : undefined;
+                            return { cells: [position], fits: Boolean(there?.built || there?.plan), why: 'Nothing is built or planned here.' };
+                        }
                         const occupied = new Set(mapHere!.entities.filter(one => one.faction !== 'party').map(one => `${one.position.x},${one.position.y}`));
-                        const fitsAt = (at: Position, recipeId: string, choiceId: string): boolean => {
+                        /* Why it cannot go there, or null: the same questions that the work itself asks, so green is a promise. */
+                        const refusalAt = (at: Position, recipeId: string, choiceId: string): string | null => {
                             const recipe = tileRecipe(recipeId);
                             const choice = recipe && materialChoice(recipe, choiceId);
-                            if (!recipe || !choice) return false;
-                            /* The same questions that the work itself asks: green is a promise. */
-                            const what = { base: baseHere, depth: mapHere!.level, position: at, recipe, choice, occupied };
-                            return placing.mode === 'build' ? buildStep({ ...what, members, items }).status !== 'refused' : !planRefusal(what);
+                            if (!recipe || !choice) return 'That can no longer be built.';
+                            return placingRefusal({
+                                base: baseHere, depth: mapHere!.level, position: at, recipe, choice, occupied, members, items, plan: placing.mode !== 'build'
+                            });
+                        };
+                        const cellOf = (recipeId: string, choiceId: string): string | undefined => {
+                            const recipe = tileRecipe(recipeId);
+                            return recipe ? materialChoice(recipe, choiceId)?.cell : undefined;
                         };
                         if (placing.mode === 'stamp') {
                             const tiles = party?.blueprints?.find(one => one.id === placing.blueprintId)?.tiles ?? [];
                             const cells = tiles.map(one => ({ x: position.x + one.dx, y: position.y + one.dy }));
                             /* A stamp leaves out what cannot go: it fits where any of it does. */
-                            return { cells, fits: tiles.some((one, i) => fitsAt(cells[i], one.recipe, one.variant)) };
+                            return {
+                                cells, fits: tiles.some((one, i) => !refusalAt(cells[i], one.recipe, one.variant)),
+                                why: 'None of it can go here.', shows: tiles.map(one => cellOf(one.recipe, one.variant))
+                            };
                         }
-                        return { cells: footprintOf(tileRecipe(placing.recipeId), position), fits: fitsAt(position, placing.recipeId, placing.choiceId) };
+                        const cells = footprintOf(tileRecipe(placing.recipeId), position);
+                        const why = refusalAt(position, placing.recipeId, placing.choiceId);
+                        /* Something wider than a tile is one thing: it stands on the first of its tiles. */
+                        return { cells, fits: !why, why, shows: cells.map((_, i) => (i === 0 ? cellOf(placing.recipeId, placing.choiceId) : undefined)) };
                     },
+                    ...(() => {
+                        const recipe = tileRecipe(placing.recipeId);
+                        const choice = recipe && materialChoice(recipe, placing.choiceId);
+                        if (!recipe || !choice || !mapHere || (placing.mode !== 'build' && placing.mode !== 'plan')) return {};
+                        return {
+                            summary: placingSummary({ base: baseHere, depth: mapHere.level, members, items, recipe, choice }),
+                            plan: (position: Position) => planBaseTile(position, placing.recipeId, placing.choiceId) === 'planned'
+                        };
+                    })(),
+                    built: position => (mapHere ? builtSite(baseHere, mapHere.level, position) ?? plannedSite({ base: baseHere, depth: mapHere.level, position, members, items }) : null),
                     onStop: () => setPlacing(null)
                 } : null}
                 camp={session.currentLocationId === CAMP_LOCATION_ID && campTerms
@@ -1439,7 +1512,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                     quarters={session.mapInstances
                         .filter(map => map.locationId === session.currentLocationId)
                         .sort((a, b) => a.level - b.level)}
-                    templates={templates}
+                    templates={live ? withHomes(session.mapInstances, templates) : templates}
                     currentMapId={session.currentMapInstanceId}
                     seed={session.seed}
                     onClose={() => setTownMapOpen(false)}

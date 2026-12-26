@@ -7,7 +7,7 @@ import { isDefender } from '../../bases/utils/Defenders';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FigureAction } from '../../sprites/hooks/useFigureMotion';
 import { createPortal } from 'react-dom';
-import { Position, Room, PlacementType, CellType } from '../../room-editor/types/Room';
+import { Position, Room, PlacementType } from '../../room-editor/types/Room';
 import { Character } from '../../character-builder/types/Character';
 import { Item } from '../../items/types/Item';
 import { GameSession } from '../types/GameSession';
@@ -25,7 +25,9 @@ import { tracerFor, stride } from '../utils/Reach';
 import { occupies } from '../utils/Footprint';
 import { buildMapGrid } from '../utils/MapGrid';
 import { isBedCell } from '../../bases/utils/Rest';
-import { Aim, LivePlace, Offer } from '../../live-world';
+import { ClearingWork, PlacingWork, PlannedWork, useBaseWork } from '../hooks/useBaseWork';
+import { WorkCard } from './WorkCard';
+import { LivePlace, Offer, withHomes } from '../../live-world';
 import { isThrown, spellToThrow } from '../../live-world/utils/LiveCombat';
 import { decideHostileAction } from '../utils/HostileAi';
 import { isClaimedElsewhere } from '../../../shared/utils/KeyTargets';
@@ -280,11 +282,7 @@ interface PlayViewProps {
      * what came of it — `away` when nobody is standing beside the tile, `halted` when clearing it
      * opened a den or sprang a hazard.
      */
-    clearing?: {
-        canClear: (position: Position) => string | null;
-        nextTile?: (position: Position) => Position | null;
-        work: (position: Position) => 'working' | 'cleared' | 'refused' | 'away' | 'halted';
-    };
+    clearing?: ClearingWork;
     /** Open the base's store, from beside its chest. Passed only at a base. */
     onOpenStore?: () => void;
     /** At a base: sleep in a bed, clicked from beside it (`bases/utils/Rest.ts`). */
@@ -311,13 +309,8 @@ interface PlayViewProps {
     weather?: string;
     /** Whether snow lies outside, for the live world. */
     snowy?: boolean;
-    planned?: {
-        ghosts: Map<string, { cell: CellType; title: string }>;
-        /** Tiles raiders broke, by `"x,y"`, with what they are: worked, they are mended (`bases/utils/Breaking.ts`). */
-        broken?: Map<string, string>;
-        at: (position: Position) => string | null;
-        work: (position: Position) => 'working' | 'built' | 'refused' | 'away';
-    };
+    /** Its `broken` are the tiles raiders broke, by `"x,y"`: worked, they are mended (`bases/utils/Breaking.ts`). */
+    planned?: PlannedWork;
     /**
      * At a base, its production tiles that build up something to gather by hand
      * (`bases/utils/Production.ts`): clicked from beside, gathered; from further, walked to.
@@ -362,18 +355,12 @@ interface PlayViewProps {
      * A tile chosen to build, while the map is in building: each click on the map builds one
      * there (`onPlace`), until `onStop`.
      */
-    placing?: {
-        name: string;
-        /**
-         * Building is a job worked an action at a time. Taking down, planning a ghost and stamping
-         * a template are one click each (`bases/utils/Blueprints.ts`).
-         */
-        mode: 'build' | 'remove' | 'plan' | 'stamp';
-        work: (position: Position) => 'working' | 'built' | 'removed' | 'refused' | 'away';
-        /** The cells it would take there, and whether it can go there: for the frame in the live world. */
-        aim: (position: Position) => Aim;
-        onStop: () => void;
-    } | null;
+    /*
+     * Building is a job worked an action at a time. Taking down, planning a ghost and stamping a
+     * template are one click each (`bases/utils/Blueprints.ts`). Its `aim` says the cells it would
+     * take and whether it can go there, for the frame in the live world.
+     */
+    placing?: PlacingWork | null;
     /**
      * Break away from a random encounter without walking to the edge — see
      * `items/utils/ExplorationGear.ts`. Passed only on an ambush map: `chance` is the party's,
@@ -706,6 +693,19 @@ export const PlayView: React.FC<PlayViewProps> = ({
     /* The tile last worked, and when, for its dust; and the worker's swing (`figureActions`). */
     const [worked, setWorked] = useState<{ at: Position; tick: number } | null>(null);
     const [workActions, setWorkActions] = useState<Record<string, FigureAction>>({});
+    /* In the live world: marks, rows, plans built in passing, and the card that says what is there (`useBaseWork`). */
+    const baseWork = useBaseWork({
+        live, map: play.map, inCombat: play.inCombat, job: clearingJob, clearing, planned, placing, onOpenBuild, hazardHints,
+        stopJob: () => setClearingJob(null),
+        onStroke: at => setWorked({ at, tick: Date.now() })
+    });
+    /* What a clear gave, said over the leader in the live world as the tile comes down. */
+    const [gave, setGave] = useState<{ text: string; tick: number } | null>(null);
+    useEffect(() => {
+        const text = live ? clearing?.found?.() : null;
+        if (text) setGave({ text, tick: Date.now() });
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- asked once for each stroke
+    }, [worked]);
     const clearingRef = useRef(clearing);
     clearingRef.current = clearing;
     const placingRef = useRef(placing);
@@ -718,7 +718,8 @@ export const PlayView: React.FC<PlayViewProps> = ({
 
     useEffect(() => {
         if (!clearingJob) return;
-        const stop = () => setClearingJob(null);
+        /* A key held a moment too long repeats, and the key that began the work would end it. Marking more is no change of mind. */
+        const stop = (event: KeyboardEvent) => { if (!event.repeat && !['Shift', 'g', 'G'].includes(event.key)) setClearingJob(null); };
         window.addEventListener('keydown', stop);
         return () => window.removeEventListener('keydown', stop);
     }, [clearingJob]);
@@ -1400,6 +1401,8 @@ export const PlayView: React.FC<PlayViewProps> = ({
          */
         /* Building: a click is where the chosen tile goes. */
         if (placing && !play.inCombat) {
+            /* A row begins where the last one went. */
+            baseWork.placedAt(position);
             if (placing.mode !== 'build') {
                 if (clearingJob) setClearingJob(null);
                 placing.work(position);
@@ -1480,6 +1483,8 @@ export const PlayView: React.FC<PlayViewProps> = ({
         if (ghost) {
             lastSpot.current = null;
             setClearingJob({ at: position, what: ghost, kind: 'plan' });
+            /* In the live world the party goes on with the planned tiles it passes. */
+            if (live && !planned?.site?.(position)?.site.refusal) baseWork.follow();
             return;
         }
 
@@ -1638,7 +1643,14 @@ export const PlayView: React.FC<PlayViewProps> = ({
         ? play.map.name.slice(play.map.name.indexOf(', the ') + 2)
         : play.map.name.split(' — ')[1] ?? null;
 
-    const marked = planned ? { planned: [...planned.ghosts.keys()], broken: [...(planned.broken?.keys() ?? [])] } : undefined;
+    const marked = planned ? { planned: [...planned.ghosts.keys()], broken: [...(planned.broken?.keys() ?? [])], more: baseWork.more } : undefined;
+
+    /** What clearing a tile is called on its key, or what stands in the way of it. */
+    const clearingLabel = (at: Position): string => {
+        const site = clearing?.site?.(at);
+        if (!site) return `Clear the ${clearing!.canClear(at)!.toLowerCase()}`;
+        return site.blocked ? `${site.title}: ${site.blocked}` : site.doing;
+    };
 
     /** What the live world offers with the E key on a cell close by: whatever a click on it would do. */
     const offerAt = (at: Position): Offer | null => {
@@ -1660,8 +1672,8 @@ export const PlayView: React.FC<PlayViewProps> = ({
                     ?? gather?.at(at)
                     ?? (onRest && isBedCell(type) ? 'Sleep until morning' : null)
                     ?? (camp && (type === 'tent' || type === 'campfire') ? 'Make camp' : null)
-                    ?? (planned?.at(at) ? `Work on the ${planned.at(at)}` : null)
-                    ?? (clearing?.canClear(at) ? `Clear the ${clearing.canClear(at)!.toLowerCase()}` : null);
+                    ?? (planned?.at(at) ? planned.site?.(at)?.site.doing ?? `Work on the ${planned.at(at)}` : null)
+                    ?? (clearing?.canClear(at) ? clearingLabel(at) : null);
         return label ? { label, run } : null;
     };
     const readySpell = live && actorCharacterId
@@ -1672,7 +1684,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
         <div className="local-map-overlay">
             <LocalMap
                 instance={play.map}
-                templates={templates}
+                templates={live ? withHomes([play.map], templates) : templates}
                 label={quarterLabel}
                 explored={play.explored}
             />
@@ -1731,7 +1743,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                         variant="secondary"
                         size="small"
                         onClick={onOpenBuild}
-                        title="Build tiles on cleared ground, from the store and the party's packs."
+                        title="Build tiles on cleared ground, from the store and the party's packs. (B)"
                     >
                         🔨 Build
                     </Button>
@@ -2122,6 +2134,10 @@ export const PlayView: React.FC<PlayViewProps> = ({
                         offerAt={offerAt}
                         aimAt={placing?.aim}
                         marked={marked}
+                        onAim={baseWork.onAim}
+                        working={worked}
+                        said={gave}
+                        overlay={baseWork.card && <WorkCard card={baseWork.card} />}
                         castRef={liveCast}
                         aheadRef={liveAhead}
                     />

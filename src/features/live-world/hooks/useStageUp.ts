@@ -4,6 +4,9 @@ import { stage } from '../utils/Stage';
 /** Every dialog the game opens over the map. While one is up, the world holds its breath. */
 const DIALOGS = '.modal-overlay, [role="dialog"], [role="alertdialog"], .town-map-dialog, .story-overlay';
 
+/** Whether a dialog is open right now: for whoever must not act behind one. */
+export const dialogIsOpen = (): boolean => document.querySelector(DIALOGS) !== null;
+
 /** Whether a dialog is open anywhere on the page, whoever opened it. */
 export const useDialogOpen = (): boolean => {
     const [open, setOpen] = useState(false);
@@ -28,7 +31,8 @@ export const usePause = (): { paused: boolean; released: boolean } => {
     const before = useRef(false);
 
     useEffect(() => stage.listen(report => {
-        if (report.say === 'mouse') setReleased(!report.on);
+        /* A dialog has only borrowed it: the world goes on by itself when that closes. */
+        if (report.say === 'mouse') setReleased(!report.on && document.querySelector(DIALOGS) === null);
     }), []);
 
     useEffect(() => {

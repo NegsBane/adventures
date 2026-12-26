@@ -68,3 +68,91 @@
     border-radius: inherit;
     background: #8fc97a;
 }
+
+/* Somebody to look at: a character while they are made (`LiveFigure`). */
+.live-figure {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+}
+
+.live-figure-picture {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    border-radius: 0.6rem;
+    background: #12161c;
+}
+
+.live-figure-meanwhile {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(#6a6052, #4a4238);
+}
+
+.live-figure-note {
+    margin: 0;
+    font-size: 0.8rem;
+    opacity: 0.75;
+}
+
+.live-figure-turn {
+    display: flex;
+    gap: 0.35rem;
+}
+
+.live-figure-turn button {
+    padding: 0.25rem 0.6rem;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.live-figure-turn button[aria-pressed="true"] {
+    border-color: var(--color-primary);
+    color: var(--color-primary-text);
+}
+
+/* A word about a faster graphics card: at the top, between the panels, out of the way of play. */
+.live-card-hint {
+    position: absolute;
+    left: 50%;
+    top: 0.75rem;
+    transform: translateX(-50%);
+    max-width: min(34rem, 60%);
+    padding: 0.6rem 0.9rem;
+    border: 1px solid #c9a86a;
+    border-radius: 0.4rem;
+    background: rgba(18, 16, 14, 0.88);
+    color: #f1e6cf;
+    font-size: 0.85rem;
+    line-height: 1.35;
+    z-index: 3;
+}
+
+.live-card-hint p {
+    margin: 0.3rem 0 0.5rem;
+}
+
+.live-card-hint button {
+    padding: 0.2rem 0.8rem;
+    border: 1px solid #c9a86a;
+    border-radius: 0.3rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.live-card-hint button:hover,
+.live-card-hint button:focus-visible {
+    background: rgba(201, 168, 106, 0.25);
+}

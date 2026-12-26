@@ -49,7 +49,7 @@ export const planRefusal = (options: {
     if (planned) {
         const recipe = tileRecipe(planned.recipe);
         const name = recipe ? materialChoice(recipe, planned.variant)?.name : undefined;
-        return `A ${(name ?? 'tile').toLowerCase()} is planned there already. Cancel it in the build queue first.`;
+        return `A ${(name ?? 'tile').toLowerCase()} is planned there already. Cancel it first: with X where it lies, or in the build queue.`;
     }
     return buildRefusal(options);
 };

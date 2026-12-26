@@ -18,6 +18,7 @@ import { Element, Spell } from '../../magic/types/Spell';
 import { elementOf } from '../../magic/utils/Glyphs';
 import { castableSpellsFor } from '../../magic/utils/Power';
 import { Bolt, Json } from '../types';
+import { lookOfSpell } from './SpellLooks';
 
 /**
  * How hard blows are beside the ones of a fight with turns. There a round is one blow each; here
@@ -84,6 +85,41 @@ export const colorOfSpell = (spell: Spell): string =>
 /** Whether it goes to a foe, rather than to oneself and one's own. */
 export const isThrown = (spell: Spell): boolean =>
     spell.targets !== 'allies' && spell.delivery.kind !== 'self' && spell.shape.kind !== 'burst';
+
+/**
+ * Whether it goes out from the caster at those who stand against them: a breath, a gust, a shock
+ * all around. Such a spell is not thrown, and it is not for the caster's own either.
+ */
+export const isOutward = (spell: Spell): boolean =>
+    spell.targets !== 'allies' && !isThrown(spell)
+    && (spell.shape.kind === 'burst' || spell.shape.kind === 'cone' || spell.shape.kind === 'line');
+
+/**
+ * Whom a spell that goes out from its caster reaches, of those who stand against them, in cells.
+ * A burst reaches all around. A cone or a line goes one way, and nobody says which: it is toward
+ * the nearest of them, as whoever casts it would turn.
+ */
+export const reachedBy = (spell: Spell, from: [number, number], others: Array<{ id: string; at: [number, number] }>): string[] => {
+    const off = (at: [number, number]): [number, number] => [at[0] - from[0], at[1] - from[1]];
+    if (spell.shape.kind === 'burst') {
+        const around = Math.max(1, spell.shape.radius);
+        return others.filter(one => Math.max(...off(one.at).map(Math.abs)) <= around).map(one => one.id);
+    }
+    if (spell.shape.kind !== 'cone' && spell.shape.kind !== 'line') return [];
+    const length = Math.max(1, spell.shape.length) + 0.5;
+    const near = others.map(one => ({ id: one.id, way: off(one.at), far: Math.hypot(...off(one.at)) }))
+        .filter(one => one.far <= length).sort((a, b) => a.far - b.far);
+    const first = near.find(one => one.far > 0);
+    if (!first) return near.map(one => one.id);
+    const ahead: [number, number] = [first.way[0] / first.far, first.way[1] / first.far];
+    const cone = spell.shape.kind === 'cone';
+    return near.filter(one => {
+        const along = one.way[0] * ahead[0] + one.way[1] * ahead[1];
+        const beside = Math.abs(one.way[0] * ahead[1] - one.way[1] * ahead[0]);
+        /* A quarter turn wide in all, or a lane of one cell. */
+        return one.far === 0 || (along > 0 && (cone ? beside <= along + 1e-6 : beside <= 0.75));
+    }).map(one => one.id);
+};
 export const isHealing = (spell: Spell): boolean => spell.payloads.some(one => one.kind === 'healing');
 const hurts = (spell: Spell): boolean => spell.payloads.some(one => one.kind === 'damage');
 
@@ -97,7 +133,8 @@ const blastOf = (spell: Spell): number => {
 
 export const boltOf = (spell: Spell): Bolt => ({
     key: spell.id,
-    color: colorOfSpell(spell),
+    kind: lookOfSpell(spell).kind,
+    color: lookOfSpell(spell).color ?? colorOfSpell(spell),
     speed: elementOf(spell.payloads as Array<{ kind: string; element?: Element }>) === 'lightning' ? 34 : 18,
     blast: blastOf(spell),
     own: !isThrown(spell)
@@ -111,6 +148,11 @@ export const affords = (who: Character, spell: Spell): boolean => focusOf(who) >
 /** What somebody casts when nobody has told them what: the strongest thing they throw and can pay for. */
 export const spellToThrow = (who: Character): Spell | null => castableSpellsFor(who)
     .filter(spell => isThrown(spell) && hurts(spell) && affords(who, spell))
+    .sort((a, b) => b.focus - a.focus)[0] ?? null;
+
+/** What somebody breathes or lets loose around them, if they have such a thing and can pay for it: the strongest. */
+export const spellOutward = (who: Character): Spell | null => castableSpellsFor(who)
+    .filter(spell => isOutward(spell) && affords(who, spell))
     .sort((a, b) => b.focus - a.focus)[0] ?? null;
 
 /** What somebody has for a friend who is hurt. */
