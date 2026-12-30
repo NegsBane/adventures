@@ -65,6 +65,7 @@ import {
 import { toolBonusFor } from '../../items/utils/Tools';
 import { socialWornBy } from '../../items/utils/SocialItems';
 import { COMBAT_EXPERIENCE_BASE, spoilsOf } from '../utils/Spoils';
+import { announceGains, gainsOf } from '../utils/Gains';
 import { packEntities, packFor, packWorth } from '../../live-world/utils/Packs';
 import { partitionCoin, asPrice } from '../../items/utils/Coin';
 import {
@@ -461,6 +462,11 @@ export interface PlaySessionState {
     /** Take up the offer in `conversation.recruit`: they join the party, and leave the map. */
     acceptRecruit: () => void;
     searchHere: (at?: Position) => void;
+    /**
+     * Somebody has smashed the chest at `at` (the live world): it counts as opened. Its contents
+     * are the party's, once, lock or no lock; a chest that was opened before gives nothing more.
+     */
+    breakOpen: (at: Position) => void;
     /**
      * Read a notice board, if that is what is at `position` and the party is beside it.
      * Returns whether there was a board there, so a click on one is not also a step.
@@ -1521,6 +1527,7 @@ export const usePlaySession = (options: {
                     onItemMinted?.(relic);
                     onCharacterChange(addToInventory(finder, relic.id, 1));
                     onInventoryChanged?.();
+                    announceGains(gainsOf([relic]));
                     append(entry(
                         `Among what is left down here: ${relic.name}. Now to carry it out of ${here.name}.`,
                         'success'));
@@ -1772,6 +1779,8 @@ export const usePlaySession = (options: {
         onCharacterChange(spoils.victor);
         if (spoils.packed) onInventoryChanged?.();
         if (spoils.copper > 0) onCoinFound?.(spoils.copper);
+        /* Over the one who fell, by the id they have on the map: the same as their key. */
+        announceGains(spoils.gains, { over: key });
         return spoils.lines.map(line => entry(line, 'success'));
     }, [session?.seed, items, onCharacterChange, onInventoryChanged, onCoinFound]);
 
@@ -4504,12 +4513,19 @@ export const usePlaySession = (options: {
      * Contextual by design — there is no "interact mode", the action simply appears when
      * the party is standing on something (charter: contextual learning).
      */
-    const searchHere = useCallback((at?: Position) => {
+    const searchHere = useCallback((at?: Position, broken = false) => {
         if (!session || !map || !activeEntity || !activeCharacter) return;
 
         /* What they stand on; in the live world, what they reached for. */
         const marker = findPlacementAt(map, templates, at ?? activeEntity.position);
         if (!marker) return;
+
+        /*
+         * A chest that was smashed (`breakOpen`) is a chest that was opened: the same contents, to
+         * the same pack, and the same marker spent, so it is found once however it came open. One
+         * that was opened before it broke has nothing left to give.
+         */
+        if (broken && (marker.placement !== 'treasure_chest' || hasBeenResolved(map, marker.id))) return;
 
         /*
          * A locked thing is shut, and says so rather than doing nothing.
@@ -4521,7 +4537,8 @@ export const usePlaySession = (options: {
          * finding, and a chest that simply ignored a click would be worse still: there is
          * nothing on the tile to suggest the game even noticed.
          */
-        if (isLocked(marker, workedCircuits(map))) {
+        /* Not asked of one that lies in pieces: breaking it is the second of the two roads, taken with a blade. */
+        if (!broken && isLocked(marker, workedCircuits(map))) {
             append(entry(
                 'It is locked. Pick it, or put your backs into it.',
                 'info'
@@ -4721,11 +4738,16 @@ export const usePlaySession = (options: {
                 ));
             }
 
+            if (broken) entries.push(entry('The chest breaks open.', 'info'));
+
             if (found.length === 0) {
                 entries.push(entry('You find nothing of use.'));
             } else {
                 /* The same split a body gets — see `items/utils/Coin.ts`. */
                 const haul = partitionCoin(found);
+
+                /* And said over the chest, or the spot where it lay — see `utils/Gains.ts`. */
+                announceGains(gainsOf(haul.goods, haul.copper), { cell: marker.position });
 
                 if (haul.goods.length > 0) {
                     let looter = activeCharacter;
@@ -4768,6 +4790,8 @@ export const usePlaySession = (options: {
     }, [session, map, activeEntity, activeCharacter, templates, items, append, commitMap,
         onCharacterChange, onInventoryChanged, onFragmentFound,
         onItemMinted, onCoinFound, namesHere, charactersById]);
+
+    const breakOpen = useCallback((at: Position) => searchHere(at, true), [searchHere]);
 
     /**
      * Take somebody up on their offer to come along.
@@ -6136,6 +6160,7 @@ export const usePlaySession = (options: {
         endConversation,
         acceptRecruit,
         searchHere,
+        breakOpen,
         readBoardAt,
         moveTo,
         lead: setLedId,

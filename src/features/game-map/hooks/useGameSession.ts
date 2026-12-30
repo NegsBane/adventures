@@ -53,6 +53,7 @@ import { tame, tameableKind } from '../../bases/utils/Taming';
 import { penAnimal, penRefusal } from '../../bases/utils/Animals';
 import { ANIMALS, AnimalKind } from '../../bases/data/Animals';
 import { bestGatherer, harvest } from '../../gathering/utils/Harvest';
+import { announceGains } from '../utils/Gains';
 import { Base, VehicleTask } from '../../bases/types/Base';
 import { withWaterways } from '../../world/utils/RiverTowns';
 import { adoptWorld } from '../../bases/utils/Overland';
@@ -439,7 +440,7 @@ export interface GameSessionState {
      */
     updateBase: (base: Base) => void;
     /** One action of clearing on a tile of the base the party is in. `away` if nobody is beside it. */
-    workBaseTile: (position: Position) => (ClearingStep & { interrupted?: boolean }) | { status: 'away' };
+    workBaseTile: (position: Position) => (ClearingStep & { interrupted?: boolean; uncovered?: boolean }) | { status: 'away' };
     /** What a tile of the base the party is in is, if it can be cleared now. */
     clearableHere: (position: Position) => TileKind | null;
     /** The tiles to clear, in order, to clear this one: across open ground from the cleared (`Clearing.clearingRoute`). */
@@ -3004,6 +3005,7 @@ export const useGameSession = (): GameSessionState => {
          * for work the party did together. See `awardParty`.
          */
         awardParty(result.experienceAwarded, 'for a job finished');
+        if (result.goldAwarded > 0) announceGains([{ copper: result.goldAwarded * 100 }]);
 
         const updatedParty = {
             ...party,
@@ -3639,6 +3641,8 @@ export const useGameSession = (): GameSessionState => {
 
         const result = harvest({ who, node, items });
         void saveCharacter(result.who);
+        /* Over the node, on the overland: what it gave (`utils/Gains.ts`). */
+        if (result.item && result.quantity > 0) announceGains([{ name: result.item.name, count: result.quantity }], { tile: node.position });
 
         const used = (current.harvests?.[node.id] ?? 0) + 1;
         void saveSession({ ...current, harvests: { ...(current.harvests ?? {}), [node.id]: used } });
@@ -3757,7 +3761,7 @@ export const useGameSession = (): GameSessionState => {
      * clear left half done is still half done. When the tile is cleared, the map under the party
      * is recompiled, the worker's pack and skill are saved, and the log says what came of it.
      */
-    const workBaseTile = useCallback((position: Position): (ClearingStep & { interrupted?: boolean }) | { status: 'away' } => {
+    const workBaseTile = useCallback((position: Position): (ClearingStep & { interrupted?: boolean; uncovered?: boolean }) | { status: 'away' } => {
         const current = latestSession.current ?? session;
         const here = current?.currentLocation;
         if (!current || here?.kind !== 'base') return { status: 'refused', reason: 'This is not a base.' };
@@ -3860,10 +3864,12 @@ export const useGameSession = (): GameSessionState => {
             }
             if (one.traveller) {
                 const thanks = one.found.length > 0 ? ` They give ${listFound(one.found)} for the store.` : '';
+                announceGains(one.found.map(got => ({ name: got.item.name, count: got.quantity })), { cell: position });
                 lines.push(logEntry(`Behind the ${what} is ${denName(one.site)}: ${one.traveller.name} the `
                     + `${one.traveller.race.name} ${one.traveller.characterClass.name}, freed.${thanks}`, 'success'));
                 return;
             }
+            announceGains(one.found.map(got => ({ name: got.item.name, count: got.quantity })), { cell: position });
             lines.push(logEntry(`Behind the ${what} is ${denName(one.site)}: `
                 + `${one.found.length > 0 ? listFound(one.found) : 'nothing worth keeping'}, into the store.`, 'success'));
         });
@@ -3904,7 +3910,7 @@ export const useGameSession = (): GameSessionState => {
             joined ? 'success' : 'info')].slice(-LOG_LIMIT));
         });
         /* A den or a hazard is the end of a clear's job, even one with more tiles to go (`Clearing.clearingRoute`). */
-        return opened.length > 0 || sprung ? { ...step, interrupted: true } : step;
+        return opened.length > 0 || sprung ? { ...step, interrupted: true, uncovered: opened.some(one => one.found.length > 0) } : step;
     }, [session, members, items, persistBase, withBaseMaps, saveCharacter, recruitCompanion]); // eslint-disable-line react-hooks/exhaustive-deps
 
     /*
@@ -3929,6 +3935,7 @@ export const useGameSession = (): GameSessionState => {
         if (result.settled.length === 0) return;
 
         persistBase(result.base);
+        result.settled.forEach(one => announceGains(one.found.map(got => ({ name: got.item.name, count: got.quantity }))));
         /* Clearing a den in a faction's land earns its standing, and costs the rival half (`bases/utils/Contracts.ts`). */
         const holder = holderOf(result.base);
         const earned = holder ? adjustStanding(current.standings ?? {}, holder, DEN_STANDING * result.settled.length) : current.standings ?? {};
@@ -4192,6 +4199,7 @@ export const useGameSession = (): GameSessionState => {
         if (!won) return;
         const disbanded = disbandFrom(rearmTraps(won.base), current.mapInstances, true);
         persistBase(disbanded.base);
+        announceGains(won.found.map(got => ({ name: got.item.name, count: got.quantity })));
         setAwards(previous => [...previous, logEntry(
             `The raid on ${base.name} is beaten off.`
             + (won.found.length > 0 ? ` What the raiders carried, into the store: ${listFound(won.found)}.` : ''),
@@ -4683,7 +4691,10 @@ export const useGameSession = (): GameSessionState => {
         const said = 'refused' in result
             ? result.refused
             : `Gathered into the store: ${countsSaid(result.found)}.`;
-        if (!('refused' in result)) persistBase(result.base);
+        if (!('refused' in result)) {
+            persistBase(result.base);
+            announceGains([...result.found].map(([name, count]) => ({ name, count })), { cell: position });
+        }
         setAwards(previous => [...previous, logEntry(said, 'refused' in result ? 'info' : 'success')].slice(-LOG_LIMIT));
         return said;
     }, [session, items, persistBase]);
@@ -5218,6 +5229,7 @@ export const useGameSession = (): GameSessionState => {
         if (!handed) return say('The contract cannot be handed in yet.', 'info');
         persistBase(done.base);
         awardParty(handed.experienceAwarded, 'for a contract delivered');
+        if (handed.goldAwarded > 0) announceGains([{ copper: handed.goldAwarded * 100 }]);
         const updated = { ...party, gold: { ...party.gold, gold: party.gold.gold + handed.goldAwarded }, updatedAt: new Date() };
         setParty(updated);
         void PartyStorage.saveParty(updated).catch(saveError => console.error('Failed to save the contract reward:', saveError));

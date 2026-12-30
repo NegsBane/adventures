@@ -10,6 +10,12 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { Modal } from '../../../shared/components/Modal/Modal';
 
+/**
+ * Whether a minimap is drawn in the dialog that shows it in large. There it keeps its usual size,
+ * which the dialog enlarges; in the corner of the map it is drawn larger by itself (`MiniMap`, `LocalMap`).
+ */
+export const MapInLarge = React.createContext(false);
+
 interface BigMapProps {
     minimap: React.ReactNode;
     title: string;
@@ -39,7 +45,7 @@ export const BigMap: React.FC<BigMapProps> = ({ minimap, title, open, onOpen }) 
         </div>
         {open && createPortal(
             <Modal isOpen onClose={() => onOpen(false)} title={title} size="large">
-                <div className="big-map">{minimap}</div>
+                <div className="big-map"><MapInLarge.Provider value>{minimap}</MapInLarge.Provider></div>
             </Modal>,
             document.body
         )}

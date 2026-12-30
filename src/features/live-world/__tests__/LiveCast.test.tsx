@@ -103,6 +103,35 @@ describe('casting in the live world', () => {
         hook.unmount();
     });
 
+    it('keeps a spell that goes out at foes, and its focus, while there are none', () => {
+        const caster = person('Wren');
+        const { hook } = setUp([{ id: 'wren', side: 'party', name: 'Wren', character: caster }]);
+        place('wren', 5, 5);
+        mockOrders.length = 0;
+        act(() => { expect(hook.result.current.cast('wren', cone(3))).toBe('There is nobody here to cast Winter Gust at.'); });
+        expect(caster.focus).toBe(99);
+        expect(mockOrders.some(one => one.do === 'magic' || one.do === 'note')).toBe(false);
+        hook.unmount();
+    });
+
+    it('heals on the road with nobody to fight: whoever needs it most, for its focus, and it is seen over them', () => {
+        const caster = person('Wren'), friend = person('Aldis');
+        friend.currentHealth = Math.max(1, Math.floor(friend.maxHealth / 3));
+        const hurt = friend.currentHealth;
+        const { hook } = setUp([
+            { id: 'wren', side: 'party', name: 'Wren', character: caster }, { id: 'aldis', side: 'party', name: 'Aldis', character: friend }
+        ]);
+        mockOrders.length = 0;
+        const mending = spell('Mending Touch');
+        act(() => { expect(hook.result.current.cast('wren', mending)).toBeNull(); });
+        expect(friend.currentHealth).toBeGreaterThan(hurt);
+        expect(caster.focus).toBe(99 - mending.focus);
+        const shown = mockOrders.find(one => one.do === 'magic')!;
+        expect(shown.id).toBe('wren');
+        expect(shown.to).toEqual(['aldis']);
+        hook.unmount();
+    });
+
     it('does the same when the engine says that somebody cast', () => {
         const caster = person('Wren'), friend = person('Aldis');
         const foe = buildMonster(createRng(1), 1, allMonsterRaces().find(one => one.id === 'goblin')!);

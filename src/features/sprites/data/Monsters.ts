@@ -177,7 +177,7 @@ const DESIGNS: Record<string, MonsterDesign> = {
     },
     hydra: {
         plan: 'beast', size: 'huge',
-        beast: { coat: '#3a7a6a', light: '#b8d8b0', eyes: '#f4c430', head: 'lizard', tail: 'lizard', heads: 3, spines: '#2a5a4a' }
+        beast: { coat: '#3a7a6a', light: '#b8d8b0', eyes: '#f4c430', head: 'lizard', tail: 'lizard', heads: 5, spines: '#2a5a4a' }
     },
     dragonet: {
         plan: 'beast', size: 'medium',
@@ -995,7 +995,7 @@ const DESIGNS: Record<string, MonsterDesign> = {
 
     /* ---- Hybrids of the old stories ---- */
     karkadann: { plan: 'beast', size: 'large', beast: { coat: '#8a7a6a', light: '#b8a898', eyes: '#e03030', head: 'rhino', tail: 'tuft', horn: '#2a2a2a', melee: 'gore', gait: 'lumber' } },
-    peryton: { plan: 'beast', size: 'medium', beast: { coat: '#4a6a8a', light: '#a8c0d8', eyes: '#e8d040', head: 'stag', horns: '#e8dcc0', tail: 'feathers', wings: '#3a5a7a', melee: 'gore', gait: 'flap' } },
+    peryton: { plan: 'beast', size: 'medium', beast: { coat: '#8a6440', light: '#c0a07c', eyes: '#e8d040', head: 'stag', horns: '#e8dcc0', tail: 'feathers', wings: '#847060', melee: 'gore', gait: 'flap' } },
     nue: { plan: 'beast', size: 'large', beast: { coat: '#8a6a3a', light: '#c8a878', eyes: '#e8d040', head: 'ape', tail: 'serpent', pattern: { kind: 'stripes', colour: '#2a1a10' }, magic: '#9a7ac8' } },
     qilin: { plan: 'beast', size: 'large', beast: { coat: '#d4a72c', light: '#f4e8b0', eyes: '#7ac8ff', head: 'lizard', horn: '#e8dcc0', mane: '#e85a2a', tail: 'tuft', pattern: { kind: 'scales', colour: '#a07a1a' }, magic: '#ffd060', melee: 'gore', cast: 'pulse' } },
     lamassu: {

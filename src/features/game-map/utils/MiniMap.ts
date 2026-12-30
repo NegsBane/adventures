@@ -53,6 +53,35 @@ export const MINIMAP_HEIGHT = 111;
  */
 export const MINIMAP_SCALE = 2;
 
+/**
+ * Screen pixels per tile in the corner of the map, where the window has room for it: half again
+ * as wide and as high as `MINIMAP_SCALE` draws it, and the same piece of country, so every tile
+ * is larger and easier to find. In the dialog that shows the map in large it stays at
+ * `MINIMAP_SCALE`, which that dialog enlarges by itself.
+ */
+export const MINIMAP_CORNER_SCALE = 3;
+
+/**
+ * The part of the window a minimap in the corner may take. Beside it are the date and the party's
+ * portraits, under it the menu with its cards, and the log and the actions lie along the bottom.
+ */
+export const CORNER_SHARE = { width: 0.36, height: 0.5 };
+
+/**
+ * How many times a minimap's unit it is drawn in the corner: `most` where the window has room,
+ * fewer in a smaller window, and never fewer than `least`, the size it had before it grew. Whole
+ * numbers only, for the reason `MINIMAP_SCALE` is one. Without a window to measure, `most`.
+ */
+export const cornerFit = (
+    most: number, least: number, unit: { width: number; height: number }, viewport: { width: number; height: number } | null
+): number => {
+    if (!viewport) return most;
+    let times = most;
+    while (times > least && (unit.width * times > viewport.width * CORNER_SHARE.width
+        || unit.height * times > viewport.height * CORNER_SHARE.height)) times--;
+    return times;
+};
+
 /** Towns, so they stand out. Nothing else in a natural landscape is this colour. */
 export const TOWN_COLOUR = '#ff00ff';
 

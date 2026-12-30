@@ -41,6 +41,7 @@ import { lampOf } from '../data/town/Lamps';
 import { terrainMotionAt, terrainPictureAt } from '../utils/TerrainPictures';
 import { useElementSize } from '../../../shared';
 import { fitUnbounded, windowAround, TILE_MAX } from '../utils/Viewport';
+import { GainLayer, gainsOnPlace, useGainFloats } from './GainFloats';
 
 /**
  * A cell's drawing where it has one, and its glyph where it does not.
@@ -510,6 +511,8 @@ export const DungeonView: React.FC<DungeonViewProps> = ({
         .join('|');
     const lastHealth = useRef<Map<string, number> | null>(null);
     const [floaters, setFloaters] = useState<Array<{ id: string; text: string; tone: string; key: number }>>([]);
+    /* What the party has just gained, over the cell it came from (`utils/Gains.ts`). */
+    const gains = useGainFloats();
     useEffect(() => {
         const now = new Map<string, number>();
         instance.entities.forEach(one => {
@@ -1435,6 +1438,13 @@ export const DungeonView: React.FC<DungeonViewProps> = ({
                     ))}
                 </div>
             )}
+            {/* What the party has just gained, over the chest, the fallen or whoever is led: above the figures. */}
+            <GainLayer
+                tile={fit.tile}
+                gains={gainsOnPlace(gains, id => instance.entities.find(one => one.id === id)?.position,
+                    (instance.entities.find(one => one.id === (actorId ?? activeEntityId))
+                        ?? instance.entities.find(one => one.faction === 'party'))?.position)}
+            />
             <FigureLayer
                 tile={fit.tile}
                 figures={[

@@ -22,7 +22,7 @@
  * map never gives up space to what is drawn around it.
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useGameSession, ENCOUNTER_LOCATION_ID, CAMP_LOCATION_ID } from './hooks/useGameSession';
 import { useOverworld, DAY_TRAVEL_COST, OVERWORLD_VIEW_WIDTH, OVERWORLD_VIEW_HEIGHT } from './hooks/useOverworld';
@@ -42,8 +42,10 @@ import { MemberSheet } from './components/MemberSheet';
 import { PlayView, type EnemyPace } from './components/PlayView';
 import { PlayLogEntry } from './hooks/usePlaySession';
 import { OverworldView } from './components/OverworldView';
+import { RoadSpells } from './components/RoadSpells';
+import { castOnRoad } from './utils/RoadSpells';
 import { Character } from '../character-builder/types/Character';
-import { LiveLand, roadHour, snowLies, useLiveWorld, weatherWord, withHomes } from '../live-world';
+import { countryAround, LiveLand, roadHour, showWork, snowLies, useLiveWorld, weatherWord, withHomes } from '../live-world';
 import { packWorth } from '../live-world/utils/Packs';
 import { spoilsOf } from './utils/Spoils';
 import { PanelMenu, ContextTab } from './components/PanelMenu';
@@ -69,10 +71,12 @@ import { ArchivePanel } from '../lore/components/ArchivePanel';
 import { Biome } from '../world/types/Biome';
 import { campChance, dangerAt } from '../world/utils/Danger';
 import { focusAfterStep } from '../magic/utils/Casting';
+import { Spell } from '../magic/types/Spell';
 import { locationById } from '../world/utils/ChunkGeneration';
 import { tileDistance } from './utils/FastTravel';
 import { bearingFrom } from './utils/Portals';
 import { bestGatherer, gatherChance } from '../gathering/utils/Harvest';
+import { announceGains } from './utils/Gains';
 import { bestTamer, tameChance, tameableKind } from '../bases/utils/Taming';
 import { isWintry, setCrest, setSeasonLook } from './utils/TerrainPictures';
 import { harvestsLeft } from '../gathering/utils/Nodes';
@@ -350,6 +354,12 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
     const chooseSpell = useCallback((characterId: string, spellId: string) => {
         setChosenSpells({ ...chosenSpells, [characterId]: spellId });
     }, [chosenSpells, setChosenSpells]);
+    /*
+     * Spells on the road, without making camp: the live country casts them for whoever is led there
+     * (`LiveLand.castRef`), and tells who that is. The Actions card offers theirs (`RoadSpells`).
+     */
+    const roadCast = useRef<((spell: Spell) => string | null) | null>(null);
+    const [roadLed, setRoadLed] = useState<string | null>(null);
     const sayOnRoad = useCallback((text: string, tone: PlayLogEntry['tone'] = 'info') => {
         logOwner.current = party?.id ?? null;
         setPlayLog(lines => [...lines, { id: `road_${Date.now()}_${lines.length}`, text, tone }].slice(-200));
@@ -363,6 +373,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
             saveCharacter(spoils.victor);
             if (spoils.packed) refreshCollectedProgress();
             if (spoils.copper > 0) addCoin(spoils.copper);
+            announceGains(spoils.gains, { over: foe.id });
             spoils.lines.forEach(line => sayOnRoad(line, 'success'));
         }
         recordQuestDefeat({ raceId: foe.race?.id, locationId: null, id: foe.id });
@@ -396,6 +407,12 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
         /* The party's own bases, shown on the overland as places — see `features/bases`. */
         bases
     });
+    /* What the map has around the tile where the party is: the live world shows it beyond a town's last houses. */
+    const { landAt: landHere, partyPosition: placeHere } = overworld;
+    const countryHere = useMemo(
+        () => (live ? countryAround(placeHere, at => landHere(at).tile.biome) : undefined),
+        [live, placeHere, landHere]
+    );
 
     if (loading) {
         return (
@@ -1115,6 +1132,37 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                     </Button>
                 )}
             </div>
+            {live && !partyDefeated && (() => {
+                const caster = members.find(one => one.id === roadLed) ?? members.find(one => one.currentHealth > 0) ?? null;
+                return (
+                    <RoadSpells
+                        caster={caster}
+                        fighting={roadFoes.some(one => one.currentHealth > 0)}
+                        chosen={caster ? chosenSpells[caster.id] : undefined}
+                        onChoose={chooseSpell}
+                        onCast={spell => roadCast.current?.(spell) ?? null}
+                        onSay={text => sayOnRoad(text)}
+                    />
+                );
+            })()}
+            {/* The flat map, with the live world off: a row for each member, by the rules alone (`castOnRoad`). */}
+            {!live && !partyDefeated && members.filter(one => one.currentHealth > 0).map(member => (
+                <RoadSpells
+                    key={member.id}
+                    flat
+                    caster={member}
+                    fighting={false}
+                    chosen={undefined}
+                    onChoose={chooseSpell}
+                    onCast={spell => {
+                        const cast = castOnRoad(member, spell, members, items);
+                        cast.lines.forEach(line => sayOnRoad(line, 'success'));
+                        cast.changed.forEach(one => saveOnRoad({ ...one }));
+                        return cast.refusal;
+                    }}
+                    onSay={text => sayOnRoad(text)}
+                />
+            ))}
         </section>,
         actionsSlot
     ) : null;
@@ -1129,8 +1177,9 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                     foes={roadFoes}
                     landAt={overworld.landAt}
                     hour={roadHour(session.dayNumber, (session.dayProgress ?? 0) / DAY_TRAVEL_COST)}
+                    day={session.dayNumber}
                     weather={weatherWord(overworld.weather.id)}
-                    snowy={weatherWord(overworld.weather.id) === 'snow'}
+                    snowy={snowLies(seasonForDay(session.dayNumber), undefined)}
                     frosty={snowyHere}
                     boat={overworld.boat?.id ?? null}
                     mount={overworld.mount}
@@ -1142,6 +1191,8 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                     onEscaped={() => { setRoadFoes([]); sayOnRoad('The party has left them behind.', 'success'); }}
                     onEnter={location => { setRoadFoes([]); enterLocation(location); }}
                     onHarvest={harvestNode}
+                    onLead={setRoadLed}
+                    castRef={roadCast}
                 />
             ) : undefined}
             world={world}
@@ -1172,7 +1223,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
             harvestHere={harvestHere}
             partyStealth={partyStealth(members, items)}
             partyEscape={partyEscape(members, items)}
-            onHarvest={harvestNode}
+            onHarvest={node => { if (live && !partyDefeated) showWork(node); harvestNode(node); }}
             tameHere={tameHere}
             onTame={tameNode}
             miniMap={overworld.miniMap}
@@ -1249,6 +1300,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                     : (roadHour(session.dayNumber, (session.dayProgress ?? 0) / DAY_TRAVEL_COST) + 17) % 24 / 24 * TOWN_DAY}
                 weather={weatherWord(overworld.weather.id)}
                 snowy={snowyHere}
+                country={countryHere}
                 siege={siegeHere}
                 actionsSlot={actionsSlot}
                 titleStart={titleStart}
@@ -1292,8 +1344,9 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                             const step = workBaseTile(position);
                             /* What it gave, for a word over whoever did it: the log has the whole sentence. */
                             if (step.status === 'cleared') {
-                                lastFound.current = step.found.length > 0
-                                    ? step.found.map(one => `+${one.quantity} ${one.item.name}`).join(', ') : 'Nothing worth keeping';
+                                /* What it gave rises over the tile, as every gain does (`utils/Gains.ts`); nothing is said over whoever did it. */
+                                announceGains(step.found.map(one => ({ name: one.item.name, count: one.quantity })), { cell: position });
+                                lastFound.current = step.found.length > 0 || ('uncovered' in step && step.uncovered) ? null : 'Nothing worth keeping';
                             }
                             return 'interrupted' in step && step.interrupted ? 'halted' : step.status;
                         },

@@ -63,8 +63,9 @@ const EVERY_TOPIC: HelpTopic[] = [
         scope: 'map',
         summary: 'Walking, fighting, swapping, riding and sailing in the live world.',
         body: [
-            'You are one member of the party at a time, and the others look after themselves: they '
-            + 'follow, fight, heal and keep out of the way. **Q** makes you the next of them.',
+            'You are one member of the party at a time, and only that one is seen while all is quiet. '
+            + '**Q** makes you the next of them, on the very spot. When somebody attacks, the others are '
+            + 'there at once: they fight, heal and keep out of the way by themselves, and go again when it is over.',
             'There are no turns. **Block** takes most of a blow and tires you; a block raised just '
             + 'before the blow lands is a **parry**, and leaves whoever struck wide open. A blow from '
             + 'behind hurts more, and a heavy one gets through a guard. Everything strenuous spends '
@@ -135,7 +136,12 @@ const EVERY_TOPIC: HelpTopic[] = [
             'Places you have not found yet are not on the map. Walk near one and it is yours '
             + 'for good — discovery is permanent, and so is everything else you achieve.',
             'The line behind your leader is the rest of the party walking in single file. It '
-            + 'is not decoration: that order decides who is in front when something happens.'
+            + 'is not decoration: that order decides who is in front when something happens.',
+            'The minimap always has north at the top. In the live world a small compass sits in '
+            + 'its upper left corner: the top of the dial is the way you are looking, and the red '
+            + 'needle with the **N** points to north from there.',
+            'In winter snow lies on the country all season long, whatever the day\'s weather. Only '
+            + 'the desert stays bare. The tundra is white until summer.'
         ]
     },
     {
@@ -193,6 +199,13 @@ const EVERY_TOPIC: HelpTopic[] = [
         body: [
             'In the live world a spell that is thrown is made ready on the bar and thrown with '
             + '**F**, where you look; one for your own is cast as you choose it.',
+            'On the road you need no camp to cast. The **Actions** card lists the spells of '
+            + 'whoever you lead, and the number keys cast them as you walk: a heal goes to whoever '
+            + 'needs it most, a ward or a light to those it is for. A spell that goes out at foes '
+            + 'waits for a fight, and its button says so. Resting still needs a camp.',
+            'On the flat map the same card has a row for each member who has something to cast: '
+            + 'the spells for using rather than fighting. Click one and it is cast on the spot, for '
+            + 'its focus. Spells that hurt are kept for a fight, where there is somebody to aim at.',
             'On the flat map, choose a spell, then choose where it lands. The map shows you exactly which '
             + 'tiles it will cover before you commit, including the ones with your own people '
             + 'standing on them.',

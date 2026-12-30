@@ -1598,6 +1598,68 @@
 }
 
 /*
+ * The compass, in the minimap's upper left corner — `components/Compass.tsx`. The party is in
+ * the middle of the minimap, so a corner is the place that hides least; the face lets the map
+ * show through. No pointer events: the minimap under it is a button, and stays one.
+ */
+.minimap-compass {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 32px;
+  height: 32px;
+  line-height: 0;
+  pointer-events: none;
+}
+
+.minimap-compass svg {
+  display: block;
+  overflow: visible;
+}
+
+.compass-face {
+  fill: rgba(12, 14, 20, 0.72);
+  stroke: #fff;
+  stroke-width: 1.2;
+}
+
+.compass-ahead {
+  fill: #ffe14d;
+  stroke: rgba(0, 0, 0, 0.8);
+  stroke-width: 0.5;
+}
+
+/* It hears where the camera looks five times a second: a short even turn joins those up. */
+.compass-rose {
+  transform-origin: 0 0;
+  transition: transform 0.2s linear;
+}
+
+.compass-north {
+  fill: #ff5a4d;
+}
+
+.compass-south {
+  fill: #dfe4ee;
+}
+
+.compass-letter {
+  fill: #fff;
+  font: 700 7.5px/1 system-ui, sans-serif;
+  text-anchor: middle;
+  dominant-baseline: central;
+  transform-origin: 0 0;
+  transition: transform 0.2s linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compass-rose,
+  .compass-letter {
+    transition: none;
+  }
+}
+
+/*
  * A node of the marked resource — `MiniMap.tracked`. A ring rather than a dot so the ground
  * under it still shows; yellow because nothing else on the minimap is.
  */

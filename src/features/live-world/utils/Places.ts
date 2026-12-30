@@ -7,7 +7,7 @@
  */
 
 import { Position, Room } from '../../room-editor/types/Room';
-import { MapInstance } from '../../world/types/World';
+import { cellKey, MapInstance } from '../../world/types/World';
 import { Season } from '../../world/types/Weather';
 import { buildMapGrid, MapGrid } from '../../game-map/utils/MapGrid';
 import { circuitOf, isBarred, isLocked, workedCircuits } from '../../game-map/utils/Mechanisms';
@@ -17,6 +17,7 @@ import { isUnderground } from '../../game-map/utils/Light';
 import { hashSeed } from '../../../shared/utils/Rng';
 import { Order } from '../types';
 import type { Home } from './Homes';
+import type { Country } from './Country';
 
 /** A map laid out for the stage: every cell's kind, row after row, from its north-west corner. */
 export interface Layout {
@@ -29,6 +30,16 @@ export interface Layout {
     locked: Set<string>;
 }
 
+/**
+ * Whether somebody has opened the chest on a cell, or pulled the lever: its marker is spent, as `findPlacements`
+ * names it. The stage shows a chest with its lid up, and lifts the lid of one that is opened while the party looks
+ * on; a lever has its handle on the other side.
+ */
+const emptied = (grid: MapGrid, at: Position): boolean => {
+    const room = grid.roomAt(at);
+    return !!room && room.consumedPlacements.includes(`${room.instanceId}:${cellKey(at)}`);
+};
+
 /** The kind of ground a marker makes of its cell, where the cell itself says only "floor". */
 const kindAt = (map: MapInstance, grid: MapGrid, worked: Set<string>, at: Position): string => {
     const cell = grid.cellAt(at);
@@ -39,8 +50,9 @@ const kindAt = (map: MapInstance, grid: MapGrid, worked: Set<string>, at: Positi
     switch (cell.placementType) {
         case 'portcullis': return isBarred(cell, worked) ? 'portcullis' : 'floor';
         case 'locked_door': return 'door';
-        case 'treasure_chest': return 'chest';
-        case 'lever': return 'winch';
+        case 'treasure_chest': return emptied(grid, at) ? 'open_chest' : 'chest';
+        /* A lever that somebody has pulled keeps its handle on the other side: its marker is spent, as a chest's is. */
+        case 'lever': return emptied(grid, at) ? 'pulled_lever' : 'lever';
         case 'trap': return cell.type === 'spike_pit' || isFound(map, at) ? 'spike_pit' : 'floor';
         default: return cell.type;
     }
@@ -88,17 +100,24 @@ export const layoutOf = (map: MapInstance, templates: Map<string, Room>, snowed 
 export const toStage = (layout: Pick<Layout, 'minX' | 'minY'>, at: Position): [number, number] => [at.x - layout.minX, at.y - layout.minY];
 export const fromStage = (layout: Pick<Layout, 'minX' | 'minY'>, x: number, y: number): Position => ({ x: x + layout.minX, y: y + layout.minY });
 
-/** What goes on beyond the map: the ground there is most of along its edge. The sea around a deck, sand around a desert town. */
+/**
+ * What goes on beyond the map: the ground there is most of along its rim. The sea around a deck, sand around a desert town.
+ *
+ * The rim is where the map ends, which is not its last row: a town's map has a ring of nothing beyond its gates, and
+ * corners cut off. Behind a wall all around, it is the ground the place is mostly made of.
+ */
 const aroundOf = ({ kinds, width, height }: Layout, snowed: boolean): string => {
-    const count = new Map<string, number>();
-    kinds.forEach((kind, at) => {
-        const x = at % width;
-        const y = Math.floor(at / width);
-        if (x > 0 && y > 0 && x < width - 1 && y < height - 1) return;
-        if (AROUND.has(kind)) count.set(kind, (count.get(kind) ?? 0) + 1);
-    });
-    return [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? (snowed ? 'snow' : 'grass');
+    const most = (cells: string[]): string | undefined => {
+        const count = new Map<string, number>();
+        cells.forEach(kind => { if (AROUND.has(kind)) count.set(kind, (count.get(kind) ?? 0) + 1); });
+        return [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
+    };
+    const nothing = (x: number, y: number): boolean => x < 0 || y < 0 || x >= width || y >= height || kinds[y * width + x] === 'void';
+    const rim = kinds.filter((kind, at) => kind !== 'void'
+        && BESIDE.some(([dx, dy]) => nothing(at % width + dx, Math.floor(at / width) + dy)));
+    return most(rim) ?? most(kinds.filter(kind => kind !== 'water')) ?? (snowed ? 'snow' : 'grass');
 };
+const BESIDE = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 const AROUND = new Set(['grass', 'sand', 'snow', 'water', 'dirt', 'gravel']);
 
 /**
@@ -127,7 +146,11 @@ const dressed = (map: MapInstance, layout: Layout): string[] => {
     return kinds;
 };
 
-export const placeOrder = (map: MapInstance, layout: Layout, start: Position, sky: { hour: number; weather?: string; dark?: boolean; snow?: number }, homes: Home[] = []): Order => {
+/**
+ * `country`: what lies around the place on the map (`Country.ts`). Under the sky the stage shows it beyond the last
+ * houses, out to the horizon; without it the country is like the ground the place stands on.
+ */
+export const placeOrder = (map: MapInstance, layout: Layout, start: Position, sky: { hour: number; weather?: string; dark?: boolean; snow?: number }, homes: Home[] = [], country?: Country): Order => {
     const kinds = dressed(map, layout);
     const legend = [...new Set(kinds)];
     const numbers = new Map(legend.map((kind, index) => [kind, index]));
@@ -154,13 +177,40 @@ export const placeOrder = (map: MapInstance, layout: Layout, start: Position, sk
         start: [...toStage(layout, start), facing(layout, start)],
         ...(homes.length > 0 ? { homes: homes.map(one => [one.kind, one.x, one.y, one.w, one.h, one.door, one.luck]) } : {}),
         around: aroundOf(layout, (sky.snow ?? 0) > 0),
+        ...(country && openToSky(map) ? { country } : {}),
         ...sky
     };
 };
 
-/** Whether snow lies on the ground: while it falls, and on the tundra until summer. Winter alone is no snow. */
+/**
+ * Whether snow lies on the ground: all through winter, on the tundra until summer, and anywhere
+ * while it falls. Only the desert stays bare in a winter without snowfall. Without a biome it is
+ * asked of the country as a whole, which is white all winter.
+ */
 export const snowLies = (season: Season, biome: string | undefined, weather?: string): boolean =>
-    weather === 'snow' || (biome === 'tundra' && season !== Season.Summer);
+    weather === 'snow' || (season === Season.Winter && biome !== 'desert') || (biome === 'tundra' && season !== Season.Summer);
+
+/** What the live world shows of something that changes from tile to tile, and what it has seen since. */
+export interface Steady<T> { shown: T; next: T; held: number; at: Position; day: number }
+
+/** Tiles in a row that something new has to last before the live world shows it. */
+export const STEADY_STEPS = 3;
+
+/**
+ * The weather is worked out for the tile the party stands on, so along a shore or the edge of a
+ * wood it can differ at every step. The live world does not follow each of them: what it shows
+ * changes only once the new thing has lasted a few tiles in a row. A new day, a jump to another
+ * place and a change while standing still are shown at once.
+ */
+export const steadied = <T>(before: Steady<T> | null, value: T, at: Position, day: number, steps = STEADY_STEPS): Steady<T> => {
+    const fresh = { shown: value, next: value, held: 0, at, day };
+    if (!before || before.day !== day || Math.max(Math.abs(before.at.x - at.x), Math.abs(before.at.y - at.y)) > 3) return fresh;
+    const moved = before.at.x !== at.x || before.at.y !== at.y;
+    if (!moved) return value === before.next ? before : fresh;
+    if (value === before.shown) return { ...before, next: value, held: 0, at };
+    const held = value === before.next ? before.held + 1 : 1;
+    return held >= steps ? fresh : { ...before, next: value, held, at };
+};
 
 /**
  * Where to put the top left corner of something that takes several cells, for all of it to lie

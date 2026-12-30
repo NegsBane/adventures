@@ -9,5 +9,6 @@
         "typescriptreact"
     ],
     "editor.formatOnSave": true,
-    "typescript.preferences.useAliasesForRenames": false
+    "typescript.preferences.useAliasesForRenames": false,
+    "cmake.sourceDirectory": "${workspaceFolder}/native"
 }

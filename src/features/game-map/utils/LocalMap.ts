@@ -51,6 +51,14 @@ export const LOCAL_MAX_WIDTH = 224;
 export const LOCAL_MAX_HEIGHT = 160;
 
 /**
+ * In the corner of the map the minimap of a place is drawn this many times as wide and as high
+ * as `localScale` alone makes it, where the window has room: the same cells, each twice as large,
+ * so a door, a stair and the party's own dot can be told apart at a glance. A small window, and
+ * the dialog that shows the map in large, keep the size `localScale` gives (`MiniMap.cornerFit`).
+ */
+export const LOCAL_CORNER_ZOOM = 2;
+
+/**
  * Screen pixels per cell: the largest whole number that fits the budget, and never below one.
  *
  * Whole for the reason above. One is the floor, which is what makes the budget a ceiling on

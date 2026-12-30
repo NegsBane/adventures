@@ -15,8 +15,12 @@ import { useTasks } from '../hooks/useTasks';
 import { homesOf } from '../utils/Homes';
 import { anchorBeyond, fromStage, GroundMark, Layout, layoutChanges, layoutOf, MARK_COLORS, marksOrder, placeOrder, Spot, spotsOf, toStage, openToSky } from '../utils/Places';
 import { createArrival } from '../utils/Arrival';
+import { withThoseAway } from '../utils/Company';
 import { lookOfTownsperson } from '../utils/Looks';
 import { stage } from '../utils/Stage';
+import type { Country } from '../utils/Country';
+import { listenForGains } from '../../game-map/utils/Gains';
+import { floatOrders } from '../utils/Floats';
 import { LiveCanvas } from './LiveCanvas';
 
 /** What else can be done with a cell close by: a base's work, a bed, a waypoint. */
@@ -42,6 +46,8 @@ interface LivePlaceProps {
     weather?: string;
     /** Whether snow lies outside (`Places.snowLies`). */
     snowy?: boolean;
+    /** What the map has around the place: under the sky it is seen beyond the last houses (`Country.ts`). */
+    country?: Country;
     chosen: Record<string, string>;
     onChange: (character: Character) => void;
     onLeave?: () => void;
@@ -79,7 +85,8 @@ type Task =
     | { kind: 'step'; at: Position; mapId: string }
     | { kind: 'defeat'; id: string; by: string | null }
     | { kind: 'down'; down: Set<string> }
-    | { kind: 'use'; what: string };
+    | { kind: 'use'; what: string }
+    | { kind: 'broke'; at: Position; mapId: string };
 
 /** The hour over a town, a quarter at a time: the light moves, but not at every step. */
 const hourOf = (clock: number): number => Math.round(((7 + (clock % TOWN_DAY) / TOWN_DAY * 24) % 24) * 4) / 4;
@@ -90,7 +97,7 @@ const hourOf = (clock: number): number => Math.round(((7 + (clock % TOWN_DAY) / 
  * stage what the map holds, and the play session what the party has done on the stage.
  */
 export const LivePlace: React.FC<LivePlaceProps> = ({
-    play, map, templates, charactersById, items, townClock = 0, weather, snowy = false, chosen,
+    play, map, templates, charactersById, items, townClock = 0, weather, snowy = false, country, chosen,
     onChange, onLeave, stationed, onSpeak, offerAt, aimAt, marked, onAim, working, said, overlay, castRef, aheadRef
 }) => {
     /* Which map the stage has up. Another one is not standing yet: whoever is there would come on in the old. */
@@ -126,7 +133,7 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
         } else {
             setStandsFor(null);
             up.current = false;
-            stage.tell(placeOrder(map, layout, leader?.position ?? { x: layout.minX, y: layout.minY }, { hour, weather, snow: snowed ? 1 : 0 }, homesOf(map, templates, layout)));
+            stage.tell(placeOrder(map, layout, leader?.position ?? { x: layout.minX, y: layout.minY }, { hour, weather, snow: snowed ? 1 : 0 }, homesOf(map, templates, layout), country));
         }
         laid.current = { mapId: map.id, layout };
         // eslint-disable-next-line react-hooks/exhaustive-deps -- the sky has its own effect, and where the leader stands is asked only once
@@ -179,17 +186,22 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
 
     /* ---- What happens ---- */
     const cells = useRef(new Map<string, Position>());
+    /** Who of the party is not on the stage: while nothing threatens, only the one who is led is there. */
+    const hidden = useRef(new Set<string>());
     const todo = useTasks<Task>(task => {
         switch (task.kind) {
             case 'step': {
                 /* Said on another floor, or where the party stands already: no step. */
                 const here = leader?.position;
                 if (task.mapId !== map.id || (here && here.x === task.at.x && here.y === task.at.y)) return;
-                return play.moveTo(task.at, cells.current);
+                /* Whoever of the party is not on the stage goes where the leader goes. */
+                return play.moveTo(task.at, withThoseAway(cells.current, hidden.current, task.at));
             }
             case 'defeat': return play.defeat(task.id, task.by);
             case 'down': return play.setDown(task.down);
             case 'use': return use(task.what);
+            /* A chest that was smashed is opened: what it held is the party's, once (`usePlaySession.breakOpen`). */
+            case 'broke': return task.mapId === map.id ? play.breakOpen(task.at) : undefined;
         }
     });
 
@@ -306,6 +318,7 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
         switch (report.say) {
             case 'stands':
                 cells.current.clear();
+                hidden.current.clear();
                 offered.current = null;
                 framed.current = '[]';
                 lookedAt.current = null;
@@ -320,6 +333,12 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
                 if (report.led && arrival.current.isStep(at, performance.now())) todo({ kind: 'step', at, mapId: laid.current!.mapId });
                 break;
             }
+            case 'away':
+                if (report.on) {
+                    hidden.current.add(report.id);
+                    cells.current.delete(report.id);
+                } else hidden.current.delete(report.id);
+                break;
             case 'pose':
                 latest.current.lookAhead(report.x, report.y, report.yaw);
                 if (Math.abs(report.wind - breath.current) > 0.04 || (report.wind >= 1) !== (breath.current >= 1)) {
@@ -328,9 +347,18 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
                 }
                 break;
             case 'use': todo({ kind: 'use', what: report.what }); break;
+            case 'broke':
+                if (up.current && report.kind === 'chest') todo({ kind: 'broke', at: fromStage(here, report.x, report.y), mapId: laid.current!.mapId });
+                break;
             default: break;
         }
     }), [todo]);
+
+    /* What the party gains rises where it was gained: over the chest, the fallen, or whoever is led (`utils/Floats.ts`). */
+    useEffect(() => listenForGains(news => {
+        const here = laid.current?.layout;
+        if (here && up.current) stage.tell(...floatOrders(news, news.where.cell ? toStage(here, news.where.cell) : undefined));
+    }), []);
 
     useEffect(() => {
         if (!castRef) return undefined;

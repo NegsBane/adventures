@@ -7,6 +7,7 @@
  */
 
 import { Order, Report } from '../types';
+import { createCurtain } from './Curtain';
 
 interface EngineModule {
     run(): number | undefined;
@@ -57,6 +58,9 @@ class Stage {
     private waiting: string[] = [];
     private listeners = new Set<Listener>();
     private watchers = new Set<(state: StageState) => void>();
+    /** Hides the picture while another place is being set up (`Curtain.ts`). */
+    private curtain = createCurtain();
+    private curtainWatchers = new Set<() => void>();
 
     /** Whether the world holds the mouse, and whether it held it when its view went away. */
     private held = false;
@@ -83,6 +87,7 @@ class Stage {
     /** An order for the engine. Kept until it is up, so nobody has to wait before saying what is there. */
     tell(...orders: Order[]): void {
         orders.forEach(order => {
+            if (this.curtain.told(order)) this.curtainWatchers.forEach(watcher => watcher());
             const text = JSON.stringify(order);
             if (this.module) this.module.post(text);
             else if (this.state !== 'failed') this.waiting.push(text);
@@ -98,6 +103,17 @@ class Stage {
         this.watchers.add(watcher);
         return () => { this.watchers.delete(watcher); };
     }
+
+    /** Whether the picture is hidden: another place has been told, and is not all there yet. */
+    get hidden(): boolean {
+        return this.curtain.hides;
+    }
+
+    /** Tells whenever `hidden` changes. For `useSyncExternalStore`: the curtain falls before the next frame is shown. */
+    watchCurtain = (watcher: () => void): (() => void) => {
+        this.curtainWatchers.add(watcher);
+        return () => { this.curtainWatchers.delete(watcher); };
+    };
 
     /** The keyboard and the mouse, back to the game after a dialog had them. */
     focus(): void {
@@ -170,6 +186,7 @@ class Stage {
                 return;
             }
         }
+        if (this.curtain.heard(report)) this.curtainWatchers.forEach(watcher => watcher());
         [...this.listeners].forEach(listener => listener(report));
     }
 }

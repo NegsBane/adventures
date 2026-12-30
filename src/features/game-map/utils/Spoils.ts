@@ -13,6 +13,7 @@ import { fromCopper } from '../../trade/utils/Pricing';
 import { partitionCoin } from '../../items/utils/Coin';
 import { createRng } from '../../../shared/utils/Rng';
 import { rollMonsterCoin, rollMonsterDrops } from './Loot';
+import { Gain, gainsOf } from './Gains';
 
 /** Experience a kill is worth before levels are compared — see `calculateMonsterExperienceReward`. */
 export const COMBAT_EXPERIENCE_BASE = 100;
@@ -24,6 +25,8 @@ export interface Spoils {
     /** Whether anything went into the pack. */
     packed: boolean;
     lines: string[];
+    /** The things and the coin, for the words that rise over the fallen (`Gains.ts`). */
+    gains: Gain[];
 }
 
 export const spoilsOf = (options: {
@@ -83,5 +86,5 @@ export const spoilsOf = (options: {
     lines.push(`${victor.name} gains ${reward} XP.`);
     if (levelUp.levelsGained > 0) lines.push(`${victor.name} reaches level ${levelUp.newLevel}!`);
 
-    return { victor, copper, packed: loot.goods.length > 0, lines };
+    return { victor, copper, packed: loot.goods.length > 0, lines, gains: gainsOf(loot.goods, copper) };
 };

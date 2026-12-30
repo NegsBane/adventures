@@ -326,6 +326,70 @@
   100% { opacity: 0; transform: translate(-50%, -1.6em); }
 }
 
+/*
+ * What the party has gained, over the cell where it was gained (`components/GainFloats.tsx`):
+ * a line for each kind of thing, the first lowest, each rising a little and gone in two seconds.
+ * A dark edge all around the letters, so they can be read on snow as on the floor of a cave.
+ * In a layer of their own in the map's world, over the party's figures, and a click goes through.
+ */
+.gain-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 7;
+  pointer-events: none;
+}
+
+/* A slot the size of a cell, at the cell the gain came from. */
+.gain-slot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.gain-floats {
+  position: absolute;
+  left: 50%;
+  bottom: 92%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 1px;
+  pointer-events: none;
+}
+
+.gain-float {
+  font-family: var(--font-body, system-ui, sans-serif);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: #ffe9a8;
+  text-shadow: -1px -1px 0 #17120a, 1px -1px 0 #17120a, -1px 1px 0 #17120a, 1px 1px 0 #17120a, 0 0 4px #000, 0 2px 3px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  animation: gain-rise 2200ms ease-out both;
+}
+
+.gain-float.coin { color: #ffd23d; }
+.gain-float.more { color: #d9d4c7; font-weight: 700; }
+
+@keyframes gain-rise {
+  0%   { opacity: 0; transform: translateY(0.5em); }
+  8%   { opacity: 1; transform: translateY(0); }
+  72%  { opacity: 1; transform: translateY(-0.7em); }
+  100% { opacity: 0; transform: translateY(-1em); }
+}
+
+/* For those who want little motion: there, and gone, without rising. */
+@keyframes gain-stay {
+  0%   { opacity: 0; }
+  8%   { opacity: 1; }
+  72%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 /* A planned walk to an enemy out of reach (4c): the trail, and where it ends. */
 .dungeon-cell.on-route::before {
   content: '';
@@ -353,6 +417,7 @@
   .floater,
   .play-stage.fighting::after { animation: none; }
   .combat-sting { display: none; }
+  .gain-float { animation-name: gain-stay; }
 }
 
 /* ---- The enemy's side, played out (5a) ---------------------------------- */

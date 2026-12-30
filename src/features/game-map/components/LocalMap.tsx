@@ -13,10 +13,13 @@
  * keyhole — you can see the shop in front of you and never the street it is on.
  */
 
-import React, { useEffect, useRef, useMemo } from 'react';
+import React, { useContext, useEffect, useRef, useMemo } from 'react';
 import { Room } from '../../room-editor/types/Room';
 import { MapInstance } from '../../world/types/World';
-import { renderLocalMap, localScale, crossingsOn, exitsOn, stitchRooms, LOCAL_MAX_WIDTH, LOCAL_MAX_HEIGHT } from '../utils/LocalMap';
+import { renderLocalMap, localScale, crossingsOn, exitsOn, stitchRooms, LOCAL_MAX_WIDTH, LOCAL_MAX_HEIGHT, LOCAL_CORNER_ZOOM } from '../utils/LocalMap';
+import { cornerFit } from '../utils/MiniMap';
+import { useViewport } from '../hooks/useViewport';
+import { MapInLarge } from './BigMap';
 
 interface LocalMapProps {
     instance: MapInstance;
@@ -37,6 +40,8 @@ export const LocalMap: React.FC<LocalMapProps> = ({
     instance, templates, label, explored = null
 }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
+    const large = useContext(MapInLarge);
+    const viewport = useViewport();
 
     const room = useMemo(() => {
         const roomInstance = instance.rooms[0];
@@ -118,7 +123,14 @@ export const LocalMap: React.FC<LocalMapProps> = ({
 
     if (!drawn || drawn.width === 0 || drawn.height === 0) return null;
 
-    const scale = localScale(drawn.width, drawn.height);
+    /*
+     * In the corner: twice as wide and as high as it used to be, each cell twice as large, where
+     * the window has room for that beside the portraits and over the log. In a small window, and
+     * in the dialog that shows it in large, the size it always had.
+     */
+    const usual = localScale(drawn.width, drawn.height);
+    const scale = usual * (large ? 1
+        : cornerFit(LOCAL_CORNER_ZOOM, 1, { width: drawn.width * usual, height: drawn.height * usual }, viewport));
 
     return (
         <div className="local-map">

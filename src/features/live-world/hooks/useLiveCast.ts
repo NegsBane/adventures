@@ -281,6 +281,11 @@ export const useLiveCast = (options: LiveCastOptions) => {
         const by = find(byId);
         if (!by?.character) return null;
         if (!affords(by.character, spell)) return `${by.character.name} has not the focus for ${spell.name}.`;
+        /* What goes out at foes is kept, and its focus with it, while there are none to meet it. */
+        const against = by.side === 'party' ? 'foes' : 'party';
+        if (isOutward(spell) && !now.current.players.some(one => one.side === against && one.character && one.character.currentHealth > 0)) {
+            return `There is nobody here to cast ${spell.name} at.`;
+        }
         pay(by.character, spell);
         stage.tell({ do: 'note', id: byId, note: spell.name, color: colorOfSpell(spell) });
         let reached: Player[] = [];
@@ -298,6 +303,10 @@ export const useLiveCast = (options: LiveCastOptions) => {
         switch (report.say) {
             case 'cell':
                 where.current.set(report.id, [report.x, report.y]);
+                break;
+            case 'away':
+                /* Whoever is not on the stage stands nowhere: no breath and no blast reaches them. */
+                if (report.on) where.current.delete(report.id);
                 break;
             case 'led':
                 led.current = report.id;

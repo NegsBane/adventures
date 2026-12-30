@@ -9,10 +9,14 @@ import { CHUNK_SIZE } from '../../world/utils/ChunkGeneration';
 import { ResourceNode } from '../../gathering/utils/Nodes';
 import { Player, useLiveCast } from '../hooks/useLiveCast';
 import { usePause } from '../hooks/useStageUp';
+import { useSteady } from '../hooks/useSteady';
 import { useTasks } from '../hooks/useTasks';
 import { chunkOrder, LAND_LEGEND, LandAt, sailOrder, wordOn } from '../utils/Lands';
 import { lookOfMount } from '../utils/Looks';
 import { stage } from '../utils/Stage';
+import { showWork } from '../utils/Work';
+import { listenForGains } from '../../game-map/utils/Gains';
+import { floatOrders } from '../utils/Floats';
 import { LiveCanvas } from './LiveCanvas';
 
 interface LiveLandProps {
@@ -23,8 +27,14 @@ interface LiveLandProps {
     foes: Character[];
     landAt: LandAt;
     hour: number;
+    /** The day of the run: the weather is new each day. */
+    day: number;
+    /** The weather on the tile where the party is. */
     weather: string;
-    /** Whether snow lies on the country, and on what grows where the party is (`Places.snowLies`). */
+    /**
+     * Whether snow lies on the country whatever the weather, as in winter, and whether it lies on
+     * the tile where the party is (`Places.snowLies`). While it snows the country is white as well.
+     */
     snowy: boolean;
     frosty: boolean;
     /** What they would sail, or null: it decides how the ship looks. */
@@ -55,7 +65,7 @@ const ESCAPE = 6;
 
 /** The country, live: chunks come and go around the party, and what waits on the road meets it there. */
 export const LiveLand: React.FC<LiveLandProps> = ({
-    position, members, items, foes, landAt, hour, weather, snowy, frosty, boat, mount, chosen,
+    position, members, items, foes, landAt, hour, day, weather, snowy, frosty, boat, mount, chosen,
     onArrive, onChange, onSay, onDefeat, onEscaped, onEnter, onHarvest, onLead, castRef
 }) => {
     const [standing, setStanding] = useState(false);
@@ -63,7 +73,17 @@ export const LiveLand: React.FC<LiveLandProps> = ({
     const { paused, released } = usePause();
     const sails = useRef(false);
 
-    const sky = useMemo(() => ({ hour, weather, snow: snowy ? 1 : 0, frost: frosty ? 1 : 0 }), [hour, weather, snowy, frosty]);
+    /*
+     * The weather and the ground are worked out for the tile underfoot, and differ from one tile to
+     * the next along a shore or the edge of a wood. The sky and the snow follow only what lasts, so
+     * that snow does not come and go at every step (`Places.steadied`).
+     */
+    const shownWeather = useSteady(weather, position, day);
+    const shownFrost = useSteady(frosty, position, day);
+    const sky = useMemo(() => {
+        const white = snowy || shownWeather === 'snow';
+        return { hour, weather: shownWeather, snow: white ? 1 : 0, frost: shownFrost || shownWeather === 'snow' ? 1 : 0 };
+    }, [hour, shownWeather, snowy, shownFrost]);
     const party = members.map(one => one.id);
     const latest = useRef({ landAt, boat, onSay, position, sky, party });
     latest.current = { landAt, boat, onSay, position, sky, party };
@@ -134,7 +154,10 @@ export const LiveLand: React.FC<LiveLandProps> = ({
         const [x, y] = key.split(',').map(Number);
         const here = landAt({ x, y });
         if (id === 'site' && here.location) onEnter(here.location);
-        else if (id === 'node' && here.node) onHarvest(here.node);
+        else if (id === 'node' && here.node) {
+            showWork(here.node);
+            onHarvest(here.node);
+        }
     };
 
     useEffect(() => stage.listen(report => {
@@ -179,9 +202,15 @@ export const LiveLand: React.FC<LiveLandProps> = ({
         }
     }), [todo]);
 
+    /* What the party gains rises where it was gained: over the node, the fallen, or whoever is led (`utils/Floats.ts`). */
+    useEffect(() => listenForGains(news => {
+        stage.tell(...floatOrders(news, news.where.tile ? [news.where.tile.x, news.where.tile.y] : undefined));
+    }), []);
+
     useEffect(() => {
         if (!castRef) return undefined;
-        castRef.current = spell => cast.cast(cast.led.current ?? '', spell);
+        /* Whoever is led casts it: the first of them, until the stage has said who that is. */
+        castRef.current = spell => cast.cast(cast.led.current ?? latest.current.party[0] ?? '', spell);
         return () => { castRef.current = null; };
     }, [castRef, cast]);
 

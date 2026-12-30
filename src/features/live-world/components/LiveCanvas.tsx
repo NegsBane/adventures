@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { stage, StageState } from '../utils/Stage';
 import { CardHint } from './CardHint';
 import './LiveWorld.css';
@@ -8,6 +8,8 @@ export const LiveCanvas: React.FC<{ children?: React.ReactNode }> = ({ children 
     const frame = useRef<HTMLDivElement>(null);
     const [state, setState] = useState<StageState>(stage.state);
     const [left, setLeft] = useState(0);
+    /* From the order for another place until all of it is there: nobody watches the stage being set. */
+    const hidden = useSyncExternalStore(stage.watchCurtain, () => stage.hidden);
 
     useEffect(() => stage.watch(setState), []);
     useEffect(() => stage.listen(report => { if (report.say === 'loading') setLeft(report.left); }), []);
@@ -17,9 +19,9 @@ export const LiveCanvas: React.FC<{ children?: React.ReactNode }> = ({ children 
         <div className="live-world">
             <div className="live-frame" ref={frame} />
             {state === 'loading' && <div className="live-curtain" role="status">The world is waking…</div>}
-            {state === 'ready' && left > 0 && <div className="live-curtain" role="status">The world takes shape…</div>}
+            {state === 'ready' && (hidden || left > 0) && <div className="live-curtain" role="status">The world takes shape…</div>}
             {children}
-            <CardHint playing={state === 'ready' && left === 0} />
+            <CardHint playing={state === 'ready' && left === 0 && !hidden} />
         </div>
     );
 };

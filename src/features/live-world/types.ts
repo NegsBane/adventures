@@ -53,6 +53,8 @@ export type Report =
     | { say: 'cell'; id: string; x: number; y: number; led: boolean }
     | { say: 'pose'; x: number; y: number; yaw: number; wind: number; fight: boolean; rides: boolean; wet: number }
     | { say: 'led'; id: string }
+    /** Somebody of the party has gone from the stage (`on`), or has come back: only the one who is led is there while nothing threatens. */
+    | { say: 'away'; id: string; on: boolean }
     | { say: 'strike'; by: string; to: string; heavy: boolean; behind: boolean; worth: number; shot: boolean; spell: string }
     | { say: 'cast'; by: string; to: string; spell: string }
     | { say: 'blocked' | 'parried'; by: string; id: string }
@@ -60,7 +62,9 @@ export type Report =
     | { say: 'focus' | 'use'; what: string }
     | { say: 'sail'; on: boolean }
     | { say: 'sails'; on: boolean; why?: string }
-    | { say: 'mouse'; on: boolean };
+    | { say: 'mouse'; on: boolean }
+    /** Somebody has smashed the chest on a cell of the place: it counts as opened. Nothing else that breaks is told. */
+    | { say: 'broke'; x: number; y: number; kind: string };
 
 /** Which side somebody is on. */
 export const SIDE = { party: 0, foes: 1, others: 2 } as const;

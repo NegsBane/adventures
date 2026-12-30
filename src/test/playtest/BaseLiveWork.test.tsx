@@ -53,6 +53,8 @@ jest.mock('../../features/live-world/utils/Stage', () => {
             tell: (...told: unknown[]) => { orders.push(...told); },
             listen: (listener: (report: unknown) => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
             watch: () => () => undefined,
+            watchCurtain: () => () => undefined,
+            hidden: false,
             focus: () => undefined
         }
     };
@@ -198,10 +200,18 @@ it('fells marked trees in passing, and plans and cancels where the leader looks'
     expect(TREES.map(clearedNow)).toEqual([true, true, true]);
     const fell = board().orders.filter(one => one.do === 'cell');
     TREES.forEach(at => expect(fell.some(one => one.x === at.x - min.x && one.y === at.y - min.y)).toBe(true));
-    const words = board().orders.filter(one => one.do === 'note').map(one => String(one.note));
-    expect(words).toHaveLength(3);
-    /* What it gave, or that it gave nothing: chance decides the yield of a tree. */
-    words.forEach(word => expect(word).toMatch(/^\+\d|^Nothing worth keeping$/));
+    /*
+     * What it gave, or that it gave nothing: chance decides the yield of a tree. What it gave rises
+     * over the tree's own tile, a line for each kind of thing (`game-map/utils/Gains.ts`); that it
+     * gave nothing is a word over whoever felled it.
+     */
+    const nothing = board().orders.filter(one => one.do === 'note').map(one => String(one.note));
+    nothing.forEach(word => expect(word).toBe('Nothing worth keeping'));
+    const gave = board().orders.filter(one => one.do === 'float');
+    gave.forEach(one => expect(String(one.text)).toMatch(/^\+\d+ \S/));
+    const over = new Set(gave.map(one => (one.at as number[]).join(',')));
+    over.forEach(key => expect(TREES.some(at => `${at.x - min.x},${at.y - min.y}` === key)).toBe(true));
+    expect(nothing.length + over.size).toBe(3);
     expect(table.log().join(' ')).toMatch(/clears the Tree/);
 
     /* B opens the build window; a road is planned where the leader looks, and shown there. */

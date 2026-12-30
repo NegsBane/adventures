@@ -19,7 +19,7 @@ import { LocalMap } from './LocalMap';
 import { activeCombatant, stillToAct } from '../utils/TurnManager';
 import { TurnRibbon } from './TurnRibbon';
 import { useRemembered } from '../../../shared/hooks';
-import { isAdjacent } from '../utils/Movement';
+import { findPath, isAdjacent } from '../utils/Movement';
 import { describeForecast } from '../utils/Forecast';
 import { tracerFor, stride } from '../utils/Reach';
 import { occupies } from '../utils/Footprint';
@@ -27,7 +27,7 @@ import { buildMapGrid } from '../utils/MapGrid';
 import { isBedCell } from '../../bases/utils/Rest';
 import { ClearingWork, PlacingWork, PlannedWork, useBaseWork } from '../hooks/useBaseWork';
 import { WorkCard } from './WorkCard';
-import { LivePlace, Offer, withHomes } from '../../live-world';
+import { Country, LivePlace, Offer, withHomes } from '../../live-world';
 import { isThrown, spellToThrow } from '../../live-world/utils/LiveCombat';
 import { decideHostileAction } from '../utils/HostileAi';
 import { isClaimedElsewhere } from '../../../shared/utils/KeyTargets';
@@ -309,6 +309,8 @@ interface PlayViewProps {
     weather?: string;
     /** Whether snow lies outside, for the live world. */
     snowy?: boolean;
+    /** What the map has around the place, for the live world: it is seen beyond the last houses. */
+    country?: Country;
     /** Its `broken` are the tiles raiders broke, by `"x,y"`: worked, they are mended (`bases/utils/Breaking.ts`). */
     planned?: PlannedWork;
     /**
@@ -452,7 +454,8 @@ export const PlayView: React.FC<PlayViewProps> = ({
     onChooseSpell,
     townClock,
     weather,
-    snowy
+    snowy,
+    country
 }) => {
     const play = usePlaySession({
         session, templates, charactersById, items, onSessionChange, onCharacterChange,
@@ -807,7 +810,13 @@ export const PlayView: React.FC<PlayViewProps> = ({
             const grid = buildMapGrid(play.map, templates);
             const beside = [-1, 0, 1].flatMap(dy => [-1, 0, 1].map(dx => ({ x: at.x + dx, y: at.y + dy })))
                 .filter(cell => (cell.x !== at.x || cell.y !== at.y) && grid.isEnterable(cell, activeEntity?.id))
-                .sort((a, b) => stride(a, here) - stride(b, here))[0];
+                .sort((a, b) => stride(a, here) - stride(b, here))
+                /*
+                 * The nearest it can walk to, not the nearest as the crow flies. Standing on open ground that is
+                 * itself to be cleared, with thicket on both sides of a corner, the cell past the corner is one
+                 * step away and out of reach: the party stood still, and then left its work without a word.
+                 */
+                .find(cell => (findPath(grid, here, cell, undefined, activeEntity?.id)?.length ?? 0) > 0);
             if (!beside) {
                 setClearingJob(null);
                 return;
@@ -2126,6 +2135,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                         townClock={townClock}
                         weather={weather}
                         snowy={snowy}
+                        country={country}
                         chosen={chosenSpells}
                         onChange={onCharacterChange}
                         onLeave={onLeave}

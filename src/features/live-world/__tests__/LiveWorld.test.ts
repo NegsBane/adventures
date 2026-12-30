@@ -7,21 +7,21 @@ import { CharacterStorage } from '../../character-builder/utils/CharacterStorage
 import { Character } from '../../character-builder/types/Character';
 import { RACES } from '../../character-builder/data/Races';
 import { allMonsterRaces } from '../../character-builder/data/Roster';
-import { buildMonster } from '../../game-map/utils/Spawning';
+import { buildMonster, findPlacements } from '../../game-map/utils/Spawning';
 import { STARTER_ROOMS, buildStarterSession } from '../../game-map/data/StarterMaps';
 import { spoilsOf } from '../../game-map/utils/Spoils';
 import { generateWildernessRoom } from '../../game-map/data/WildernessMaps';
 import { BUILT_IN_SPELLS } from '../../magic/data/BuiltInSpells';
 import { CONVEYANCES } from '../../party/types/Conveyance';
 import { Biome } from '../../world/types/Biome';
-import { Season } from '../../world/types/Weather';
+import { Season, weatherAt } from '../../world/types/Weather';
 import { tileAtWorld } from '../../world/utils/ChunkGeneration';
 import { createRng } from '../../../shared/utils/Rng';
 import { boltOf, healthPart, isThrown, mannerOf, spellBlow, spellToHeal, spellToThrow, strikeBlow } from '../utils/LiveCombat';
 import { chunkOrder, heightOf, LAND_LEGEND, roadHour, sailOrder, weatherWord, wordOn } from '../utils/Lands';
 import { lookOfCharacter, lookOfMount, lookOfTownsperson } from '../utils/Looks';
 import { packEntities, packFor, packRange, packWorth } from '../utils/Packs';
-import { anchorBeyond, facing, layoutChanges, layoutOf, MARK_COLORS, marksOrder, openToSky, placeOrder, snowLies, spotsOf } from '../utils/Places';
+import { anchorBeyond, facing, layoutChanges, layoutOf, MARK_COLORS, marksOrder, openToSky, placeOrder, snowLies, spotsOf, toStage, steadied, STEADY_STEPS } from '../utils/Places';
 
 const person = (race = 'human', job = 'fighter'): Character =>
     CharacterStorage.createBaseCharacter('Wren', 'user', race, job, 'soldier', 'local_hero', 'human_warrior');
@@ -157,6 +157,13 @@ describe('places', () => {
         expect(order.legend).toContain('wall');
     });
 
+    it('says what country lies around a place under the sky, and not around one below the ground', () => {
+        const country = { here: 'coast', near: Array(8).fill('ocean'), mid: Array(8).fill('ocean'), far: Array(8).fill('hills') };
+        expect(placeOrder(town, layoutOf(town, templates), { x: 6, y: 3 }, { hour: 9 }, [], country).country).toEqual(country);
+        expect(placeOrder(town, layoutOf(town, templates), { x: 6, y: 3 }, { hour: 9 }).country).toBeUndefined();
+        expect(placeOrder(below, layoutOf(below, templates), { x: 6, y: 3 }, { hour: 9 }, [], country).country).toBeUndefined();
+    });
+
     it('puts a roof over what lies below, and none over the square', () => {
         expect(openToSky(town)).toBe(true);
         expect(openToSky(below)).toBe(false);
@@ -204,13 +211,105 @@ describe('places', () => {
         expect(placeOrder(town, layout, { x: 6, y: 3 }, { hour: 9 }).around).toBe('grass');
     });
 
-    it('has snow lie while it falls, and on the tundra until summer, but not all winter', () => {
-        expect(snowLies(Season.Winter, Biome.Grassland, 'clear')).toBe(false);
+    it('has the ground of a town go on beyond it, whatever ring of nothing its map has', () => {
+        const laid = (rows: string[]) => ({
+            ...layoutOf(town, templates), width: rows[0].length, height: rows.length,
+            kinds: rows.flatMap(row => [...row].map(cell => ({ s: 'sand', g: 'grass', w: 'water', '#': 'wall' }[cell] ?? 'void')))
+        });
+        /* A town on sand with a green in its middle: the country around it is sand, not the grass of a map without an edge. */
+        const open = laid(['       ', '  sss  ', ' ssgss ', '  sss  ', '       ']);
+        expect(placeOrder(town, open, { x: 3, y: 2 }, { hour: 9 }).around).toBe('sand');
+        expect(placeOrder(town, open, { x: 3, y: 2 }, { hour: 9, snow: 1 }).around).toBe('sand');
+        /* Behind a wall all around it is what the place is mostly made of, and never its ponds. */
+        expect(placeOrder(town, laid(['#####', '#sww#', '#www#', '#####']), { x: 1, y: 1 }, { hour: 9 }).around).toBe('sand');
+    });
+
+    it('shows a chest that somebody has opened with its lid up, and lifts the lid of one that is opened now', () => {
+        const floor = session.mapInstances.find(one => findPlacements(one, templates).some(marker => marker.placement === 'treasure_chest'))!;
+        const marker = findPlacements(floor, templates).find(one => one.placement === 'treasure_chest')!;
+        const shut = layoutOf(floor, templates);
+        const [x, y] = toStage(shut, marker.position);
+        expect(shut.kinds[y * shut.width + x]).toBe('chest');
+
+        /* Opened: the marker is spent, as the play session leaves it. */
+        const emptied = {
+            ...floor,
+            rooms: floor.rooms.map(room => (room.instanceId === marker.roomInstanceId
+                ? { ...room, consumedPlacements: [...room.consumedPlacements, marker.id] }
+                : room))
+        };
+        const open = layoutOf(emptied, templates);
+        expect(open.kinds[y * open.width + x]).toBe('open_chest');
+        /* While the party looks on, that is one cell that changes: the stage lifts the lid. */
+        expect(layoutChanges(shut, open)).toEqual([{ do: 'cell', x, y, kind: 'open_chest' }]);
+        /* And whoever comes back later finds it open. */
+        expect(placeOrder(emptied, open, marker.position, { hour: 9 }).legend).toContain('open_chest');
+        expect(spotsOf(emptied, templates, true).map(one => one.id)).not.toContain(`mark:${marker.position.x},${marker.position.y}`);
+    });
+
+    it('shows a lever on its wall or on the floor, and its handle on the other side once somebody has pulled it', () => {
+        const floor = session.mapInstances.find(one => findPlacements(one, templates).some(marker => marker.placement === 'lever'));
+        if (!floor) return; /* no floor of this world has a gate with a lever */
+        const marker = findPlacements(floor, templates).find(one => one.placement === 'lever')!;
+        const before = layoutOf(floor, templates);
+        const [x, y] = toStage(before, marker.position);
+        expect(before.kinds[y * before.width + x]).toBe('lever');
+
+        const worked = {
+            ...floor,
+            rooms: floor.rooms.map(room => (room.instanceId === marker.roomInstanceId
+                ? { ...room, consumedPlacements: [...room.consumedPlacements, marker.id] }
+                : room))
+        };
+        const after = layoutOf(worked, templates);
+        expect(after.kinds[y * after.width + x]).toBe('pulled_lever');
+        /* One cell that changes: the stage moves the handle over, and nothing else is built anew. */
+        expect(layoutChanges(before, after)).toContainEqual({ do: 'cell', x, y, kind: 'pulled_lever' });
+    });
+
+    it('has snow lie all winter, on the tundra until summer, and anywhere while it falls', () => {
+        expect(snowLies(Season.Winter, Biome.Grassland, 'clear')).toBe(true);
+        expect(snowLies(Season.Winter, Biome.Coast, 'clear')).toBe(true);
+        expect(snowLies(Season.Winter, Biome.Forest, 'fog')).toBe(true);
+        /* The country as a whole is white all winter; only the desert itself stays bare until it snows. */
+        expect(snowLies(Season.Winter, undefined, 'clear')).toBe(true);
         expect(snowLies(Season.Winter, Biome.Desert, 'clear')).toBe(false);
+        expect(snowLies(Season.Winter, Biome.Desert, 'snow')).toBe(true);
         expect(snowLies(Season.Spring, Biome.Grassland, 'rain')).toBe(false);
         expect(snowLies(Season.Spring, Biome.Grassland, 'snow')).toBe(true);
         expect(snowLies(Season.Autumn, Biome.Tundra, 'clear')).toBe(true);
         expect(snowLies(Season.Summer, Biome.Tundra, 'clear')).toBe(false);
+        expect(snowLies(Season.Summer, undefined, 'clear')).toBe(false);
+    });
+
+    it('does not follow weather that changes at every step along a border', () => {
+        /* The fault it mends: the same day and region give other weather on a tile of another kind. */
+        const differs = Array.from({ length: 400 }, (_, day) => day).some(day =>
+            weatherAt({ worldSeed: 5, day, biome: Biome.Coast, position: { x: 3, y: 3 } }).id
+                !== weatherAt({ worldSeed: 5, day, biome: Biome.Grassland, position: { x: 4, y: 3 } }).id);
+        expect(differs).toBe(true);
+
+        let seen = steadied<string>(null, 'clear', { x: 0, y: 0 }, 1);
+        expect(seen.shown).toBe('clear');
+        /* Along a shore: snow, clear, snow, clear. What is shown stays as it was. */
+        ['snow', 'clear', 'snow', 'clear', 'snow'].forEach((weather, step) => {
+            seen = steadied(seen, weather, { x: step + 1, y: 0 }, 1);
+            expect(seen.shown).toBe('clear');
+        });
+        /* Snow that lasts is shown, after a few tiles of it. */
+        seen = steadied(seen, 'snow', { x: 6, y: 0 }, 1);
+        expect(seen.shown).toBe('clear');
+        seen = steadied(seen, 'snow', { x: 7, y: 0 }, 1);
+        expect(STEADY_STEPS).toBe(3);
+        expect(seen.shown).toBe('snow');
+        /* Asked twice for the same step, it counts it once. */
+        seen = steadied(seen, 'fog', { x: 8, y: 0 }, 1);
+        expect(steadied(seen, 'fog', { x: 8, y: 0 }, 1)).toBe(seen);
+        expect(seen.shown).toBe('snow');
+        /* A new day, a jump far away and a change while standing still are shown at once. */
+        expect(steadied(seen, 'rain', { x: 9, y: 0 }, 2).shown).toBe('rain');
+        expect(steadied(seen, 'rain', { x: 40, y: 0 }, 1).shown).toBe('rain');
+        expect(steadied(seen, 'rain', { x: 8, y: 0 }, 1).shown).toBe('rain');
     });
 
     it('lays what is wide away from whoever places it', () => {

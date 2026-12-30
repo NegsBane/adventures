@@ -14,6 +14,7 @@ import { OverworldTile } from '../hooks/useOverworld';
 import { Button, useElementSize } from '../../../shared';
 import { useDirectionalInput } from '../hooks/useDirectionalInput';
 import { fitUnbounded } from '../utils/Viewport';
+import { GainLayer, gainsOnLand, useGainFloats } from './GainFloats';
 import { MiniMapSource } from '../utils/MiniMap';
 import { MiniMap } from './MiniMap';
 import { MapHudRenderer } from './MapHud';
@@ -216,6 +217,9 @@ world,
     const camera = useCamera(rows[0]?.[0]?.position ?? null, fit.tile, WALK_STEP_MS);
     const walkerGlides = useGlides(walkers.map(one => ({ id: one.id, at: one.position })), WALK_STEP_MS, fit.tile);
     const walking = new Set(walkers.map(one => one.id));
+    /* What the party has just gained, over the tile it came from (`utils/Gains.ts`). The live country shows its own. */
+    const gains = useGainFloats();
+    const tileShown = (at: { x: number; y: number }): boolean => rows.some(row => row.some(one => one.position.x === at.x && one.position.y === at.y));
 
     const followerAt = new Map(
         (afloat ? [] : followers)
@@ -227,7 +231,7 @@ world,
 
     const minimap = (
         <div className="minimap-overlay">
-            <MiniMap source={miniMap} partyPosition={partyPosition} tracked={trackedIds} beacon={beacon} />
+            <MiniMap source={miniMap} partyPosition={partyPosition} tracked={trackedIds} beacon={beacon} compass={live !== undefined} />
             {/*
               * Which resource to mark: a kind of place, or a thing — *Timber* marks every kind
               * that gives it. Under the minimap, because it is the minimap it changes.
@@ -561,6 +565,7 @@ world,
                         })
                     )}
                 </div>
+                <GainLayer tile={fit.tile} gains={gainsOnLand(gains, partyPosition, tileShown)} />
                 <FigureLayer
                     tile={fit.tile}
                     figures={walkers.map((one, index) => ({

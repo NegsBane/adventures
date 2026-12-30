@@ -18,11 +18,14 @@
  * map*. In a tab it was a thing you went and consulted. In the corner it is peripheral vision.
  */
 
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useContext, useEffect, useMemo, useRef } from 'react';
 import { Position } from '../../room-editor/types/Room';
 import {
-    MiniMapSource, renderMiniMap, trackedNodesIn, windowAround, MINIMAP_WIDTH, MINIMAP_HEIGHT, MINIMAP_SCALE
+    MiniMapSource, renderMiniMap, trackedNodesIn, windowAround, cornerFit, MINIMAP_WIDTH, MINIMAP_HEIGHT, MINIMAP_SCALE, MINIMAP_CORNER_SCALE
 } from '../utils/MiniMap';
+import { useViewport } from '../hooks/useViewport';
+import { MapInLarge } from './BigMap';
+import { Compass } from './Compass';
 
 interface MiniMapProps {
     source: MiniMapSource;
@@ -38,10 +41,21 @@ interface MiniMapProps {
      * it, or at the edge of the minimap the way it lies when it is past it.
      */
     beacon?: { at: Position; label: string } | null;
+    /** Whether the compass shows in its corner: in the live world, where the player can look around. */
+    compass?: boolean;
 }
 
-export const MiniMap: React.FC<MiniMapProps> = ({ source, partyPosition, tracked, beacon }) => {
+export const MiniMap: React.FC<MiniMapProps> = ({ source, partyPosition, tracked, beacon, compass = false }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
+    /*
+     * In the corner of the map it is half again as large as it used to be, every tile three screen
+     * pixels, where the window has room beside the portraits and over the log; in a small window
+     * it is as large as it always was. The dialog that shows it in large enlarges the usual size.
+     */
+    const large = useContext(MapInLarge);
+    const viewport = useViewport();
+    const scale = large ? MINIMAP_SCALE
+        : cornerFit(MINIMAP_CORNER_SCALE, MINIMAP_SCALE, { width: MINIMAP_WIDTH, height: MINIMAP_HEIGHT }, viewport);
 
     const marks = useMemo(
         () => (tracked ? trackedNodesIn(source, partyPosition, tracked) : []),
@@ -78,8 +92,8 @@ export const MiniMap: React.FC<MiniMapProps> = ({ source, partyPosition, tracked
                 width={MINIMAP_WIDTH}
                 height={MINIMAP_HEIGHT}
                 style={{
-                    width: MINIMAP_WIDTH * MINIMAP_SCALE,
-                    height: MINIMAP_HEIGHT * MINIMAP_SCALE
+                    width: MINIMAP_WIDTH * scale,
+                    height: MINIMAP_HEIGHT * scale
                 }}
                 role="img"
                 aria-label={
@@ -102,7 +116,7 @@ export const MiniMap: React.FC<MiniMapProps> = ({ source, partyPosition, tracked
                         className={`minimap-beacon${past ? ' past' : ''}`}
                         title={past ? `${beacon.label}: further that way` : beacon.label}
                         aria-label={past ? `${beacon.label}, past the edge of the minimap` : beacon.label}
-                        style={{ left: (x - corner.minX + 0.5) * MINIMAP_SCALE, top: (y - corner.minY + 0.5) * MINIMAP_SCALE }}
+                        style={{ left: (x - corner.minX + 0.5) * scale, top: (y - corner.minY + 0.5) * scale }}
                     />
                 );
             })()}
@@ -111,11 +125,12 @@ export const MiniMap: React.FC<MiniMapProps> = ({ source, partyPosition, tracked
                     key={`${at.x},${at.y}`}
                     className="minimap-resource"
                     style={{
-                        left: (at.x - corner.minX + 0.5) * MINIMAP_SCALE,
-                        top: (at.y - corner.minY + 0.5) * MINIMAP_SCALE
+                        left: (at.x - corner.minX + 0.5) * scale,
+                        top: (at.y - corner.minY + 0.5) * scale
                     }}
                 />
             ))}
+            {compass && <Compass />}
         </div>
     );
 };

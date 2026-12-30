@@ -36,7 +36,7 @@ const MODELS: Record<string, string> = {
     roc: 'Eagle', ziz: 'Eagle', stymphalian_bird: 'Eagle', stitchwing: 'Vulture', phoenix: 'Phoenix', terror_bird: 'TerrorBird',
     scolopendra: 'Centipede', jaculus: 'SerpentWinged', black_shuck: 'HellHound', frost_whelp: 'Wolf', dire_wolf: 'DireWolf',
     salamander: 'Lizard', basilisk: 'Lizard', afanc: 'Croc', drake: 'Drake', lindworm: 'Drake', questing_beast: 'Drake', ninki_nanka: 'LongNeck',
-    lamassu: 'Lamassu', sphinx: 'Sphinx', pixie_host: 'FireflySwarm'
+    lamassu: 'Lamassu', sphinx: 'Sphinx', pixie_host: 'FireflySwarm', bake_kujira: 'GhostWhale'
 };
 
 /** Whose wings have feathers, and not skin. */

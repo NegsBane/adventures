@@ -6,6 +6,7 @@
 #include <Nothonics/Packs/Basics/Spells.h>
 #include <Nothonics/Packs/Medieval/Armory.h>
 #include <Nothonics/Packs/Models/Wardrobe.h>
+#include <Nothonics/Packs/Places/Backdrop.h>
 #include <Nothonics/Packs/Places/Land.h>
 #include <Nothonics/Packs/Places/Weather.h>
 #include <Nothonics/Packs/Places/Wildlife.h>
@@ -65,6 +66,10 @@ private:
         f32 gone = 0.0f;         // seconds since it fell
         i32 x = -9999, y = 0;    // the cell that was told last
         const characters::MotionSet* motions = nullptr; // other than the pack's: `motion` with a file
+        String words;            // of somebody of the party: what the app said of them, for when they come back
+        f32 health = 1.0f;       // the part that was left when they went
+        bool away = false;       // of the party, but not on the stage: nothing threatens it (Company.cpp)
+        bool tool = false;       // holds what the work wants, and not their own (Work.cpp)
         bool human() const { return look->folk; }
     };
     struct Spot { // something to use
@@ -122,6 +127,43 @@ private:
     Vec3 groundAt(Vec3 at) const;
     bool siteOf(f32 x, f32 z, packs::places::Site& site) const; // what the ground is like, for plants and animals
 
+    // --- The others of the party are only there while somebody is after it: Company.cpp
+    void company(f32 dt);                              // each frame: they come when it is attacked, and go when that is over
+    void stays(const JsonValue& member);               // somebody of the party who is not brought onto the stage
+    characters::FrayMember* comes(Actor& away, Vec3 at, f32 yaw); // onto the stage
+    characters::FrayMember* comesNear(Actor& away, u32 index); // where there is room beside the one who is led
+    characters::FrayMember* fallen(Actor& away, f32 health); // `health` for somebody who is away: whoever is down lies there
+    void goes(Actor& member);                          // off it
+    void becomes(Actor& away);                         // the one who is led is another one now, on the same spot
+    void leadNext(i32 step);                           // of all who can stand, on the stage or not
+    void enlist();                                     // m_party again: who is there, in the order of the roster
+    bool allowed(Vec3 at) const;                       // not water, and on the ship while they sail
+    bool seen(Vec3 at) const;                          // in the picture, with nothing before it
+    String alone(const JsonValue& party) const;        // who is there when nobody else is
+    Array<String> m_roster;      // everybody of the party, in the order in which they walk
+    String m_chosen;             // whom the player led last: they are the one who is there in the next place too
+    f32 m_calm = 0.0f;           // seconds since nobody was after the party
+    render::EffectDesc m_puff;   // where somebody comes or goes in plain sight
+    bool m_puffMade = false;
+    // --- Work that is seen: Work.cpp
+    void work(const JsonValue& m);
+    void tools();                                      // each frame: whoever has done their work holds their own again
+    // --- Words that rise where the party has gained something, and chests that somebody has smashed: Floats.cpp
+    struct Float {
+        Vec3 at{};               // where in the world it began
+        String text;
+        u32 color = 0xFFE9A8;
+        f32 age = 0.0f, wait = 0.0f; // seconds since it was said, and before it is seen
+        u32 row = 0;             // lines over the same thing stand above each other
+        bool still = false;      // does not rise: for those who want little motion
+    };
+    void floatText(const JsonValue& m);
+    void floats(f32 dt);                               // each frame: they age, and a chest that broke is told
+    void drawFloats(runtime::Engine& engine, ui::Context& ui, Vec2 screen);
+    void forgetFloats();                               // another place: none of them, and no news of what broke in the old one
+    Array<Float> m_floats;
+    ecs::EventCursor<runtime::SmashEvent> m_smashes;
+
     runtime::Engine* m_engine = nullptr;
     runtime::WorldBuilder m_build;
     Where m_where = Where::Nowhere;
@@ -131,6 +173,7 @@ private:
     packs::models::Wardrobe m_wardrobe;
     packs::places::Place m_place;
     packs::places::Land m_land;
+    packs::places::Backdrop m_backdrop; // the far country around a place under the sky
     packs::places::Wildlife m_wildlife; // birds, butterflies, deer: they only live there
     packs::places::Cover m_cover;       // what grows on the grass of a town; the open country has its own
     UniquePtr<packs::seafaring::ShipKit> m_shipKit;
@@ -156,7 +199,11 @@ private:
     runtime::Entity m_sun, m_eye, m_lamp, m_falling;
     f32 m_haze = 0.0f, m_roofed = 0.0f; // of the weather; whether the leader is in a house, from 0 to 1
     bool m_night = false;
+    bool m_metered = false;      // for scripts: the log says how bright each picture is
+    f32 m_dayEv = 0.0f;          // the exposure under the open sky by day, about: in a house it opens only so far beyond
+    static constexpr f32 kOpens = 8.0f;  // stops
     f32 m_dark = 0.0f;
+    f32 m_white = 0.0f, m_whiteTo = 0.0f, m_frost = 0.0f, m_frostTo = 0.0f; // snow on the ground and on what grows: as it is shown, and where it is going
     render::EffectDesc m_blood, m_clash, m_glitter, m_heal;
     audio::Sound m_swing, m_thud, m_clang, m_twang, m_cast;
 
@@ -166,10 +213,15 @@ private:
     Vec2 m_helm{};
     bool m_crouches = false, m_paused = false, m_captured = false, m_wantsMouse = false, m_ownRules = false, m_ready = false, m_curtain = false;
     render::AdaptiveScale m_scale{{.slow = 1.0f / 42.0f, .least = 0.6f}}; // of the picture, for slow computers
-    u32 m_left = 0;       // models of a new place that are on their way, as last said
+    u32 m_left = 0;       // what of a new place is on its way, as last said
+    u32 m_settled = 0;    // frames in a row for which the one who is led has been there, with nothing else on its way
+    static constexpr u32 kSettled = 4, kHaste = 5; // frames for the camera to be behind them; more of the country in a frame behind the curtain
     f32 m_arriving = 0.0f; // seconds since it was built
     f32 m_sensitivity = 1.0f, m_sinceReport = 0.0f;
     bool m_inverted = false;
+    Vec3 m_asked{};              // what asked for a turn in this frame: the mouse in counts, the stick and touch in radians
+    f32 m_yawSeen = 0.0f;        // of the camera in the frame before: a turn that is too fast for a hand goes into the log
+    bool m_yawKnown = false;     // false after the stage itself has turned the view
     String m_focus;              // what would be used now: "spot:id", "who:id"
     Vec3 m_focusAt{};
     String m_focusLabel;
