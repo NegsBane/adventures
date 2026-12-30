@@ -72,7 +72,7 @@ jest.mock('../../features/live-world/hooks/useLiveWorld', () => {
         useLiveWorld: () => {
             const [live, setLive] = react.useState(false);
             liveSwitch.set = setLive;
-            return { live, able: true, settings: { on: true, quality: 'medium', sensitivity: 1, inverted: false, volume: 0.8 }, setSettings: () => undefined };
+            return { live, able: true, settings: { on: true, quality: 'medium', style: 'realistic', sensitivity: 1, inverted: false, volume: 0.8 }, setSettings: () => undefined };
         }
     };
 });

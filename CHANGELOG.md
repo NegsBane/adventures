@@ -5,6 +5,8 @@ What changed in each version of Adventures, newest first. Downloads are on the
 
 ## Not released yet
 
+- **The world is drawn.** Everything in the three-dimensional world now looks like a detailed anime: ink lines, light and shadow in clear shapes, fur in tufts, faces with drawn eyes, painted clouds, stars at night and foam along the shore. Shapes and sizes are as they were. Who prefers the old look finds it in the settings: The world, Art style, Realistic.
+- **People have eyes.** In the realistic picture you looked into empty sockets, because the eyes were built inside out. The long ears of elves and goblins had holes, and are whole now.
 - **Towns lie in a country.** From a town you looked out over a flat plain to a ruler-straight horizon. Now the land goes on around it as the map has it: rolling ground and woods, hills, mountains with snow on their peaks at the horizon, dunes around a desert town, and the sea with its beach on the side where a harbour lies. Winter turns it white, and fog swallows it.
 - **No sea between two places.** Leaving a town for the road, you saw open water for a moment, then the land rising piece by piece and trees popping in; entering a town or a dungeon showed it empty first. A curtain now hides the picture from the moment you go until everything is there: the ground as far as you see, its trees and plants, your party, and the camera behind it. The wait is no longer than before, because what is hidden is built faster.
 - **Towns stand on the ground.** A town, a camp or a ruin on a slope hung in the air on one side, and you could look under its walls. The ground under everything that stands in open country is now level, and runs out gently into the hills around it. A town on a river stands on its bank.

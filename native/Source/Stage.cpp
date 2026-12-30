@@ -288,14 +288,16 @@ void Stage::obey(StringView text) {
         if (const StringView quality = m["quality"].asString(); !quality.empty()) {
             const f32 exposure = m_engine->renderer().settings.exposureCompensation, ev = m_engine->renderer().settings.manualEv100;
             const bool automatic = m_engine->renderer().settings.autoExposure;
+            const render::ArtStyle style = m_engine->renderer().settings.style;
             render::RenderSettings& settings = m_engine->renderer().settings;
             settings = render::qualitySettings(quality == "low" ? render::QualityPreset::Low : quality == "medium" ? render::QualityPreset::Medium : quality == "ultra" ? render::QualityPreset::Ultra : render::QualityPreset::High, rhi::deviceInfo(m_engine->device()));
-            settings.exposureCompensation = exposure, settings.manualEv100 = ev, settings.autoExposure = automatic;
+            settings.exposureCompensation = exposure, settings.manualEv100 = ev, settings.autoExposure = automatic, settings.style = style;
             m_scale.setMost(settings.renderScale);
             // Fewer plants between the trees and fewer animals on slow machines
             m_land.cover().density = m_cover.density = quality == "low" ? 0.45f : quality == "medium" ? 0.7f : 1.0f, m_wildlife.much = quality == "low" ? 0.6f : 1.0f;
             m_land.cover().renew(), m_cover.renew();
         }
+        (void)render::findArtStyle(m["style"].asString(), m_engine->renderer().settings.style);
     } else if (what == "magic") { // a spell that the app has let happen: over those it names, around the caster, or ahead
         Actor* const a = find(m["id"].asString());
         FrayMember* const by = a ? m_fray.find(a->member) : nullptr;

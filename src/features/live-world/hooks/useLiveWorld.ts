@@ -7,12 +7,14 @@ export interface LiveSettings {
     /** Off, the game is played on its flat map, with turns — as it is where there is no WebGPU. */
     on: boolean;
     quality: 'low' | 'medium' | 'high' | 'ultra';
+    /** How the world is drawn: the same things, as a camera or as an artist sees them. */
+    style: 'realistic' | 'anime';
     sensitivity: number;
     inverted: boolean;
     volume: number;
 }
 
-const USUAL: LiveSettings = { on: true, quality: 'medium', sensitivity: 1, inverted: false, volume: 0.8 };
+const USUAL: LiveSettings = { on: true, quality: 'medium', style: 'anime', sensitivity: 1, inverted: false, volume: 0.8 };
 
 const hasGpu = (): boolean => !VERSION_ONE && typeof navigator !== 'undefined' && 'gpu' in navigator;
 
@@ -32,10 +34,10 @@ export const useLiveWorld = () => {
     }, []);
 
     const live = able && settings.on;
-    const { quality, sensitivity, inverted, volume } = settings;
+    const { quality, style, sensitivity, inverted, volume } = settings;
     useEffect(() => {
-        if (live) stage.tell({ do: 'options', quality, sensitivity, inverted, volume });
-    }, [live, quality, sensitivity, inverted, volume]);
+        if (live) stage.tell({ do: 'options', quality, style, sensitivity, inverted, volume });
+    }, [live, quality, style, sensitivity, inverted, volume]);
 
     return { live, able, settings, setSettings };
 };

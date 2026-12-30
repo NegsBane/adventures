@@ -58,6 +58,11 @@ const QUALITIES: Array<{ value: LiveSettings['quality']; label: string }> = [
     { value: 'ultra', label: 'Ultra' }
 ];
 
+const STYLES: Array<{ value: LiveSettings['style']; label: string }> = [
+    { value: 'anime', label: 'Anime' },
+    { value: 'realistic', label: 'Realistic' }
+];
+
 const DEFEAT_RULES: Array<{ value: DefeatRule; label: string }> = [
     { value: 'end', label: 'The journey ends' },
     { value: 'gaol', label: 'Wake in a gaol' }
@@ -141,6 +146,21 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                                         <label key={one.value}>
                                             <input type="radio" name="live-quality" value={one.value} checked={live.quality === one.value}
                                                 onChange={() => onLive({ ...live, quality: one.value })} />
+                                            {one.label}
+                                        </label>
+                                    ))}
+                                </span>
+                            </span>
+                        </div>
+                        <div className="settings-option">
+                            <span>
+                                <strong>Art style</strong>
+                                <small>The same world, drawn with ink and flat colors or as a camera sees it.</small>
+                                <span className="settings-choices" role="radiogroup" aria-label="Art style">
+                                    {STYLES.map(one => (
+                                        <label key={one.value}>
+                                            <input type="radio" name="live-style" value={one.value} checked={live.style === one.value}
+                                                onChange={() => onLive({ ...live, style: one.value })} />
                                             {one.label}
                                         </label>
                                     ))}

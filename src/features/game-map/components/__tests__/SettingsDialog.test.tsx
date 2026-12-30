@@ -2,10 +2,11 @@
  * Settings: the switches that used to sit on the map, gathered behind the Games menu.
  */
 
-import { render, screen } from '@testing-library/react';
+import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SettingsDialog } from '../SettingsDialog';
 import { GamesMenu } from '../GamesMenu';
+import { useLiveWorld } from '../../../live-world';
 
 const open = (overrides: Partial<React.ComponentProps<typeof SettingsDialog>> = {}) => {
     const props = {
@@ -76,5 +77,28 @@ describe('the theme', () => {
         expect(props.onTheme).toHaveBeenCalledWith('dark');
         await userEvent.click(screen.getByRole('radio', { name: 'Match my device' }));
         expect(props.onTheme).toHaveBeenCalledWith('system');
+    });
+});
+
+describe('the art style', () => {
+    const live = { on: true, quality: 'medium', style: 'anime', sensitivity: 1, inverted: false, volume: 0.8 } as const;
+
+    it('shows the choice as it stands, and changes nothing else with it', async () => {
+        const props = open({ live, onLive: jest.fn() });
+        expect(screen.getByRole('radio', { name: 'Anime' })).toBeChecked();
+        await userEvent.click(screen.getByRole('radio', { name: 'Realistic' }));
+        expect(props.onLive).toHaveBeenCalledWith({ ...live, style: 'realistic' });
+    });
+
+    it('is Anime for whoever has not chosen, also with settings from before there was a choice', () => {
+        const getItem = window.localStorage.getItem as jest.Mock;
+        const withSaved = (saved: object | null) => {
+            getItem.mockReturnValue(saved && JSON.stringify(saved));
+            return renderHook(() => useLiveWorld()).result.current.settings;
+        };
+        expect(withSaved(null).style).toBe('anime');
+        expect(withSaved({ on: true, quality: 'high', sensitivity: 1, inverted: false, volume: 0.5 })).toMatchObject({ style: 'anime', quality: 'high' });
+        expect(withSaved({ ...live, style: 'realistic' }).style).toBe('realistic');
+        getItem.mockReset();
     });
 });
