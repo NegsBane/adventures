@@ -28,6 +28,7 @@
 
 import { useState, useEffect } from 'react';
 import { GameMap } from './features';
+import { TitleGround } from './features/game-map/components/TitlePage';
 import { ErrorBoundary, HelpPanel } from './shared';
 import { EnhancedItemStorage } from './features/items/utils/EnhancedItemStorage';
 import {
@@ -171,12 +172,12 @@ function App() {
 
   if (!isInitialized) {
     return (
-      <div className="app-container">
-        <div className="app-loading">
+      <TitleGround>
+        <div className="title-words">
           <h1>Adventures</h1>
-          <p>Loading…</p>
+          <p role="status">One moment…</p>
         </div>
-      </div>
+      </TitleGround>
     );
   }
 
@@ -193,7 +194,7 @@ function App() {
             * bar. A help system that could only be opened by knowing which key opens it is a
             * help system for people who did not need it.
             */}
-          <GameMap onOpenHelp={() => setHelpOpen(true)} />
+          <GameMap onOpenHelp={() => setHelpOpen(true)} startAtTitle />
         </ErrorBoundary>
       </div>
 

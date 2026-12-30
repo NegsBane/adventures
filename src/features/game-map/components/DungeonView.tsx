@@ -19,6 +19,7 @@ import { traitsOf, describeTraits } from '../../character-builder/utils/Abilitie
 import { SpellMark } from '../../magic/utils/Glyphs';
 import { MapInstance, cellKey } from '../../world/types/World';
 import { Character } from '../../character-builder/types/Character';
+import type { WorkKind } from '../../live-world/types';
 import { buildMapGrid } from '../utils/MapGrid';
 import { foundSecrets } from '../utils/Secrets';
 import { portalsOn, describePortal } from '../utils/Portals';
@@ -39,6 +40,7 @@ import { npcFigure } from '../utils/NpcFigures';
 import { cellPicture, lampPicture, PORTAL_PICTURE, STREET_PICTURE } from '../utils/CellPictures';
 import { lampOf } from '../data/town/Lamps';
 import { terrainMotionAt, terrainPictureAt } from '../utils/TerrainPictures';
+import { reliefPictureAt } from '../utils/ReliefPictures';
 import { useElementSize } from '../../../shared';
 import { fitUnbounded, windowAround, TILE_MAX } from '../utils/Viewport';
 import { GainLayer, gainsOnPlace, useGainFloats } from './GainFloats';
@@ -65,6 +67,9 @@ const drawn = (picture: string | null, glyph: string, bareGround = false): React
 
 /** A member stationed at a base, as the map draws them — see `stationedAt`. */
 export interface StationedFigure {
+    /** At a base, what they are at there and what they do, for the live world (`bases/utils/Posts.ts`). */
+    place?: Position;
+    work?: WorkKind;
     characterId: string;
     name: string;
     /** What follows the name: *stationed here*. */
@@ -207,7 +212,7 @@ interface DungeonViewProps {
      * Optional: a room drawn outside a session has nobody to
      * draw names from. Absent, a person is described the way every other marker is.
      */
-    peopleAt?: Map<string, { name: string; title: string; role?: string }>;
+    peopleAt?: Map<string, { name: string; title: string; role?: string; companion?: Character }>;
     /**
      * Members stationed at a base, keyed by `"x,y"` — see `bases/utils/Stationing.ts`. Drawn as
      * figures, the way townsfolk are, and named on their cell; never tokens, so nothing counts
@@ -669,7 +674,9 @@ export const DungeonView: React.FC<DungeonViewProps> = ({
         const remembered = inView !== null && !inView.has(key);
         const unlit = lights.length > 0 && isDark(instance, lights, position, night);
         const dim: PlacedFigure['dim'] = remembered ? 'remembered' : unlit ? (night ? 'night' : 'unlit') : undefined;
-        return [{ id: `person-${key}`, at: position, dim, ...npcFigure(person) }];
+        /* Whoever might come along is drawn as who they are, and not in townsfolk's clothes (`utils/Strangers.ts`). */
+        const own = person.companion ? figureOf(person.companion) : null;
+        return [{ id: `person-${key}`, at: position, dim, ...(own ? { figure: own, phase: 0 } : npcFigure(person)) }];
     });
 
     /* And anybody stationed at a base, in their own likeness — on ground the party has seen. */
@@ -900,6 +907,8 @@ export const DungeonView: React.FC<DungeonViewProps> = ({
                         const terrain = terrainPictureAt(
                             undiscovered ? 'wall' : edge?.ground ?? cell.type, instance.id, position,
                             next => grid.cellAt(next)?.type);
+                        // And how high it lies, on a map with hills (`utils/ReliefPictures.ts`).
+                        const rise = grid.levelAt ? reliefPictureAt({ cellAt: grid.cellAt, levelAt: grid.levelAt }, position) : null;
                         // And whether that ground moves: water, lava, a hearth's fire.
                         const moving = terrain !== null
                             ? terrainMotionAt(cell.type, instance.id, position)
@@ -1135,7 +1144,7 @@ export const DungeonView: React.FC<DungeonViewProps> = ({
                                     boxShadow: appearance.outlineColor && !person
                                         ? `inset 0 0 0 3px ${appearance.outlineColor}`
                                         : undefined,
-                                    '--terrain': terrain ?? undefined,
+                                    '--terrain': rise && terrain ? `${rise}, ${terrain}` : rise ?? terrain ?? undefined,
                                     '--phase': moving ? moving.phase : undefined,
                                     /*
                                      * The edge: darkening toward each open side, and a thin

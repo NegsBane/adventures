@@ -44,7 +44,7 @@
  * Measured after: see `NAME_SPACE` and the Change-Log for the collision rates.
  */
 
-import { Rng } from '../../../shared/utils/Rng';
+import { hashSeed, Rng } from '../../../shared/utils/Rng';
 
 /**
  * How often a name comes from the hand-written list rather than the generator.
@@ -176,7 +176,9 @@ const familyName = (rng: Rng, leaning?: NameLeaning): string => {
      * built one (Wulfstansson), so this is not twenty-odd names over again.
      */
     const father = rng.bool() ? rng.pick(SHORT_MASCULINE) : leaningName(rng, 'masculine');
-    return leaning === 'feminine' ? `${father}sdottir` : `${father}sson`;
+    /* Wulfgils has his s already: his son is Wulfgilsson, and not Wulfgilssson. */
+    const of = father.endsWith('s') ? father : `${father}s`;
+    return leaning === 'feminine' ? `${of}dottir` : `${of}son`;
 };
 
 /**
@@ -239,7 +241,8 @@ export const personName = (
 
     return rng.bool(BYNAME_SHARE)
         ? `${given} ${rng.pick(BYNAMES)}`
-        : `${given} ${familyName(rng, leaning)}`;
+        /* Whoever has a daughter's given name is a daughter: Tove Ivarsdottir, and not Ivarsson. */
+        : `${given} ${familyName(rng, leaning ?? leaningOfName(given))}`;
 };
 
 /**
@@ -260,6 +263,43 @@ export const leaningOf = (title: string): NameLeaning | undefined => {
         return 'masculine';
     }
     return undefined;
+};
+
+/* Names of the hand-written lists (this file's, `voices.json`, the guild's) that end like neither. */
+const OWN_LEANING: Record<string, NameLeaning> = {
+    Aldith: 'feminine', Cynwise: 'feminine', Frideswide: 'feminine', Ceolwen: 'feminine', Edeva: 'feminine', Hild: 'feminine',
+    Ysolde: 'feminine', Nesta: 'feminine', Gwenllian: 'feminine', Mildreth: 'feminine', Maerwyn: 'feminine', Idony: 'feminine',
+    Brannoc: 'masculine', Beorn: 'masculine', Drogo: 'masculine', Morcar: 'masculine', Corwin: 'masculine', Halvard: 'masculine',
+    Aldous: 'masculine', Godwin: 'masculine', Hereward: 'masculine'
+};
+
+/**
+ * Which way a name leans, by the name itself: *Wulfstan* is a man's, *Mildgyth* a woman's.
+ *
+ * A pedlar called Edda was drawn as a man in one place and as a woman in another, and the texts said
+ * "he" of her. The given names are built from parts that say it, so it is read off them, once, for
+ * everybody who asks. Undefined for the few that go either way (Fen, Rook).
+ */
+export const leaningOfName = (name: string): NameLeaning | undefined => {
+    const given = name.split(' ')[0];
+    if (OWN_LEANING[given]) return OWN_LEANING[given];
+    if (SHORT_FEMININE.includes(given)) return 'feminine';
+    if (SHORT_MASCULINE.includes(given)) return 'masculine';
+
+    const low = given.toLowerCase();
+    /* The longest ending decides: *swith* is not *ith*. A letter dropped at the join is the same letter before it. */
+    const longest = (tails: readonly string[]): number => Math.max(0, ...tails.map(tail => (low.endsWith(tail) ? tail.length : 0)));
+    const soft = longest(TAILS_SOFT);
+    const hard = longest(TAILS_HARD);
+    if (soft === hard) return undefined;
+    return soft > hard ? 'feminine' : 'masculine';
+};
+
+/** Whether somebody of this name is a man or a woman: by the name, or by chance where it does not say, but always the same. */
+export const sexOfName = (name: string): 'female' | 'male' => {
+    const leaning = leaningOfName(name);
+    if (leaning) return leaning === 'feminine' ? 'female' : 'male';
+    return hashSeed(`figure-sex:${name}`) % 2 === 0 ? 'female' : 'male';
 };
 
 const leaningName = (rng: Rng, leaning: NameLeaning): string => {

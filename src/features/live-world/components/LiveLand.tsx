@@ -11,13 +11,18 @@ import { Player, useLiveCast } from '../hooks/useLiveCast';
 import { usePause } from '../hooks/useStageUp';
 import { useSteady } from '../hooks/useSteady';
 import { useTasks } from '../hooks/useTasks';
-import { chunkOrder, LAND_LEGEND, LandAt, sailOrder, wordOn } from '../utils/Lands';
+import { chunkOrder, LAND_LEGEND, LandAt, lookAlong, lookOnArrival, sailOrder, wordOn } from '../utils/Lands';
 import { lookOfMount } from '../utils/Looks';
 import { stage } from '../utils/Stage';
 import { showWork } from '../utils/Work';
 import { listenForGains } from '../../game-map/utils/Gains';
 import { floatOrders } from '../utils/Floats';
+import { useGuideOnStage } from '../hooks/useGuide';
+import { useWalkAlong } from '../hooks/useWalkAlong';
+import { OPEN_COUNTRY } from '../utils/Guide';
+import { Breath } from './Breath';
 import { LiveCanvas } from './LiveCanvas';
+import { Waiting } from './Waiting';
 
 interface LiveLandProps {
     position: Position;
@@ -60,6 +65,20 @@ type Task =
     | { kind: 'use'; what: string }
     | { kind: 'escaped' };
 
+const tileOf = (at: Position): [number, number] => [at.x, at.y];
+
+/** The way the party was last going, for when it comes back onto the road from a camp or a fight. */
+let heading: number | null = null;
+
+/** Why nobody can go on there. */
+const edgeWords = (of: 'sea' | 'land', sailing: boolean, boat: boolean): string => {
+    if (sailing) return 'The boat goes no further this way.';
+    if (of === 'land') return 'There is no way on over there.';
+    return boat
+        ? 'Too far from the shore to swim. The boat would go on: press B to launch it.'
+        : 'Too far from the shore to swim. A boat would go on, and a town on the coast may sell one.';
+};
+
 /** Tiles the party has to put between itself and an ambush to be rid of it. */
 const ESCAPE = 6;
 
@@ -69,7 +88,6 @@ export const LiveLand: React.FC<LiveLandProps> = ({
     onArrive, onChange, onSay, onDefeat, onEscaped, onEnter, onHarvest, onLead, castRef
 }) => {
     const [standing, setStanding] = useState(false);
-    const [wind, setWind] = useState(1);
     const { paused, released } = usePause();
     const sails = useRef(false);
 
@@ -99,7 +117,8 @@ export const LiveLand: React.FC<LiveLandProps> = ({
         given.current.clear();
         sails.current = false;
         setStanding(false);
-        stage.tell({ do: 'land', x: position.x, y: position.y, legend: LAND_LEGEND, ...latest.current.sky });
+        const yaw = lookOnArrival(latest.current.landAt(position), heading);
+        stage.tell({ do: 'land', x: position.x, y: position.y, legend: LAND_LEGEND, ...(yaw !== undefined ? { yaw } : {}), ...latest.current.sky });
     }, [position]);
 
     useEffect(() => { if (standing) stage.tell({ do: 'sky', ...sky }); }, [standing, sky]);
@@ -117,6 +136,9 @@ export const LiveLand: React.FC<LiveLandProps> = ({
             });
         });
     }, [landAt]);
+
+    /* The way to a job's place, or wherever somebody asked to be led: tiles of the world are its cells here. */
+    useGuideOnStage(OPEN_COUNTRY, standing, tileOf);
 
     /* ---- Who is there ---- */
     const met = useRef<Position | null>(null);
@@ -144,6 +166,7 @@ export const LiveLand: React.FC<LiveLandProps> = ({
         standing, players, items, chosen, paused, onChange, onSay, onLead,
         onDefeat: (foe, victor) => { if (foe.character) todo({ kind: 'defeat', foe: foe.character, victor: victor?.character ?? null }); }
     });
+    useWalkAlong(standing, players);
 
     const use = (what: string) => {
         const [kind, id, key = ''] = what.split(':');
@@ -176,6 +199,8 @@ export const LiveLand: React.FC<LiveLandProps> = ({
             case 'cell': {
                 if (!report.led) break;
                 const at = { x: report.x, y: report.y };
+                const was = last.current;
+                if (was && (was.x !== at.x || was.y !== at.y)) heading = lookAlong(at.x - was.x, at.y - was.y);
                 last.current = at;
                 todo({ kind: 'step', at });
                 if (met.current && Math.max(Math.abs(met.current.x - at.x), Math.abs(met.current.y - at.y)) > ESCAPE) todo({ kind: 'escaped' });
@@ -186,8 +211,9 @@ export const LiveLand: React.FC<LiveLandProps> = ({
                 });
                 break;
             }
-            case 'pose': setWind(before => (Math.abs(before - report.wind) > 0.04 || (report.wind >= 1 && before < 1) ? report.wind : before)); break;
             case 'use': todo({ kind: 'use', what: report.what }); break;
+            /* An end one cannot see is only strange until somebody says what it is. */
+            case 'edge': latest.current.onSay(edgeWords(report.of, sails.current, latest.current.boat !== null), 'info'); break;
             case 'sail':
                 if (!report.on || latest.current.boat) stage.tell(sailOrder(report.on, latest.current.party, latest.current.boat));
                 else latest.current.onSay('The party has no boat. A harbour town may sell one.', 'info');
@@ -253,8 +279,8 @@ export const LiveLand: React.FC<LiveLandProps> = ({
 
     return (
         <LiveCanvas>
-            {wind < 0.98 && <div className="live-wind" aria-label="Breath"><span style={{ width: `${Math.max(0, wind) * 100}%` }} /></div>}
-            {released && <div className="live-hint">The world waits. Click it to go on.</div>}
+            <Breath />
+            {released && <Waiting />}
         </LiveCanvas>
     );
 };

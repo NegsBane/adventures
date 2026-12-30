@@ -10,13 +10,14 @@ import { useCallback, useEffect, useRef } from 'react';
 import { Character } from '../../character-builder/types/Character';
 import { Item } from '../../items/types/Item';
 import { activeConditions, tickConditions } from '../../magic/utils/Conditions';
+import { reviveCharacter } from '../../game-map/utils/Combat';
 import { focusOf, maxFocusOf } from '../../magic/utils/Casting';
 import { Spell } from '../../magic/types/Spell';
 import { castableSpellsFor } from '../../magic/utils/Power';
-import { Arms, Json, Look, Order, Report, SIDE } from '../types';
+import { Arms, Json, Look, Order, Report, SIDE, WorkKind } from '../types';
 import {
-    affords, boltOf, colorOfSpell, healthPart, isOutward, isThrown, mannerOf, NO_BOLT, reachedBy, spellBlow, spellOutward, spellToHeal,
-    spellToThrow, strikeBlow
+    affords, boltOf, castingRest, colorOfSpell, healthPart, isOutward, isThrown, mannerOf, NO_BOLT, reachedBy, ROUND, spellBlow, spellOutward,
+    spellToHeal, spellToThrow, strikeBlow
 } from '../utils/LiveCombat';
 import { showOf } from '../utils/SpellLooks';
 import { lookOfCharacter } from '../utils/Looks';
@@ -41,8 +42,19 @@ export interface Player {
     boss?: boolean;
     talks?: boolean;
     roams?: number;
+    /** Where they go and stay about, as a cell of the stage, and what they do there: somebody at their work. */
+    goes?: [number, number];
+    work?: WorkKind;
     /** How far off they notice the party, in meters, where it is not what they are that decides it. */
     sight?: number;
+    /** Goes after the party from wherever it is, without having to notice it: raiders, and whatever has seen a camp's fire. */
+    hunts?: boolean;
+    /** On the party's side, but not of the party the player leads: a base's defender, who holds a post. */
+    posted?: boolean;
+    /** Armor beside what they wear: a militia's, at its own base. */
+    armour?: number;
+    /** The first foe of a run: strikes seldom and clumsily, so that there is time to learn what the buttons do. */
+    gentle?: boolean;
 }
 
 type Tone = 'info' | 'combat' | 'success' | 'danger';
@@ -64,19 +76,21 @@ export interface LiveCastOptions {
     onLead?: (id: string) => void;
 }
 
-/** Seconds between what a round of a fight with turns would have done: burning, bleeding, focus coming back. */
-const ROUND = 3;
 /** A monster that has breathed or let loose around it does not do so again for this long, in ms. */
 const BREATH_REST = 9000;
 /** How long after a monster draws breath it comes, in ms: time to get out of the way. */
 const BREATH_WARNING = 700;
+/** How near, in cells, whoever holds a post has to be for a healer of the party to reach them. */
+const POST_REACH = 6;
+
+const errandOf = (player: Player): string => (player.goes ? `${player.goes.join(',')}:${player.work ?? ''}` : '');
 
 export const useLiveCast = (options: LiveCastOptions) => {
     const now = useRef(options);
     now.current = options;
     const { standing, players } = options;
 
-    const told = useRef(new Map<string, { words: string; health: number }>());
+    const told = useRef(new Map<string, { words: string; health: number; errand?: string }>());
     const led = useRef<string | null>(null);
     const changed = useRef(new Map<string, Character>());
     const fallen = useRef(new Set<string>());
@@ -85,11 +99,15 @@ export const useLiveCast = (options: LiveCastOptions) => {
     /** When each monster last breathed, and what is still on its way. */
     const breathed = useRef(new Map<string, number>());
     const coming = useRef(new Set<ReturnType<typeof setTimeout>>());
+    /** Until when each foe casts only what costs nothing, in ms: see `castingRest`. */
+    const rests = useRef(new Map<string, number>());
+    /** Whether anybody is after the party, as the stage last said. */
+    const fights = useRef(false);
 
     const spellOf = useCallback((who: Character): Spell | null => {
         const wanted = now.current.chosen[who.id];
         const spell = wanted ? castableSpellsFor(who).find(one => one.id === wanted) : undefined;
-        return spell && affords(who, spell) ? spell : spellToThrow(who);
+        return spell && affords(who, spell) ? spell : spellToThrow(who, (rests.current.get(who.id) ?? 0) > Date.now());
     }, []);
 
     /** All there is to say of somebody but their health. */
@@ -110,9 +128,36 @@ export const useLiveCast = (options: LiveCastOptions) => {
             ...(player.boss ? { boss: true } : {}),
             ...(player.talks ? { talks: true } : {}),
             ...(player.roams ? { roams: player.roams } : {}),
-            ...(player.sight ? { sight: player.sight } : {})
+            ...(player.sight ? { sight: player.sight } : {}),
+            ...(player.hunts !== undefined ? { hunts: player.hunts } : {}),
+            ...(player.gentle ? { pace: 0.35, skill: 0.1 } : {})
         };
     }, [spellOf]);
+
+    /** What of them can change while they are there, in a word: the spell they have ready, and whether they hunt. */
+    const saysOf = useCallback((player: Player): string =>
+        `${player.character ? spellOf(player.character)?.id ?? '' : ''}${player.hunts ? ' hunts' : ''}`, [spellOf]);
+
+    /** Tells the stage when somebody it has already seen has another spell ready, or none. */
+    const rearm = useCallback((player: Player) => {
+        const before = told.current.get(player.id);
+        const says = saysOf(player);
+        if (!before || !player.character || (player.side === 'party' && !player.posted) || before.words === says) return;
+        before.words = says;
+        stage.tell({ do: 'stats', ...wordsFor(player), arms: undefined });
+    }, [saysOf, wordsFor]);
+
+    /**
+     * Who of the party lies there, told to the game when it is not as before, however it came about: a
+     * blow, a trap, and also a skill, a draught or a night that got somebody up again.
+     */
+    const lies = useCallback(() => {
+        const ours = now.current.players.filter(one => one.side === 'party' && one.character);
+        const down = new Set(ours.filter(one => one.character!.currentHealth <= 0).map(one => one.id));
+        if (!ours.some(one => down.has(one.id) !== fallen.current.has(one.id))) return;
+        ours.forEach(one => (down.has(one.id) ? fallen.current.add(one.id) : fallen.current.delete(one.id)));
+        now.current.onDown?.(down);
+    }, []);
 
     /* A new stage is an empty one. */
     useEffect(() => {
@@ -120,6 +165,8 @@ export const useLiveCast = (options: LiveCastOptions) => {
         told.current.clear();
         fallen.current.clear();
         breathed.current.clear();
+        rests.current.clear();
+        fights.current = false;
         coming.current.forEach(clearTimeout);
         coming.current.clear();
         led.current = null;
@@ -130,7 +177,7 @@ export const useLiveCast = (options: LiveCastOptions) => {
         if (!standing) return;
         const orders: Order[] = [];
         const known = told.current;
-        const party = players.filter(one => one.side === 'party');
+        const party = players.filter(one => one.side === 'party' && !one.posted);
         const members = party.map(one => ({ words: wordsFor(one), player: one }));
         const partyWords = JSON.stringify(members.map(one => one.words));
 
@@ -153,25 +200,32 @@ export const useLiveCast = (options: LiveCastOptions) => {
             orders.push({ do: 'remove', id });
         });
 
-        players.filter(one => one.side !== 'party').forEach(player => {
+        players.filter(one => one.side !== 'party' || one.posted).forEach(player => {
             const before = known.get(player.id);
             const health = player.character ? healthPart(player.character) : 1;
-            /* The fallen lie where they fell until the stage clears them away, and never come on. */
-            if (health <= 0 && !before) return;
+            /* The fallen lie where they fell until the stage clears them away, and never come on. One of our own is helped up. */
+            if (health <= 0 && !before && !player.posted && !player.talks) return;
             /* Dressing is dear to work out and foes seldom change: once, and again when their spell runs out. */
             if (before && !player.character) return;
-            const spell = player.character ? spellOf(player.character)?.id ?? '' : '';
+            const spell = saysOf(player);
             if (!before) {
                 const words = wordsFor(player);
-                known.set(player.id, { words: spell, health });
+                known.set(player.id, { words: spell, health, errand: errandOf(player) });
                 orders.push({
-                    do: 'spawn', ...words, side: SIDE[player.side], health,
+                    /* Whoever holds a post for the party stands with it, and follows nobody. */
+                    do: 'spawn', ...words, ...(player.posted ? { side: SIDE.others, defends: true } : { side: SIDE[player.side] }), health,
                     ...(player.near !== undefined ? { near: player.near } : { at: player.at }),
-                    crowd: player.crowd ?? 0, ...(player.yaw !== undefined ? { yaw: player.yaw } : {})
+                    crowd: player.crowd ?? 0, ...(player.yaw !== undefined ? { yaw: player.yaw } : {}),
+                    ...(player.goes ? { goes: player.goes } : {}), ...(player.work ? { work: player.work } : {})
                 });
             } else if (before.words !== spell) {
                 before.words = spell;
                 orders.push({ do: 'stats', ...wordsFor(player) });
+            }
+            /* Off to work in the morning, and to the fire at night: they walk there themselves. */
+            if (before && player.goes && before.errand !== errandOf(player)) {
+                before.errand = errandOf(player);
+                orders.push({ do: 'move', id: player.id, goes: player.goes, work: player.work ?? '' });
             }
         });
 
@@ -181,10 +235,12 @@ export const useLiveCast = (options: LiveCastOptions) => {
             if (!before || !player.character) return;
             const health = healthPart(player.character);
             if (Math.abs(before.health - health) < 0.001) return;
+            if (player.side === 'party' && health <= 0 && !fallen.current.has(player.id)) now.current.onSay(`${player.character.name} is down.`, 'danger');
             before.health = health;
             orders.push({ do: 'health', id: player.id, health });
         });
         if (orders.length > 0) stage.tell(...orders);
+        lies();
     });
 
     /* Everybody whose health has changed goes into the save a moment later, not at every blow. */
@@ -210,30 +266,20 @@ export const useLiveCast = (options: LiveCastOptions) => {
         touch(who);
 
         if (player.side === 'party') {
-            const down = new Set(now.current.players
-                .filter(one => one.side === 'party' && one.character && one.character.currentHealth <= 0).map(one => one.id));
-            if (down.has(player.id) !== fallen.current.has(player.id)) {
-                fallen.current = down;
-                if (down.has(player.id)) now.current.onSay(`${who.name} is down.`, 'danger');
-                now.current.onDown?.(down);
-            }
+            if (health <= 0 && !fallen.current.has(player.id)) now.current.onSay(`${who.name} is down.`, 'danger');
+            lies();
         } else if (health <= 0 && !fallen.current.has(player.id)) {
             fallen.current.add(player.id);
             now.current.onDefeat(player, by);
         }
-    }, [touch]);
+    }, [touch, lies]);
 
     const applySpell = useCallback((by: Player, spell: Spell, to: Player) => {
         if (!by.character || !to.character) return;
         const friendly = by.side === to.side;
         const before = to.character.currentHealth;
-        const result = spellBlow(by.character, spell, to.character, friendly, now.current.items, by.id === to.id);
+        const result = spellBlow(by.character, spell, to.character, friendly, now.current.items, by.id === to.id, by.side === 'foes');
         if (!result.ok) return;
-        /* The same mercy as with blades: nobody of the party falls to a single bolt they never saw. */
-        if (by.side === 'foes') {
-            const lost = before - to.character.currentHealth;
-            if (lost > 0) to.character.currentHealth = before - Math.max(1, Math.round(lost * 0.55));
-        }
         const change = to.character.currentHealth - before;
         result.entries.forEach(line => now.current.onSay(line, 'combat'));
         const applied = result.outcomes.find(one => one.applied)?.applied;
@@ -243,7 +289,13 @@ export const useLiveCast = (options: LiveCastOptions) => {
 
     /** Casts at oneself or one's own: whoever needs it most, or everybody it reaches. Says whom it reached. */
     const castAmongFriends = useCallback((by: Player, spell: Spell): Player[] => {
-        const friends = now.current.players.filter(one => one.side === by.side && one.character);
+        const from = where.current.get(by.id);
+        const friends = now.current.players.filter(one => {
+            if (one.side !== by.side || !one.character) return false;
+            const at = where.current.get(one.id);
+            /* A guard at the far end of a base is out of reach. Whoever of the party is not on the stage is close by. */
+            return !one.posted || (!!from && !!at && Math.max(Math.abs(at[0] - from[0]), Math.abs(at[1] - from[1])) <= POST_REACH);
+        });
         const worst = [...friends].sort((a, b) => healthPart(a.character!) - healthPart(b.character!))[0];
         const reached = spell.delivery.kind === 'self' && spell.shape.kind === 'single' ? [by]
             : spell.shape.kind === 'single' ? [spell.payloads.some(one => one.kind === 'healing') && worst ? worst : by]
@@ -308,6 +360,9 @@ export const useLiveCast = (options: LiveCastOptions) => {
                 /* Whoever is not on the stage stands nowhere: no breath and no blast reaches them. */
                 if (report.on) where.current.delete(report.id);
                 break;
+            case 'pose':
+                fights.current = report.fight;
+                break;
             case 'led':
                 led.current = report.id;
                 onLead?.(report.id);
@@ -323,7 +378,7 @@ export const useLiveCast = (options: LiveCastOptions) => {
                 }
                 const blow = strikeBlow({
                     attacker: by.character, defender: to.character, items, byParty: by.side === 'party',
-                    heavy: report.heavy, behind: report.behind, shot: report.shot
+                    heavy: report.heavy, behind: report.behind, shot: report.shot, armour: to.armour
                 });
                 blow.lines.forEach(line => onSay(line, by.side === 'party' ? 'combat' : 'danger'));
                 settle(to, by, { text: blow.note, color: to.side === 'party' ? '#ff7a66' : '#ffe28a', size: blow.big ? 44 : 34 });
@@ -337,7 +392,10 @@ export const useLiveCast = (options: LiveCastOptions) => {
                     stage.tell({ do: 'note', id: by.id, note: 'No spell ready', color: '#c8c8d0' });
                     break;
                 }
-                if (by.side === 'party') pay(by.character, spell);
+                /* Foes pay as the party does, and then they wait: else a jackalope that has learned two prayers throws both at once, and again. */
+                pay(by.character, spell);
+                if (by.side === 'foes' && spell.focus > 0) rests.current.set(by.character.id, Date.now() + castingRest(by.character, spell));
+                rearm(by);
                 if (isOutward(spell)) {
                     castOutward(by, spell);
                     stage.tell({ do: 'magic', id: by.id, ...showOf(spell, colorOfSpell(spell), []) });
@@ -346,7 +404,7 @@ export const useLiveCast = (options: LiveCastOptions) => {
             }
             default: break;
         }
-    }), [find, applySpell, castAmongFriends, castOutward, pay, settle]);
+    }), [find, applySpell, castAmongFriends, castOutward, pay, settle, rearm]);
 
     /* The slow clock: wounds that burn, focus that comes back, a healer who sees who needs them. */
     useEffect(() => {
@@ -358,14 +416,18 @@ export const useLiveCast = (options: LiveCastOptions) => {
                 const who = player.character;
                 if (!who || who.currentHealth <= 0) return;
                 if (activeConditions(who).length > 0) {
-                    const report = tickConditions(who);
+                    /* Once nobody is after the party any more, what is left of the fight hurts, and puts nobody down. */
+                    const report = tickConditions(who, undefined, player.side === 'party' && !fights.current ? 1 : 0);
+                    if (player.side === 'party') touch(who);
                     report.entries.forEach(line => now.current.onSay(line, report.damage > 0 ? 'danger' : 'info'));
                     settle(player, null, report.damage > 0 ? { text: `${report.damage}`, color: '#ffa04a' } : undefined);
                 }
-                if (player.side === 'party' && focusOf(who) < maxFocusOf(who)) {
+                /* A foe's comes back as the party's does. It is written down with its next wound, and not every three seconds. */
+                if (player.side !== 'others' && focusOf(who) < maxFocusOf(who)) {
                     who.focus = focusOf(who) + 1;
-                    touch(who);
+                    if (player.side === 'party') touch(who);
                 }
+                rearm(player);
             });
             /*
              * A monster that has a breath, a gust or a shock around it uses it when the party is in its way: one
@@ -384,6 +446,7 @@ export const useLiveCast = (options: LiveCastOptions) => {
                 const spell = spellOutward(who);
                 if (!spell || reachedBy(spell, from, standingParty).length === 0 || Math.random() < 0.4) continue;
                 breathed.current.set(foe.id, at);
+                who.focus = Math.max(0, focusOf(who) - spell.focus);
                 now.current.onSay(`${who.name} lets loose ${spell.name}!`, 'danger');
                 stage.tell(
                     { do: 'note', id: foe.id, note: spell.name, color: colorOfSpell(spell) },
@@ -398,7 +461,7 @@ export const useLiveCast = (options: LiveCastOptions) => {
                 coming.current.add(timer);
                 break;
             }
-            const party = now.current.players.filter(one => one.side === 'party' && one.character);
+            const party = now.current.players.filter(one => one.side === 'party' && one.character && !one.posted);
             const hurt = party.find(one => one.character!.currentHealth > 0 && healthPart(one.character!) < 0.5);
             if (!hurt) return;
             for (const healer of party) {
@@ -422,17 +485,27 @@ export const useLiveCast = (options: LiveCastOptions) => {
             waiting.clear();
             flush();
         };
-    }, [standing, flush, settle, touch, pay, applySpell, castOutward, find]);
+    }, [standing, flush, settle, touch, pay, applySpell, castOutward, find, rearm]);
 
     /** Helps somebody of the party who is down back to their feet. */
     const helpUp = useCallback((id: string) => {
         const player = find(id);
         if (!player?.character || player.character.currentHealth > 0) return;
-        player.character.currentHealth = Math.max(1, Math.round(player.character.maxHealth * 0.2));
+        /* And what put them there is over: bleeding on, they would lie there again within seconds. */
+        reviveCharacter(player.character, Math.round(player.character.maxHealth * 0.2));
         now.current.onSay(`${player.character.name} is helped to their feet.`, 'success');
         settle(player, null, { text: 'Up!', color: '#8fe0a0' });
         flush();
     }, [find, settle, flush]);
 
-    return { cast, helpUp, where, led };
+    /** Something of the place hurts somebody, by nobody's hand: a pit at the bottom of which are stakes. */
+    const harm = useCallback((id: string, damage: number, note: string) => {
+        const player = find(id);
+        if (!player?.character || player.character.currentHealth <= 0) return;
+        player.character.currentHealth = Math.max(0, player.character.currentHealth - damage);
+        settle(player, null, { text: note, color: '#ffe28a' });
+        flush();
+    }, [find, settle, flush]);
+
+    return { cast, helpUp, harm, where, led };
 };

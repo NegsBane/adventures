@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { useEscape } from '../../hooks/useEscape';
 import './Modal.css';
 
 interface ModalProps {
@@ -18,10 +19,11 @@ export const Modal: React.FC<ModalProps> = ({
 }) => {
   const contentRef = useRef<HTMLDivElement>(null);
 
+  useEscape(onClose, isOpen);
+
   /*
-   * Take the focus on opening, so Escape closes it: opened from a button behind the overlay, the
-   * focus stayed on that button and the content never heard the key. A field inside that has
-   * already taken the focus keeps it.
+   * Take the focus on opening, so the keyboard is in the window rather than behind it. A field
+   * inside that has already taken the focus keeps it.
    */
   useEffect(() => {
     if (!isOpen) return;
@@ -37,24 +39,20 @@ export const Modal: React.FC<ModalProps> = ({
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      onClose();
-    }
-  };
-
   return (
     <div className="modal-overlay" onClick={handleOverlayClick}>
       <div
         ref={contentRef}
         className={`modal-content modal-content--${size}`}
-        onKeyDown={handleKeyDown}
         tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
       >
         {title && (
           <div className="modal-header">
             <h2 className="modal-title">{title}</h2>
-            <button className="modal-close" onClick={onClose}>
+            <button className="modal-close" aria-label="Close" onClick={onClose}>
               ✕
             </button>
           </div>

@@ -70,7 +70,30 @@ describe('talking to somebody', () => {
 
     it('shows the purse, so nothing is bought blind', () => {
         talkTo('smith');
-        expect(screen.getByTitle("The party's purse")).toHaveTextContent('5g');
+        /* Whose it is, too: at the top of a shop it read as the shopkeeper's. */
+        expect(screen.getByTitle("The party's purse")).toHaveTextContent('Your purse 5g');
+    });
+
+    it('says on the button what it does, and not only the price', () => {
+        talkTo('smith', town({ members: [addToInventory(makeCharacter({ id: 'ada', name: 'Ada' }), 'sword', 1)] }));
+        expect(screen.getAllByRole('button', { name: /^Buy \d/ }).length).toBeGreaterThan(0);
+        expect(screen.getAllByRole('button', { name: /^Sell \d/ }).length).toBeGreaterThan(0);
+    });
+
+    /** The story sends the player to ask, and there was nothing anybody could be asked. */
+    it('answers what it is asked, from what is true of the town', () => {
+        talkTo(undefined, town({
+            talk: ({ name, title }) => ({
+                who: { name, title, group: 'townsfolk', temper: 'warm' },
+                moment: { town: 'Whitemarch', season: 'winter', weather: 'snow', hour: 'day', population: 900, faction: 'crown', lately: {} },
+                sizeName: 'Town', square: false, plenty: ['grain'], scarce: ['ore'], near: [], jobs: [], trades: []
+            })
+        }));
+        expect(screen.queryByText(/Whitemarch/)).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'What is this place?' }));
+        expect(screen.getAllByText(/Whitemarch/).length).toBeGreaterThan(0);
+        fireEvent.click(screen.getByRole('button', { name: 'Is there any work?' }));
+        expect(screen.queryByText(/Whitemarch/)).not.toBeInTheDocument();
     });
 
     /** A town where every single person is a vendor is a shopping list, not a place. */

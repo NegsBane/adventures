@@ -11,6 +11,7 @@ import { CHUNK_SIZE, SEA_LEVEL, TerrainTile } from '../../world/utils/ChunkGener
 import { WeatherKind } from '../../world/types/Weather';
 import { ResourceNode } from '../../gathering/utils/Nodes';
 import { Position } from '../../room-editor/types/Room';
+import { DIRECTIONS } from '../../world/utils/Rivers';
 import { Order } from '../types';
 
 /** One tile and what stands on it. */
@@ -70,15 +71,58 @@ export const chunkOrder = (cx: number, cy: number, landAt: LandAt): Order => {
     return { do: 'chunk', x: cx, y: cy, tiles };
 };
 
+/** So many days on the calendar are one day of the sun over the road. */
+export const ROAD_DAY = 8;
+
+/**
+ * The hours of a road day, and how far through it each of them is. The sun is up for nine tenths of
+ * it; dusk, night and dawn go by in the rest, five or six tiles, so that nobody walks long in the dark.
+ */
+const ROAD_HOURS: Array<[share: number, hour: number]> = [[0, 6.25], [0.05, 7.25], [0.84, 17.25], [0.9, 18], [0.965, 28], [1, 30.25]];
+
 /**
  * The hour over the road. The calendar turns every few minutes of walking, and a sun that kept up
- * with it would spin; this one takes eight days of travel over a day of its own, and rests at dusk
- * rather than leave the party walking in the dark.
+ * with it would spin; this one takes eight days of travel over a day of its own. It only ever goes
+ * forward: it used to turn back at noon, to have no night at all, and people saw it.
+ *
+ * `turn` is where in its day the road was when the party came onto it, in days of the calendar: it
+ * comes out of a town at the hour that the town had (`turnFor`).
  */
-export const roadHour = (dayNumber: number, dayPart: number): number => {
-    const phase = ((dayNumber + dayPart) % 8) / 8;
-    const swing = phase < 0.5 ? phase * 2 : 2 - phase * 2;
-    return Math.round((7 + 11.5 * swing) * 4) / 4;
+export const roadHour = (dayNumber: number, dayPart: number, turn = 0): number => {
+    const days = dayNumber + dayPart + turn;
+    const share = (days / ROAD_DAY) - Math.floor(days / ROAD_DAY);
+    const next = ROAD_HOURS.findIndex(([at]) => at > share);
+    const [from, hour] = ROAD_HOURS[next - 1];
+    const [to, later] = ROAD_HOURS[next];
+    return (Math.round((hour + (later - hour) * (share - from) / (to - from)) * 4) / 4) % 24;
+};
+
+/** What to turn the road's day by, for it to be this hour there now. */
+export const turnFor = (hour: number, dayNumber: number, dayPart: number): number => {
+    const first = ROAD_HOURS[0][1];
+    const wanted = hour < first ? hour + 24 : hour;
+    const next = Math.max(1, ROAD_HOURS.findIndex(([, later]) => later >= wanted));
+    const [from, early] = ROAD_HOURS[next - 1];
+    const [to, late] = ROAD_HOURS[next];
+    const share = from + (to - from) * (wanted - early) / (late - early);
+    const now = (dayNumber + dayPart) / ROAD_DAY;
+    return ((share - (now - Math.floor(now)) + 1) % 1) * ROAD_DAY;
+};
+
+/** The way somebody looks who looks along `dx`, `dy`: the stage's own angles, 0 up the map and growing to the left. */
+export const lookAlong = (dx: number, dy: number): number => Math.atan2(-dx, -dy);
+
+/**
+ * Where the leader looks on coming out into the country: away from the gate they came through, along
+ * its road. What stands on a tile turns its front to the last of the ways its road runs in, or to the
+ * south where there is none (the engine's `Land::stand`), and the party is put down before it. On open
+ * ground, after a camp or a fight, they look the way they were going.
+ */
+export const lookOnArrival = ({ tile, location }: LandTile, heading: number | null): number | undefined => {
+    if (!location) return heading ?? undefined;
+    let way: readonly [number, number] = [0, 1];
+    DIRECTIONS.forEach(({ dx, dy, bit }) => { if ((tile.road ?? 0) & bit) way = [dx, dy]; });
+    return lookAlong(way[0], way[1]);
 };
 
 export const weatherWord = (kind: WeatherKind | string): string => {

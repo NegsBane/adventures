@@ -214,7 +214,8 @@ export const mendWith = (
      * Once until they rest — see `Character.tendedSinceRest`. Somebody lying on the floor is
      * always worth tending, because getting them up is not the same as healing them.
      */
-    const fresh = !who.tendedSinceRest || who.currentHealth <= 0;
+    const lay = who.currentHealth <= 0;
+    const fresh = !who.tendedSinceRest || lay;
 
     let healed = 0;
     let set: string[] = [];
@@ -228,7 +229,8 @@ export const mendWith = (
         who.tendedSinceRest = true;
     }
 
-    const drawn = outcome.eases && outcome.eases.length > 0 ? cleanse(who, outcome.eases) : [];
+    /* Whoever is got up leaves all of it behind: burning on, they would lie there again at once. */
+    const drawn = lay ? cleanse(who) : outcome.eases && outcome.eases.length > 0 ? cleanse(who, outcome.eases) : [];
 
     return [
         fresh

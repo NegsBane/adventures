@@ -22,8 +22,7 @@ import React, { useMemo, useState } from 'react';
 import { Modal } from '../../../shared/components';
 import { Button } from '../../../shared';
 import { Character } from '../../character-builder/types/Character';
-import { Item, formatPrice } from '../../items/types/Item';
-import { fromCopper } from '../../trade/utils/Pricing';
+import { Item } from '../../items/types/Item';
 import { Position } from '../../room-editor/types/Room';
 import { formatDate } from '../../world/types/Calendar';
 import { BIOMES } from '../../world/types/Biome';
@@ -35,12 +34,12 @@ import { haulNetwork, haulOf } from '../utils/Haulage';
 import { boatOf, isShipRoute, voyageDays, waterway, isPort } from '../utils/Shipping';
 import { GREENHOUSE_NAMES, detectGreenhouses } from '../utils/Greenhouses';
 import { levelOf, nextLevel, prestigeOf, prestigeParts, HOLDFAST } from '../utils/Prestige';
-import { VISITOR_NAMES, VisitorDeal, waresOf, buyingPrice, recipesOffered, RECIPE_PRICE, STRONGHOLD } from '../utils/Visitors';
-import { decorDef } from '../data/Decor';
+import { VisitorDeal, visitorName, STRONGHOLD } from '../utils/Visitors';
+import { VisitorDeals } from './VisitorDeals';
 import { holderOf, holderStanding, HOLDER_EFFECTS, HOLDER_MENDING, contractsAt, contractStock } from '../utils/Contracts';
 import { FACTIONS, StandingRecord } from '../../factions/types/Faction';
 import { Quest } from '../../quests/types/Quest';
-import { recruitFor, recruitLine, tavernOf, tavernComfort, hasInnkeeper, KEEP } from '../utils/Recruits';
+import { tavernOf, tavernComfort, hasInnkeeper, KEEP } from '../utils/Recruits';
 import { SPECIALIZATIONS, specializationRoom } from '../utils/Specializations';
 import { MORALE_MOST, moraleWord, moraleOf } from '../utils/Morale';
 import { seasonForDay } from '../../world/types/Weather';
@@ -477,13 +476,6 @@ export const BaseOverview: React.FC<BaseOverviewProps> = ({
         const waiting = one.visitors ?? [];
         const here = hereId === one.id;
         const level = levelOf(one).level;
-        const held = Object.entries(goodsOf(one).items)
-            .filter(([, count]) => count > 0)
-            .map(([id]) => items.find(item => item.id === id))
-            .filter((item): item is Item => item !== undefined)
-            .sort((a, b) => a.name.localeCompare(b.name));
-        /* Coins as the game writes them: 3g 5s (`Item.formatPrice`). */
-        const copper = (amount: number) => formatPrice(fromCopper(amount));
         const act = (visitorId: string, deal: VisitorDeal) => onDealWithVisitor && say(onDealWithVisitor(one.id, visitorId, deal));
         return (
             <div className="npc-shop">
@@ -542,70 +534,16 @@ export const BaseOverview: React.FC<BaseOverviewProps> = ({
                 {waiting.length === 0 ? <p className="panel-empty">Nobody is waiting.</p> : (
                     <ul className="shop-list">
                         {waiting.map(visitor => {
-                            const name = visitor.kind === 'envoy' && visitor.faction
-                                ? `Envoy of the ${visitor.faction.charAt(0).toUpperCase()}${visitor.faction.slice(1)}`
-                                : VISITOR_NAMES[visitor.kind];
-                            const wares = waresOf(one, visitor, items, people);
-                            const recipes = recipesOffered(visitor, knownRecipes);
-                            const trades = visitor.kind === 'trader' || visitor.kind === 'specialist';
                             const since = day - visitor.arrivedDay;
                             return (
                                 <li key={visitor.id} className="shop-row base-row base-visitor">
                                     <span className="shop-name">
-                                        {name}
+                                        {visitorName(visitor)}
                                         <span className="shop-note">waiting {since <= 0 ? 'since today' : `${since} day${since === 1 ? '' : 's'}`}</span>
                                     </span>
                                     {!here || !onDealWithVisitor ? <span className="shop-note">to be seen at {one.name}</span> : (
-                                        <div className="base-visitor-deal">
-                                            {wares.length > 0 && (
-                                                <ul className="shop-list" aria-label={`${name}'s wares`}>
-                                                    {wares.map(({ item, price }) => (
-                                                        <li key={item.id} className="shop-row">
-                                                            <span className="shop-name">{item.name}<span className="shop-note">{copper(price)}</span></span>
-                                                            <Button variant="primary" size="small" disabled={purse < price} onClick={() => act(visitor.id, { kind: 'buy', itemId: item.id })}>Buy</Button>
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            )}
-                                            {recipes.length > 0 && (
-                                                <ul className="shop-list" aria-label={`${name}'s makings`}>
-                                                    {recipes.map(id => (
-                                                        <li key={id} className="shop-row">
-                                                            <span className="shop-name">The making of a {(decorDef(id)?.name ?? id).toLowerCase()}<span className="shop-note">{copper(RECIPE_PRICE)}</span></span>
-                                                            <Button variant="primary" size="small" disabled={purse < RECIPE_PRICE} onClick={() => act(visitor.id, { kind: 'recipe', recipeId: id })}>Learn</Button>
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            )}
-                                            {trades && held.length > 0 && (
-                                                <ul className="shop-list" aria-label={`Sell to the ${name.toLowerCase()}`}>
-                                                    {held.map(item => (
-                                                        <li key={item.id} className="shop-row">
-                                                            <span className="shop-name">Sell {item.name}<span className="shop-note">{copper(buyingPrice(one, item, people))} · {goodsOf(one).items[item.id]} in store</span></span>
-                                                            <Button variant="secondary" size="small" onClick={() => act(visitor.id, { kind: 'sell', itemId: item.id })}>Sell</Button>
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            )}
-                                            {/* A recruit: who they are, and whether they will join (`utils/Recruits.ts`). */}
-                                            {visitor.kind === 'recruit' && (() => {
-                                                const recruit = recruitFor(one, visitor.id);
-                                                return (
-                                                    <>
-                                                        <p className="npc-note">{recruitLine(recruit, visitor.joins === true, one)}</p>
-                                                        {visitor.joins && (
-                                                            <>
-                                                                <Button variant="primary" size="small" disabled={partyFull} title={partyFull ? 'The party has six: they can be stationed here instead.' : undefined}
-                                                                    onClick={() => act(visitor.id, { kind: 'join', where: 'party' })}>Join the party</Button>
-                                                                <Button variant="primary" size="small" onClick={() => act(visitor.id, { kind: 'join', where: 'base' })}>Station at {one.name}</Button>
-                                                            </>
-                                                        )}
-                                                    </>
-                                                );
-                                            })()}
-                                            {(visitor.kind === 'envoy' || visitor.kind === 'wanderer') && <Button variant="primary" size="small" onClick={() => act(visitor.id, { kind: 'hear' })}>Hear them out</Button>}
-                                            <Button variant="secondary" size="small" onClick={() => act(visitor.id, { kind: 'send' })}>Send on</Button>
-                                        </div>
+                                        <VisitorDeals base={one} visitor={visitor} people={people} items={items} knownRecipes={knownRecipes}
+                                            purse={purse} partyFull={partyFull} onDeal={deal => act(visitor.id, deal)} />
                                     )}
                                 </li>
                             );

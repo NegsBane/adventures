@@ -38,9 +38,10 @@ import {
 } from './Production';
 import { WALL_TORCH, LANTERN_POST, BRAZIER, GLOW_CRYSTAL } from './Lights';
 import { SUPPORT, PUMP, DRAIN, VENT_SHAFT } from './Safety';
-import { WATCHTOWER, GUARD_POST, SPIKE_PIT, SNARE, ALARM_BELL, RALLY_POINT } from './Defense';
+import { WATCHTOWER, STONE_WATCHTOWER, GUARD_POST, SPIKE_PIT, SNARE, ALARM_BELL, RALLY_POINT } from './Defense';
 import { LOCAL_WAYSTONE, BASE_WAYSTONE } from './Waystones';
 import { DIRT_ROAD, CART_TRACK, RAIL, MINECART, WINCH, STABLE, CART_SHED, DOCK, BRIDGE, PIER } from './Transport';
+import { STEPS, TIMBER_STEPS } from './Steps';
 import { TILLED_SOIL, GRAIN_FIELD, VEGETABLE_FIELD, HERB_FIELD, MUSHROOM_BED, BERRY_BUSHES, VINE_ROWS, DESERT_ORCHARD, IRRIGATION_CHANNEL, COOP, BARN, GLASS_WALL, CRYSTAL_WALL } from './Farm';
 import { BANNER, PENNANTS, TROPHY, ORNAMENTAL_TREE, POTTED_PLANT, RUG, TAPESTRY, CANDELABRUM, BOOKSHELF, WEAPON_RACK, SPICE_SHELF, GUILD_SIGN, FOUNTAIN, ORNAMENTAL_POND, LANTERN_STRING, CRYSTAL_LAMP, WREATH, MIDWINTER_LIGHTS, GARLAND, BUNTING } from './Decor';
 
@@ -126,6 +127,7 @@ export const TERRAIN_TILES: Partial<Record<CellType, TerrainTile>> = {
     vent_shaft: VENT_SHAFT,
     /* What holds a base against raiders (`Defense.ts`). */
     watchtower: WATCHTOWER,
+    stone_watchtower: STONE_WATCHTOWER,
     guard_post: GUARD_POST,
     spike_pit: SPIKE_PIT,
     snare: SNARE,
@@ -136,6 +138,8 @@ export const TERRAIN_TILES: Partial<Record<CellType, TerrainTile>> = {
     base_waystone: BASE_WAYSTONE,
     /* Roads, rails and where vehicles are kept (`Transport.ts`). */
     dirt_road: DIRT_ROAD,
+    steps: STEPS,
+    timber_steps: TIMBER_STEPS,
     cart_track: CART_TRACK,
     rail: RAIL,
     minecart: MINECART,

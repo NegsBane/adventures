@@ -24,7 +24,7 @@ import { RACES } from '../../character-builder/data/Races';
 import { CLASSES } from '../../character-builder/data/Classes';
 import { PROFESSIONS } from '../../character-builder/data/Professions';
 import { BACKGROUNDS } from '../../character-builder/data/Backgrounds';
-import { personName } from '../../game-map/data/Names';
+import { personName, sexOfName } from '../../game-map/data/Names';
 import { COMPANION_NAMES } from '../../game-map/utils/Spawning';
 import { Biome } from '../../world/types/Biome';
 import { createRng, Rng } from '../../../shared/utils/Rng';
@@ -127,6 +127,7 @@ export const recruitFor = (base: Base, visitorId: string): Character => {
     const made = CharacterStorage.createBaseCharacter(
         personName(rng.derive('name'), COMPANION_NAMES), 'ai', race.id, characterClass.id, profession.id, background.id, 'companion_default'
     );
+    made.sex = sexOfName(made.name);
     advanceToLevel(made, Math.max(1, levelOf(base).level));
     /* The skill they lean to, theirs or newly: a few levels over what they had. */
     const skill = made.skills[leaning.skill];

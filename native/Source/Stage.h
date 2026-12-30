@@ -7,6 +7,8 @@
 #include <Nothonics/Packs/Medieval/Armory.h>
 #include <Nothonics/Packs/Models/Wardrobe.h>
 #include <Nothonics/Packs/Places/Backdrop.h>
+#include <Nothonics/Packs/Places/Daylight.h>
+#include <Nothonics/Packs/Places/Guide.h>
 #include <Nothonics/Packs/Places/Land.h>
 #include <Nothonics/Packs/Places/Weather.h>
 #include <Nothonics/Packs/Places/Wildlife.h>
@@ -66,10 +68,12 @@ private:
         f32 gone = 0.0f;         // seconds since it fell
         i32 x = -9999, y = 0;    // the cell that was told last
         const characters::MotionSet* motions = nullptr; // other than the pack's: `motion` with a file
-        String words;            // of somebody of the party: what the app said of them, for when they come back
+        String words;            // what the app said of them: for when somebody of the party comes back, and for what they hold
         f32 health = 1.0f;       // the part that was left when they went
         bool away = false;       // of the party, but not on the stage: nothing threatens it (Company.cpp)
         bool tool = false;       // holds what the work wants, and not their own (Work.cpp)
+        bool worker = false;     // the app has given them work that goes on and on, and `task` is what they do it with
+        packs::medieval::Weapon task = packs::medieval::Weapon::Fists;
         bool human() const { return look->folk; }
     };
     struct Spot { // something to use
@@ -88,10 +92,12 @@ private:
     void party(const JsonValue& m);
     void sail(bool out, u32 luck = 0);
     void sky(const JsonValue& m);
+    void daylight();             // the light of the clock's hour, on everything under the sky
     void shelter(f32 dt);
     bool bring(const JsonValue& m, bool ofParty, Vec3 at, f32 yaw); // false: its look has to be made first
     void dress(Actor& actor, const JsonValue& m);
     void stats(Actor& actor, const JsonValue& m);
+    void bar(const Actor& actor, bool always);  // over somebody who fights: how healthy they are
     void remove(StringView id);
     Vec3 spotFor(const JsonValue& m, u32 crowd);
     Vec3 aroundLeader(u32 index, f32 far);
@@ -134,6 +140,15 @@ private:
     characters::FrayMember* comesNear(Actor& away, u32 index); // where there is room beside the one who is led
     characters::FrayMember* fallen(Actor& away, f32 health); // `health` for somebody who is away: whoever is down lies there
     void goes(Actor& member);                          // off it
+    struct Along { // somebody of the party who walks beside the leader for a while, although nothing threatens them
+        String id;
+        f32 left = 0.0f;         // seconds. Below 0: that is over, and they go as soon as nobody looks
+        Vec3 at{};               // where somebody stood whose place they take
+        String instead;          // who that was: empty for nobody
+    };
+    void walkAlong(const JsonValue& m);
+    Along* alongOf(StringView id);
+    Array<Along> m_along;
     void becomes(Actor& away);                         // the one who is led is another one now, on the same spot
     void leadNext(i32 step);                           // of all who can stand, on the stage or not
     void enlist();                                     // m_party again: who is there, in the order of the roster
@@ -148,6 +163,23 @@ private:
     // --- Work that is seen: Work.cpp
     void work(const JsonValue& m);
     void tools();                                      // each frame: whoever has done their work holds their own again
+    void errand(Actor& actor, const JsonValue& m);     // `goes` and `work`: they walk to a cell by themselves, and work there
+    // --- Where the leader looks, is led, and can go no further: Ways.cpp
+    void guide(const JsonValue& m);
+    void arrive();                                     // in open country: where the party comes to stand, and how it looks
+    void ways(f32 dt);                                 // each frame, after the leader has moved
+    void drawGuide(runtime::Engine& engine, ui::Context& ui, Vec2 screen);
+    void forgetWays();                                 // another place
+    packs::places::Gaze m_gaze;
+    bool m_aimSaid = false;      // since this place was told
+    packs::places::Guide m_guide;
+    ui::Rect m_free{{0.07f, 0.16f}, {0.93f, 0.55f}}; // where its arrow may be, in parts of the picture: the app's panels lie around it
+    String m_guideLabel;
+    i32 m_guideX = 0, m_guideY = 0; // the cell or the tile it leads to
+    bool m_guideIn = false;         // to a building: whoever is in it is there, whichever room it is
+    f32 m_guideDue = 0.0f;       // s until the ground there is asked again: the land around it may just have come
+    f32 m_landYaw = 0.0f;        // how the leader looks on arrival in open country, if the app has said so
+    bool m_landYawKnown = false;
     // --- Words that rise where the party has gained something, and chests that somebody has smashed: Floats.cpp
     struct Float {
         Vec3 at{};               // where in the world it began
@@ -198,10 +230,13 @@ private:
 
     runtime::Entity m_sun, m_eye, m_lamp, m_falling;
     f32 m_haze = 0.0f, m_roofed = 0.0f; // of the weather; whether the leader is in a house, from 0 to 1
-    bool m_night = false;
+    bool m_knowsRoof = false; // since the last arrival
+    packs::places::DayClock m_clock;    // the hour of the sky: it glides to the one the app has said
+    packs::places::Daylight m_daylight; // what that looks like, under an open sky
+    f32 m_dull = 0.0f;                  // 1: clouds hide the sun
+    f32 m_cloudsWarm = -1.0f;           // the color of the horizon that the clouds were painted with. -1: there are none
     bool m_metered = false;      // for scripts: the log says how bright each picture is
-    f32 m_dayEv = 0.0f;          // the exposure under the open sky by day, about: in a house it opens only so far beyond
-    static constexpr f32 kOpens = 8.0f;  // stops
+    static constexpr f32 kOpens = 8.0f;  // stops: so far beyond what the open day needs the eye opens in a house
     f32 m_dark = 0.0f;
     f32 m_white = 0.0f, m_whiteTo = 0.0f, m_frost = 0.0f, m_frostTo = 0.0f; // snow on the ground and on what grows: as it is shown, and where it is going
     render::EffectDesc m_blood, m_clash, m_glitter, m_heal;

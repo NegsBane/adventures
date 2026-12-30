@@ -103,6 +103,21 @@ describe('casting in the live world', () => {
         hook.unmount();
     });
 
+    it('shows somebody of ours who lies wounded at the base, and no foe who is dead already', () => {
+        const worker = person('Hob'), goblin = buildMonster(createRng(1), 1, allMonsterRaces().find(one => one.id === 'goblin')!);
+        worker.currentHealth = 0, goblin.currentHealth = 0;
+        const { hook } = setUp([
+            { id: 'wren', side: 'party', name: 'Wren', character: person('Wren') },
+            { id: 'folk:hob', side: 'others', name: 'Hob', character: worker, talks: true, at: [3, 3] },
+            { id: 'dead', side: 'foes', name: 'Goblin', character: goblin, at: [4, 4] }
+        ]);
+        const spawned = mockOrders.filter(one => one.do === 'spawn');
+        expect(spawned.map(one => one.id)).toContain('folk:hob');
+        expect(spawned.find(one => one.id === 'folk:hob')!.health).toBe(0);
+        expect(spawned.map(one => one.id)).not.toContain('dead');
+        hook.unmount();
+    });
+
     it('keeps a spell that goes out at foes, and its focus, while there are none', () => {
         const caster = person('Wren');
         const { hook } = setUp([{ id: 'wren', side: 'party', name: 'Wren', character: caster }]);

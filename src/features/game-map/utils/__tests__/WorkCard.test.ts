@@ -86,6 +86,25 @@ describe('the work card', () => {
         ]);
     });
 
+    it('says in the same words what the frame and the key say, where the leader stands on the tile', () => {
+        const card = workCard({ ...idle, placing: { name: 'Timber wall', mode: 'build', aim: { fits: false, why: 'You are standing on the ground it would take. Step back first.' } } })!;
+        expect(card.lines).toContainEqual({ text: 'You are standing on the ground it would take. Step back first.', tone: 'bad' });
+        expect(card.keys.map(one => one.key)).toEqual(['B', 'X']);
+    });
+
+    it('plans and marks with the same key what is too far off to work on now', () => {
+        const wall = workCard({ ...idle, placing: { name: 'Timber wall', mode: 'build', aim: { fits: true, far: true }, hint: 'For a roof: walls all around, a door or a doorway, and a floor.' } })!;
+        expect(wall.keys[0]).toEqual({ key: 'E', does: 'Plan here: built as you come near' });
+        expect(wall.lines).toContainEqual({ text: 'For a roof: walls all around, a door or a doorway, and a floor.' });
+        const far = { kind: 'clear' as const, site: tree, far: true };
+        expect(workCard({ ...idle, site: far, like: 3 })!.keys.map(one => [one.key, one.does])).toEqual([
+            ['E', 'Mark it: cleared as you come near'], ['Shift G', 'Mark all 3 like it close by']
+        ]);
+        expect(workCard({ ...idle, site: far, marked: true })!.keys.map(one => one.key)).toEqual(['G']);
+        const plan: Site = { title: 'Planned: stone wall', doing: 'Build the stone wall', lines: [], refusal: null, done: 0, strokes: 15 };
+        expect(workCard({ ...idle, site: { kind: 'planned', site: plan, far: true } })!.keys[0]).toEqual({ key: 'E', does: 'Build the stone wall as you come near' });
+    });
+
     it('does not call a plan short of materials a refusal: a plan waits', () => {
         const summary = { cost: [{ text: '4 Stone (0 to hand)', short: true }], enough: 0, work: '15 strokes of work.' };
         const card = workCard({ ...idle, placing: { name: 'Stone wall', mode: 'plan', summary, aim: { fits: true } } })!;

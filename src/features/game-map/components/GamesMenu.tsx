@@ -12,6 +12,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
+import { useEscape } from '../../../shared';
 
 interface GamesMenuProps {
     gameName: string;
@@ -36,9 +37,16 @@ export const GamesMenu: React.FC<GamesMenuProps> = ({
         const onPointerDown = (event: MouseEvent) => {
             if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
         };
+        /* `pointerdown` as well: the live world keeps a press for itself, and no `mousedown` comes of it. */
         document.addEventListener('mousedown', onPointerDown);
-        return () => document.removeEventListener('mousedown', onPointerDown);
+        document.addEventListener('pointerdown', onPointerDown);
+        return () => {
+            document.removeEventListener('mousedown', onPointerDown);
+            document.removeEventListener('pointerdown', onPointerDown);
+        };
     }, [open]);
+
+    useEscape(() => setOpen(false), open);
 
     const choose = (action: () => void) => () => {
         setOpen(false);

@@ -23,12 +23,15 @@ export const STARTER_DUNGEON_ID = 'starter_dungeon_chamber';
  * Build a room from an ASCII sketch.
  *   #  wall        .  floor       +  door         E  the way out
  *   >  stairs down <  stairs up   S  spawn point   M  npc location
+ *   F  the first foe of a run: one weak creature, always, and nobody with it (`Spawning.firstFoe`)
  *   W  the woman with the basket — the one person who has already seen you
  */
 const CHAR_TO_CELL: Record<string, {
     type: CellType;
     placement?: RoomCell['placementType'];
     role?: string;
+    /** The kind of the first foe. */
+    foe?: string;
 }> = {
     '#': { type: 'wall' },
     '.': { type: 'floor' },
@@ -37,6 +40,7 @@ const CHAR_TO_CELL: Record<string, {
     '<': { type: 'stairs_up' },
     'E': { type: 'exit' },
     'S': { type: 'floor', placement: 'spawn_point' },
+    'F': { type: 'floor', placement: 'spawn_point', foe: 'kobold' },
     'M': { type: 'floor', placement: 'npc_location' },
     /*
      * The only marker in the game with a role written into the sketch.
@@ -59,7 +63,8 @@ export const roomFromSketch = (id: string, name: string, description: string, sk
                 walkable: mapping.type !== 'wall',
                 ...(mapping.placement ? { placementType: mapping.placement } : {}),
                 /* What they do, where the sketch says. Read by `describeNpc`. */
-                ...(mapping.role ? { properties: { role: mapping.role } } : {})
+                ...(mapping.role ? { properties: { role: mapping.role } } : {}),
+                ...(mapping.foe ? { properties: { races: [mapping.foe], firstFoe: true } } : {})
             };
         })
     );
@@ -104,7 +109,7 @@ export const STARTER_TOWN: Room = roomFromSketch(
     ]
 );
 
-/** The first dungeon chamber. One spawn point, one chest. */
+/** The first dungeon chamber. One weak foe, one chest. */
 export const STARTER_DUNGEON: Room = roomFromSketch(
     STARTER_DUNGEON_ID,
     'Undercroft',
@@ -113,7 +118,7 @@ export const STARTER_DUNGEON: Room = roomFromSketch(
         '#############',
         '#.....<.....#',
         '#...........#',
-        '#......S....#',
+        '#......F....#',
         '#...........#',
         '#.T.........#',
         '#############'

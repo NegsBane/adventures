@@ -171,7 +171,7 @@ it('plans a ghost, saves a building as a template, stamps it, and works a stampe
     await pause(300);
     expect(tileNow({ x: 6, y: 11 })?.plan).toBeUndefined();
     expect(shelf.bases.get(base.id)!.queue).toHaveLength(9);
-    expect(await table.press(/✕/, 'close build', 2_000)).toBe(true);
+    expect(await table.press(/^Close$/, 'close build', 2_000)).toBe(true);
     await pause(300);
 
     /* A stamped ghost, clicked: the party works it, and the wall is planned on top. */

@@ -81,4 +81,22 @@ describe('a level to spend', () => {
         const { container } = render(<PartyStrip members={[ada(), bram()]} items={[]} onOpenMember={jest.fn()} />);
         expect(container.querySelector('.party-portrait-levelup')).toBeNull();
     });
+
+    /* A cleric won his first fight and died of poison seconds later: only the log had said a word of it. */
+    it('shows what is wrong with them as signs on the face, what takes health first, each with its words', () => {
+        const ill = ada();
+        ill.conditions = [
+            { id: 'blessed', name: 'Blessed', rounds: 3 }, { id: 'slowed', name: 'Slowed', rounds: 2 },
+            { id: 'poisoned', name: 'Poisoned', rounds: 4 }, { id: 'burning', name: 'Burning', rounds: 1 }
+        ];
+        const { container } = render(<PartyStrip members={[ill, bram()]} items={[]} onOpenMember={jest.fn()} />);
+
+        const signs = [...container.querySelectorAll('.condition-sign')];
+        expect(signs).toHaveLength(3); // two, and how many more: nobody else has any
+        expect(signs.map(one => one.classList.contains('hurts'))).toEqual([true, true, false]);
+        expect(signs[0]).toHaveAttribute('title', expect.stringMatching(/^Poisoned: .*1d3 health each round.*4 rounds more.*antidote/));
+        expect(signs[1]).toHaveAttribute('title', expect.stringMatching(/1 round more/));
+        expect(signs[2]).toHaveTextContent('+2');
+        expect(screen.getByRole('button', { name: /Ada's sheet — blessed, slowed, poisoned, burning/ })).toBeInTheDocument();
+    });
 });

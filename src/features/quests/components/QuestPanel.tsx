@@ -25,7 +25,7 @@
 import React, { useState } from 'react';
 import {
     Quest, describeProgress, describeHandIn, describeStep, isStepDone, isQuestDone,
-    canHandIn, dispositionLabel, DispositionRecord, placeOfStep
+    canHandIn, dispositionLabel, DispositionRecord, nameOfGiver, placeOfStep
 } from '../types/Quest';
 import { Button } from '../../../shared';
 import { FACTIONS, FactionId } from '../../factions/types/Faction';
@@ -70,7 +70,30 @@ interface QuestPanelProps {
      * has the world and the party, so the answer comes from there.
      */
     wayTo?: (locationId: string) => string | null;
+    /**
+     * Leading the way in the live world: whether it is on, which job it is about (null: what now),
+     * and the switch. Absent on the flat map, which has no way to show.
+     */
+    lead?: { on: boolean; questId: string | null; onSwitch: (questId: string | null, on: boolean) => void };
 }
+
+/** The switch for the light that leads there. On for one job at a time. */
+const LeadSwitch: React.FC<{ questId: string | null; lead: NonNullable<QuestPanelProps['lead']> }> = ({ questId, lead }) => {
+    const on = lead.on && lead.questId === questId;
+    return (
+        <button
+            type="button"
+            className={`quest-lead${on ? ' on' : ''}`}
+            aria-pressed={on}
+            title={on
+                ? 'A light shows the way there. Press to put it out.'
+                : 'A light shows the way: over the country to the place, and in it to whoever you have to speak to'}
+            onClick={() => lead.onSwitch(questId, !on)}
+        >
+            Lead the way
+        </button>
+    );
+};
 
 export const QuestPanel: React.FC<QuestPanelProps> = ({
     quests,
@@ -80,7 +103,8 @@ export const QuestPanel: React.FC<QuestPanelProps> = ({
     onAbandon,
     onAttempt,
     standing,
-    wayTo
+    wayTo,
+    lead
 }) => {
     /** What the last attempt came to, so the roll is shown rather than merely applied. */
     const [tried, setTried] = useState<{ questId: string; said: string } | null>(null);
@@ -113,10 +137,11 @@ export const QuestPanel: React.FC<QuestPanelProps> = ({
                   * move was *pick a direction*.
                   */}
                 {standing && (
-                    <p className="quest-standing">
+                    <p className="quest-now">
                         <strong>What now:</strong> {standing}
                     </p>
                 )}
+                {standing && lead && <LeadSwitch questId={null} lead={lead} />}
 
                 <p className="quest-empty">
                     Nothing in hand. Work is offered by the people who want it done — ask
@@ -146,7 +171,7 @@ export const QuestPanel: React.FC<QuestPanelProps> = ({
                         </div>
                         <p className="quest-outcome">{outcomeOf(quest)}</p>
                         <p className="quest-where">
-                            {quest.giver.name} of {quest.giver.locationName}
+                            {nameOfGiver(quest.giver)} of {quest.giver.locationName}
                             {quest.status === 'completed'
                                 && ` · ${quest.experienceReward} XP · ${quest.goldReward}g`}
                         </p>
@@ -232,6 +257,7 @@ export const QuestPanel: React.FC<QuestPanelProps> = ({
                                     </ol>
 
                                     <p className="quest-where">
+                                        {quest.turnInAt === 'guild' && `Asked for by ${nameOfGiver(quest.giver)} in ${quest.giver.locationName}. `}
                                         {describeHandIn(quest)}
                                         {quest.giver.faction && ` · ${
                                             FACTIONS[quest.giver.faction as FactionId]?.name ?? 'unaligned'}`}
@@ -261,19 +287,19 @@ export const QuestPanel: React.FC<QuestPanelProps> = ({
                                                 disabled={awayFrom(quest) !== null}
                                                 title={awayFrom(quest)
                                                     ? `Only at ${awayFrom(quest)}`
-                                                    : `A day, whether it works or not — ${live.skillName ?? 'a skill'}`}
+                                                    : `Takes a day, whether it works or not: ${live.skillName ?? 'a skill'}. After a failure it can be tried again, for another day.`}
                                                 onClick={() => {
                                                     const result = onAttempt(quest.id);
                                                     if (!result) return;
                                                     setTried({
                                                         questId: quest.id,
                                                         said: result.passed
-                                                            ? `${result.who} managed it — ${result.said}.`
-                                                            : `${result.who} could not — ${result.said}. A day gone.`
+                                                            ? `${result.who} managed it — ${result.said}. It took a day.`
+                                                            : `${result.who} could not — ${result.said}. A day gone. Another try takes another day.`
                                                     });
                                                 }}
                                             >
-                                                Try it
+                                                Try it (takes a day)
                                             </Button>
                                         )}
 
@@ -293,6 +319,8 @@ export const QuestPanel: React.FC<QuestPanelProps> = ({
                                             </span>
                                         )}
 
+                                        {lead && <LeadSwitch questId={quest.id} lead={lead} />}
+
                                         <Button
                                             variant="secondary"
                                             size="small"
@@ -306,6 +334,13 @@ export const QuestPanel: React.FC<QuestPanelProps> = ({
                             );
                         })}
                     </ul>
+                </>
+            )}
+
+            {active.length === 0 && standing && (
+                <>
+                    <p className="quest-now"><strong>What now:</strong> {standing}</p>
+                    {lead && <LeadSwitch questId={null} lead={lead} />}
                 </>
             )}
 

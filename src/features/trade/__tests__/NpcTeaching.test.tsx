@@ -143,7 +143,7 @@ describe('what is on offer before anything is spent', () => {
 
         expect(screen.getByText(new RegExp(`${LESSON_DAYS} days each`))).toBeInTheDocument();
         /* Exactly, not merely containing — `6s` is a substring of `6s 6c`. */
-        expect(lessonButton(spell.name).textContent).toBe(formatPrice(asked(spell)));
+        expect(lessonButton(spell.name).textContent).toBe(`Learn ${formatPrice(asked(spell))}`);
 
         /* The generated card, not a hand-written line — so it cannot drift from the rules. */
         expect(rowFor(spell.name).textContent!.length)
@@ -238,7 +238,7 @@ describe('what the region makes of it', () => {
         const spell = offered()[0];
 
         expect(shownPrice()).not.toBe(toCopper(priceOfLesson(spell)));
-        expect(lessonButton(spell.name).textContent).toBe(formatPrice(asked(spell)));
+        expect(lessonButton(spell.name).textContent).toBe(`Learn ${formatPrice(asked(spell))}`);
     });
 
     /** The Crown counts its levy; the Consortium undercuts. That is the reason to walk on. */

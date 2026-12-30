@@ -6,7 +6,7 @@
  * no party-building step here.
  */
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Character } from '../../character-builder/types/Character';
 import { CharacterCreator } from '../../character-builder/components/CharacterCreator';
 import { Button } from '../../../shared';
@@ -20,10 +20,12 @@ interface NewGameSetupProps {
      * put them in the list without a reload.
      */
     onCharacterCreated?: (character: Character) => void;
+    /** Back to where this was asked for. With nobody made yet there is only the creator, and closing it goes back. */
+    onBack?: () => void;
 }
 
 export const NewGameSetup: React.FC<NewGameSetupProps> = ({
-    characters, onBegin, onCharacterCreated
+    characters, onBegin, onCharacterCreated, onBack
 }) => {
     const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -36,20 +38,23 @@ export const NewGameSetup: React.FC<NewGameSetupProps> = ({
      * was a development tool that also edited monsters. The tool has gone to a project of
      * its own; this is the half of it a player needs, at the one moment they need it.
      */
-    const [creating, setCreating] = useState(false);
+    const nobody = characters.length === 0;
+    const [creating, setCreating] = useState(nobody && onBack !== undefined);
 
     /** The creator saves them itself, so this only has to close and hand them up. */
+    const madeOne = useRef(false);
     const made = (character: Character) => {
+        madeOne.current = true;
         setCreating(false);
         setSelectedId(character.id);
         onCharacterCreated?.(character);
     };
 
     if (creating) {
-        return <CharacterCreator onCharacterCreated={made} onClose={() => setCreating(false)} />;
+        return <CharacterCreator onCharacterCreated={made} onClose={() => { if (nobody && !madeOne.current) onBack?.(); setCreating(false); }} />;
     }
 
-    if (characters.length === 0) {
+    if (nobody) {
         return (
             <div className="game-empty-state">
                 <h3>No characters yet</h3>

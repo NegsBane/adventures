@@ -158,7 +158,7 @@ describe('work at a base in the live world', () => {
         const { clearing } = ground({});
         const built: string[] = [];
         const planned: PlannedWork = {
-            ghosts: new Map([['5,5', { cell: 'wall', title: '' }], ['6,5', { cell: 'wall', title: '' }], ['7,5', { cell: 'wall', title: '' }]]),
+            ghosts: new Map([['5,5', { cell: 'wall', title: '' }], ['6,5', { cell: 'wall', title: '' }], ['8,5', { cell: 'wall', title: '' }]]),
             at: position => (built.includes(keyOf(position)) ? null : 'Timber wall'),
             work: position => {
                 if (position.x === 5) return 'refused';
@@ -173,12 +173,12 @@ describe('work at a base in the live world', () => {
         act(() => view.result.current.follow());
         expect(view.result.current.following).toBe(true);
         wait(4);
-        /* 5,5 refused once and is passed over; 6,5 is beside the party; 7,5 is not yet. */
+        /* 5,5 refused once and is passed over; 6,5 is within two tiles of the party; 8,5 is not yet. */
         expect(built).toEqual(['6,5']);
         view.rerender({ clearing, planned, map: mapWith([at(6, 4)]) });
         wait(2);
-        expect(built).toEqual(['6,5', '7,5']);
-        expect(strokes).toEqual([at(6, 5), at(7, 5)]);
+        expect(built).toEqual(['6,5', '8,5']);
+        expect(strokes).toEqual([at(6, 5), at(8, 5)]);
         /* Far from what is left, the party stops looking for more. */
         view.rerender({ clearing, planned, map: mapWith([at(30, 30)]) });
         wait(2);

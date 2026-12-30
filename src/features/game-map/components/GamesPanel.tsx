@@ -12,7 +12,7 @@
 
 import React, { useState } from 'react';
 import { SavedGame } from '../../party/utils/Games';
-import { Button } from '../../../shared';
+import { Button, useEscape } from '../../../shared';
 
 interface GamesPanelProps {
     games: SavedGame[];
@@ -49,6 +49,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
     const [doomed, setDoomed] = useState<string | null>(null);
     const [renaming, setRenaming] = useState<string | null>(null);
     const [draft, setDraft] = useState('');
+    useEscape(onClose);
 
     return (
         <div className="games-panel" role="dialog" aria-label="Games">

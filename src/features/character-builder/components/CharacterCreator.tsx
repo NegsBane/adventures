@@ -21,7 +21,7 @@ import { CLASSES } from '../data/Classes';
 import { PROFESSIONS } from '../data/Professions';
 import { BACKGROUNDS } from '../data/Backgrounds';
 import { ReadyMade } from '../data/ReadyMade';
-import { Button } from '../../../shared';
+import { Button, useEscape } from '../../../shared';
 import { useLiveWorld } from '../../live-world/hooks/useLiveWorld';
 import { CreatorPreview } from './CreatorPreview';
 import { CreatorStep } from './CreatorSteps';
@@ -154,12 +154,8 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({ onCharacterC
     };
 
     /* Escape closes; Tab stays inside the dialog. */
+    useEscape(onClose);
     const onKeyDown = (event: React.KeyboardEvent) => {
-        if (event.key === 'Escape') {
-            event.stopPropagation();
-            onClose();
-            return;
-        }
         if (event.key !== 'Tab' || !modal.current) return;
         const stops = [...modal.current.querySelectorAll<HTMLElement>(FOCUSABLE)]
             .filter(one => !one.closest('[inert]') && (one.offsetParent !== null || one === document.activeElement));

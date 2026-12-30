@@ -4,9 +4,11 @@
  */
 
 import {
-    findEntryCell, placePartyOnMap, addPartyMemberToMap, conformPartyOnMap, refreshConnections, dropLostQuarters
+    findEntryCell, placePartyOnMap, addPartyMemberToMap, conformPartyOnMap, partyAsItIs, refreshConnections, dropLostQuarters
 } from '../MapEntry';
 import { buildMapGrid } from '../MapGrid';
+import { defenderEntityId } from '../../../bases/utils/Defenders';
+import { makeCharacter } from '../../../../test/characterFactory';
 import { canStepTo, getReachableCells } from '../Movement';
 import { STARTER_ROOMS, STARTER_DUNGEON, buildStarterSession } from '../../data/StarterMaps';
 import { Room, RoomCell, CellType } from '../../../room-editor/types/Room';
@@ -330,6 +332,41 @@ describe('conformPartyOnMap, when the marching order changes', () => {
     it('is the same map when the order has not changed', () => {
         const same = line();
         expect(conformPartyOnMap(same, ['a', 'b', 'c'])).toBe(same);
+    });
+});
+
+/*
+ * Found at a base (2026-12-30): somebody stationed there went down in a raid, was taken back into the
+ * party and slept until whole, and was missing among those who can act. The token they had as a
+ * defender had been taken for one of the party's, and went when the defenders disbanded.
+ */
+describe('the party on a map where a base is defended', () => {
+    const token = (id: string, x: number, more: Partial<MapEntity> = {}): MapEntity => ({
+        id: `entity_${id}`, characterId: id, position: { x, y: 5 }, roomInstanceId: 'ri_1', faction: 'party', ...more
+    });
+    const defender = (id: string, x: number, more: Partial<MapEntity> = {}) => token(id, x, { id: defenderEntityId(id), ...more });
+    const map = (entities: MapEntity[]): MapInstance => ({
+        id: 'm1', locationId: 'loc', name: 'The base', level: 0, seed: 1, rooms: [], connections: [], entities
+    });
+    const ids = (instance: MapInstance) => instance.entities.map(one => one.id);
+
+    it('gives a defender who is taken back a token of the party, where they lie', () => {
+        const before = map([defender('bram', 9), defender('una', 7, { incapacitated: true }), token('a', 3)]);
+        const joined = conformPartyOnMap(before, ['a', 'una']);
+        expect(ids(joined)).toEqual(['defender_bram', 'entity_a', 'entity_una']);
+        expect(joined.entities[2]).toMatchObject({ position: { x: 7 }, incapacitated: true });
+        /* Those who only defend stay at their posts, and are nobody's leader. */
+        expect(joined.entities[0]).toBe(before.entities[0]);
+    });
+
+    it('has everybody on their feet after a night, and gives a token to whoever a save has none for', () => {
+        const people = new Map(['a', 'una', 'cole'].map(id => [id, { ...makeCharacter({ name: id }), id }]));
+        people.get('cole')!.currentHealth = 0;
+        const woken = partyAsItIs(map([token('a', 3), token('cole', 4, { incapacitated: true })]), ['a', 'una', 'cole'], people);
+        expect(woken.entities.map(one => [one.characterId, !!one.incapacitated]).sort()).toEqual([['a', false], ['cole', true], ['una', false]]);
+        const again = partyAsItIs(map([token('a', 3, { incapacitated: true })]), ['a'], people);
+        expect(again.entities[0].incapacitated).toBe(false);
+        expect(partyAsItIs(woken, ['a', 'una', 'cole'], people)).toBe(woken);
     });
 });
 

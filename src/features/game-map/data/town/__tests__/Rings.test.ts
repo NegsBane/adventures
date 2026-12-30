@@ -127,7 +127,7 @@ describe('the streets', () => {
         const built = town('r0', 900);
 
         const paved = (at: { x: number; y: number }) =>
-            built.room.cells[at.y]?.[at.x]?.type === 'path';
+            ['path', 'steps'].includes(built.room.cells[at.y]?.[at.x]?.type ?? '');
 
         /*
          * Flood the paving from the market square, which is paved by definition.

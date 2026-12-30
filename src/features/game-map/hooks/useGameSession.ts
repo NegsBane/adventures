@@ -46,6 +46,7 @@ import { SettlementTraits } from '../../world/utils/SettlementTraits';
 import { buildPrisonInstance, buildAllPrisonRooms } from '../data/PrisonMaps';
 import { formatDate } from '../../world/types/Calendar';
 import { entry as logEntry, PlayLogEntry, LOG_LIMIT } from './usePlaySession';
+import { LOG_KEPT, roadLine } from '../utils/LogLines';
 import { skillUseById } from '../utils/SkillUses';
 import { attemptAtCamp } from '../utils/Attempts';
 import { ResourceNode, harvestsLeft, HARVESTS_PER_NODE, withRemoved } from '../../gathering/utils/Nodes';
@@ -64,7 +65,11 @@ import { baseLocation } from '../../bases/utils/BaseLocation';
 import { buildBaseMap, baseMapId, isBaseMapInstance, refreshBaseMap } from '../../bases/data/BaseMap';
 import { discover, chunkOf, startingLayout, layerOf, storedTile } from '../../bases/utils/BaseTiles';
 import { openDens, settleDens, denName, listFound, DenOpening } from '../../bases/utils/Dens';
-import { restRefusal, BASE_REST_DAYS, isBedCell } from '../../bases/utils/Rest';
+import { restRefusal, BASE_REST_DAYS, isBedCell, restInBed } from '../../bases/utils/Rest';
+import { postsOf } from '../../bases/utils/Posts';
+import { closesOn, inReach, LIVE_REACH, REACH } from '../../bases/utils/Sites';
+import { roofNews } from '../../bases/utils/Roofs';
+import { workedBy } from '../../bases/utils/Work';
 import { restBuffFor, bedroomComfortAt } from '../../bases/utils/Comfort';
 import { decorRefusal, aChoice } from '../../bases/utils/Construction';
 import { recruitFor, tavernOf } from '../../bases/utils/Recruits';
@@ -81,7 +86,7 @@ import { stairsAt, layerName } from '../../bases/utils/Layers';
 import { hazardAt, springHazard, hurtBy, FLAME_REACH } from '../../bases/utils/Hazards';
 import { HAZARD_TYPES } from '../../bases/data/Hazards';
 import {
-    stationRefusal, stationMember, rejoinRefusal, rejoinMember, standingSpots, stationsAt, stationedIds,
+    stationRefusal, stationMember, rejoinRefusal, rejoinMember, stationsAt, stationedIds,
     reconcileStations, StationedHere
 } from '../../bases/utils/Stationing';
 import { clearStep, clearableAt, clearingRoute, workPerAction, ClearingStep } from '../../bases/utils/Clearing';
@@ -111,7 +116,7 @@ import { tileRecipe, materialChoice } from '../../bases/data/TileRecipes';
 import { COMMODITY_BY_TAG, cargoSpace, cargoCapacity, loadsOf } from '../../trade/utils/Cargo';
 import { partyCamp } from '../../items/utils/CampGear';
 import { partyStealth, stealthAvoidance } from '../../items/utils/StealthGear';
-import { Quest, DispositionRecord, currentStep, placeOfStep } from '../../quests/types/Quest';
+import { Quest, DispositionRecord, currentStep, describeTaken, placeOfStep } from '../../quests/types/Quest';
 import { SKILLS } from '../../character-builder/types/Skills';
 import {
     generateQuestsForLocation, generateCompanionQuest, QuestSite
@@ -135,10 +140,11 @@ import {
     recordDepth,
     recordSpoken,
     recordSkillUse,
-    recordForged,
-    nameGivers
+    recordForged
 } from '../../quests/utils/QuestProgress';
-import { townsfolkNames } from '../utils/Townsfolk';
+import { settleGivers, tradesHeld } from '../utils/Townsfolk';
+import { clockOnArriving, turnOnLeaving } from '../utils/RoadClock';
+import { announceJoining, joiningWords } from '../../party/utils/Joining';
 import { relicBroughtOut } from '../../world/utils/DungeonGoals';
 import { questCheckBonus } from '../../quests/utils/QuestChecks';
 import { rollAgainst, describeRoll } from '../../character-builder/utils/SkillCheckSystem';
@@ -154,7 +160,7 @@ import { applyDownedInjury, healInjuries, needsDowntime } from '../../character-
 import { spawnHostiles, markPlacementsConsumed, findPlacements } from '../utils/Spawning';
 import { packFor } from '../../live-world/utils/Packs';
 import {
-    placePartyOnMap, approachFrom, addPartyMemberToMap, conformPartyOnMap, freeStranded,
+    placePartyOnMap, approachFrom, addPartyMemberToMap, conformPartyOnMap, partyAsItIs, freeStranded,
     unshareConnections, refreshConnections, dropLostQuarters
 } from '../utils/MapEntry';
 import {
@@ -433,20 +439,20 @@ export interface GameSessionState {
      * Found a base where the party stands, spending a Base Charter. The ground is the
      * overland's, which only the overland hook holds. Says why not, when it cannot.
      */
-    foundBase: (ground: FoundingGround) => FoundingResult;
+    foundBase: (ground: FoundingGround, name?: string) => FoundingResult;
     /**
      * Save a changed base — a tile cleared or built — and recompile whichever of its maps the
      * session holds, changed chunks only.
      */
     updateBase: (base: Base) => void;
     /** One action of clearing on a tile of the base the party is in. `away` if nobody is beside it. */
-    workBaseTile: (position: Position) => (ClearingStep & { interrupted?: boolean; uncovered?: boolean }) | { status: 'away' };
+    workBaseTile: (position: Position, seen?: string) => (ClearingStep & { interrupted?: boolean; uncovered?: boolean }) | { status: 'away' };
     /** What a tile of the base the party is in is, if it can be cleared now. */
     clearableHere: (position: Position) => TileKind | null;
     /** The tiles to clear, in order, to clear this one: across open ground from the cleared (`Clearing.clearingRoute`). */
     clearingRouteHere: (position: Position) => { route: Position[]; kind: TileKind } | null;
     /** One action of building a tile at the base the party is in. `away` if nobody is beside it. */
-    workBuildTile: (position: Position, recipeId: string, choiceId: string) => BuildStep | { status: 'away' };
+    workBuildTile: (position: Position, recipeId: string, choiceId: string, seen?: string) => BuildStep | { status: 'away' };
     /** Take a built tile down at the base the party is in. */
     takeDownBaseTile: (position: Position) => TakeDown;
     /** Give a building at the base the party is in a purpose, or take it away. Says what happened. */
@@ -478,7 +484,7 @@ export interface GameSessionState {
     /** A tile raiders broke at a place on this map, with what mending it uses (`bases/utils/Breaking.ts`). */
     brokenHere: (position: Position) => { name: string; cost: string } | null;
     /** One action of the party's work mending a broken tile, from beside it. */
-    repairBaseTile: (position: Position) => 'working' | 'built' | 'refused' | 'away';
+    repairBaseTile: (position: Position, seen?: string) => 'working' | 'built' | 'refused' | 'away';
     /** Where a clicked waypoint can take the party (`bases/utils/Waypoints.ts`). */
     waypointChoicesAt: (position: Position) => WaypointChoice[];
     /** Through a waypoint, from beside it: an action within the base, a day to another. */
@@ -577,6 +583,12 @@ export interface GameSessionState {
     holderAt: (position: Position, locationId?: string | null) => string | null;
     /** Experience the party has been given, as log lines. Merged with the play log. */
     awards: PlayLogEntry[];
+    /** Writes a line of the run's own into the log: what happens on the road, and in a sheet that is closed. */
+    noteInLog: (text: string, tone?: PlayLogEntry['tone']) => void;
+    /** The log as the save had it, when the game was opened (`usePlayLog`). */
+    keptLog: PlayLogEntry[];
+    /** Keeps the last lines of the log with the save. */
+    keepLog: (partyId: string, lines: PlayLogEntry[]) => void;
     /** Essences the party holds, drawn from melted-down loot (§7.6). */
     essences: Record<string, number>;
     /** Melt an item down. False when the holder is not carrying it. */
@@ -618,6 +630,12 @@ export interface GameSessionState {
     reload: () => Promise<void>;
 }
 
+/** The layout a town was made with when the party first came there: the first one, if its map does not say. Nothing for a new town. */
+const layoutOfTown = (session: GameSession, locationId: string): number | undefined => {
+    const map = (session.mapInstances ?? []).find(one => one.locationId === locationId && one.id.startsWith('city_'));
+    return map ? map.layout ?? 1 : undefined;
+};
+
 /**
  * Rebuild the Room template behind a generated map.
  *
@@ -648,7 +666,9 @@ const generateLocationMap = (location: {
     library?: ElementLibrary,
     underground?: ElementLibrary,
     /** The party's bases, for a base — whose map is built from its record. */
-    bases?: Base[]
+    bases?: Base[],
+    /** For a town the party has been in: the layout it was made with (`MapInstance.layout`). */
+    layout?: number
 ): { room: Room; instance: MapInstance; rooms: Room[]; instances: MapInstance[] } | null => {
     /*
      * A point of interest is built as a ruin.
@@ -733,7 +753,8 @@ const generateLocationMap = (location: {
         population: location.population,
         shore: location.shore,
         river: location.river,
-        library
+        library,
+        layout
     });
     /*
      * A settlement is several maps now, exactly as a dungeon is (Step 8 of the town plan).
@@ -801,7 +822,7 @@ const restoreTemplates = (
     // Every level of the current location, not only the floor the party is standing on: a
     // reload part-way down a dungeon still has to be able to walk back up.
     if (session.currentLocation) {
-        const built = generateLocationMap(session.currentLocation, library, underground, bases);
+        const built = generateLocationMap(session.currentLocation, library, underground, bases, layoutOfTown(session, session.currentLocation.id));
         rooms.push(...(built?.rooms ?? []));
         instances.push(...(built?.instances ?? []));
 
@@ -886,6 +907,12 @@ export const useGameSession = (): GameSessionState => {
     const [awards, setAwards] = useState<PlayLogEntry[]>([]);
     /* One run's awards are not another's — switching games starts the list again. */
     useEffect(() => { setAwards([]); }, [party?.id]);
+    const noteInLog = useCallback((text: string, tone: PlayLogEntry['tone'] = 'info') => {
+        setAwards(previous => [...previous, logEntry(text, tone)].slice(-LOG_LIMIT));
+    }, []);
+    const [keptLog, setKeptLog] = useState<PlayLogEntry[]>([]);
+    /* What is to be written with the next save, by run: a save of one run may still wait while another is opened. */
+    const logToKeep = useRef(new Map<string, PlayLogEntry[]>());
 
     /*
      * The party's bases, from their own store — see `bases/utils/BaseStorage.ts`. Read
@@ -1133,6 +1160,8 @@ export const useGameSession = (): GameSessionState => {
             /* 5. And the quarters the town no longer has are forgotten — see `dropLostQuarters`. */
             const repaired = relocated ? {
                 ...relocated,
+                /* Jobs from before their givers were real people get the people of their towns. */
+                quests: settleGivers(relocated.quests ?? [], relocated.mapInstances, byTemplate, relocated.seed),
                 mapInstances: dropLostQuarters(
                     relocated.mapInstances, restored.instances, relocated.currentMapInstanceId)
             } : relocated;
@@ -1167,8 +1196,14 @@ export const useGameSession = (): GameSessionState => {
                     console.error('Failed to save a relevelled member:', saveError));
             });
 
+            /* And a party whose tokens on the map no longer say who is there, or who is on their feet. */
+            const mapNow = repaired && !repaired.turnState ? getCurrentMap(repaired) : null;
+            const agreed = mapNow && withPurse ? partyAsItIs(mapNow, withPurse.marchingOrder.filter(id => byId.has(id)), byId) : null;
+            const settled = repaired && agreed && agreed !== mapNow ? updateMapInstance(repaired, agreed) : repaired;
+
             setParty(withPurse);
-            setSession(repaired);
+            setSession(settled);
+            setKeptLog(settled?.log ?? []);
             setWorld(activeWorld);
             setCharactersById(byId);
             setMembers(withPurse ? orderMembers(withPurse, byId) : []);
@@ -1188,8 +1223,8 @@ export const useGameSession = (): GameSessionState => {
             setTemplates(byTemplate);
 
             /* Persist the repair, so it is done once rather than on every load. */
-            if (repaired && repaired !== activeSession) {
-                void SessionStorage.saveSession(repaired).catch(saveError =>
+            if (settled && settled !== activeSession) {
+                void SessionStorage.saveSession(settled).catch(saveError =>
                     console.error('Failed to save repaired session:', saveError));
             }
 
@@ -1391,9 +1426,11 @@ export const useGameSession = (): GameSessionState => {
             saveTimer.current = null;
         }
 
-        const due = pendingSave.current;
+        const waiting = pendingSave.current;
         pendingSave.current = null;
-        if (!due) return;
+        if (!waiting) return;
+        const log = logToKeep.current.get(waiting.partyId);
+        const due = log ? { ...waiting, log } : waiting;
 
         lastSaved.current = Date.now();
         void SessionStorage.saveSession(due).catch(saveError =>
@@ -1448,6 +1485,32 @@ export const useGameSession = (): GameSessionState => {
         saveTimer.current = setTimeout(flushSession, SAVE_QUIET);
     }, [flushSession]);
 
+    /* With whatever is saved next, or with a save of its own: what was only said is no change of the run. */
+    const keepLog = useCallback((partyId: string, lines: PlayLogEntry[]) => {
+        logToKeep.current.set(partyId, lines.slice(-LOG_KEPT));
+        if (pendingSave.current || latestSession.current?.partyId !== partyId) return;
+        pendingSave.current = latestSession.current;
+        if (!saveTimer.current) saveTimer.current = setTimeout(flushSession, SAVE_QUIET);
+    }, [flushSession]);
+
+    /**
+     * Somebody has joined: what they carried goes into the purse at once, and it is said, with what
+     * they have to say themselves. The purse used to get it only on the next load (`Purse.ts`), so
+     * three companions brought 175 gold that nobody saw until the game was opened again.
+     */
+    const welcome = useCallback((joined: Party, who: Character): Party => {
+        const pooled = absorbStartingGold(joined, new Map([[who.id, who]])).party;
+        const copper = toCopper(pooled.gold) - toCopper(joined.gold);
+        const says = joiningWords(who);
+        setAwards(previous => [
+            ...previous,
+            logEntry(`${who.name}: “${says}”`),
+            ...(copper > 0 ? [logEntry(`${who.name} puts ${formatPrice(fromCopper(copper))} into the purse.`, 'success')] : [])
+        ].slice(-LOG_LIMIT));
+        announceJoining({ character: who, says, copper });
+        return pooled;
+    }, []);
+
     /**
      * Add a companion found in the world to the party (ADR-009 — the primary growth loop).
      * Returns false when the party is already at its ceiling.
@@ -1471,7 +1534,7 @@ export const useGameSession = (): GameSessionState => {
          */
         const companion = belongingTo(rawCompanion, party.id);
 
-        const updated = addMember(party, companion.id);
+        const updated = welcome(addMember(party, companion.id), companion);
         setParty(updated);
         setCharactersById(previous => new Map(previous).set(companion.id, companion));
         setMembers(previous => [...previous, companion]);
@@ -1692,6 +1755,7 @@ export const useGameSession = (): GameSessionState => {
             towns: townsNear(where),
             roster: monsterRoster(),
             roles: rolesHere,
+            holders: tradesHeld(session.mapInstances.filter(map => map.locationId === here.id), templates, session.seed),
             avoidNames: members.map(member => member.name)
         });
 
@@ -1793,7 +1857,7 @@ export const useGameSession = (): GameSessionState => {
         const templateMissing = isBase || !stored || !templates.has(stored.rooms[0]?.roomTemplateId ?? '');
 
         if (templateMissing) {
-            const built = generateLocationMap({ ...location, factionId: holder }, elements, dungeonElements, basesNow);
+            const built = generateLocationMap({ ...location, factionId: holder }, elements, dungeonElements, basesNow, layoutOfTown(session, location.id));
             if (built) {
                 generatedRooms = built.rooms;
                 generatedInstances = built.instances;
@@ -1850,18 +1914,7 @@ export const useGameSession = (): GameSessionState => {
         const settlementMaps = [target, ...generatedInstances,
             ...(session.mapInstances ?? []).filter(one => one.locationId === location.id)]
             .filter((map, at, all) => all.findIndex(one => one.id === map.id) === at);
-        const namesHere = townsfolkNames(settlementMaps, templatesForEntry, session.seed);
-        const byTrade = new Map<string, string>();
-        settlementMaps
-            .flatMap(map => findPlacements(map, templatesForEntry))
-            .filter(marker => marker.placement === 'npc_location'
-                && typeof marker.properties?.role === 'string')
-            .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-            .forEach(marker => {
-                const role = marker.properties?.role as string;
-                const name = namesHere.get(marker.id);
-                if (name && !byTrade.has(role)) byTrade.set(role, name);
-            });
+        const holders = tradesHeld(settlementMaps, templatesForEntry, session.seed);
 
         const spawn = spawnHostiles({
             instance: target,
@@ -1933,7 +1986,7 @@ export const useGameSession = (): GameSessionState => {
              * finish should not be offered at all.
              */
             quests: location.kind === 'city'
-                ? nameGivers(mergeOffers(
+                ? settleGivers(mergeOffers(
                     recordArrival(quests, location.id),
                     generateQuestsForLocation({
                         rng: createRng(location.seed).derive('quests'),
@@ -1966,9 +2019,12 @@ export const useGameSession = (): GameSessionState => {
                          * *may* contain and the map says what it does.
                          */
                         roles: rolesPresent,
+                        holders,
                         avoidNames: members.map(member => member.name)
-                    })), location.id, role => byTrade.get(role))
+                    })), settlementMaps, templatesForEntry, session.seed)
                 : recordArrival(quests, location.id),
+            /* At the hour the road had when they walked in. */
+            ...(location.kind === 'city' || location.kind === 'base' ? { townClock: clockOnArriving(session) } : {}),
             currentLocationId: location.id,
             currentLocation: {
                 id: location.id,
@@ -2490,10 +2546,14 @@ export const useGameSession = (): GameSessionState => {
 
         if (options.cost) setPurse(deduct(purse, options.cost));
 
+        /* Whoever lay on the ground is up on the map as well, not only on their sheet. */
+        const map = session.turnState ? null : getCurrentMap(session);
+        const awake = map && party ? partyAsItIs(map, party.marchingOrder, new Map(members.map(one => [one.id, one]))) : null;
+
         // Time passes, which is the actual price of both. Quest boards, guild rosters and
         // shop shelves all turn over on the calendar.
         void saveSession({
-            ...session,
+            ...(awake ? updateMapInstance(session, awake) : session),
             dayNumber: (Number.isFinite(session.dayNumber) ? session.dayNumber : 0) + options.days,
             // And they wake to morning in the street, or at their base — see `Light.morningAfter`.
             ...(session.currentLocation?.kind === 'city' || session.currentLocation?.kind === 'base'
@@ -2502,7 +2562,7 @@ export const useGameSession = (): GameSessionState => {
         });
 
         return true;
-    }, [session, members, purse, setPurse]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [session, members, purse, setPurse, party]); // eslint-disable-line react-hooks/exhaustive-deps
 
     /** Hiring shares the recruitment seam with discovery; only the source differs. */
     const hireCompanion = useCallback((rawHire: Character, cost?: Price, offerKey?: string): boolean => {
@@ -2526,9 +2586,9 @@ export const useGameSession = (): GameSessionState => {
         if (cost && !canAfford(party.gold, cost)) return false;
 
         const withMember = addMember(party, hire.id);
-        const updated = cost
+        const updated = welcome(cost
             ? { ...withMember, gold: deduct(party.gold, cost) }
-            : withMember;
+            : withMember, hire);
 
         setParty(updated);
         setCharactersById(previous => new Map(previous).set(hire.id, hire));
@@ -2917,6 +2977,14 @@ export const useGameSession = (): GameSessionState => {
         const check = rollAgainst(questCheckBonus(best, skillId, items), step.difficulty ?? 12, () => roll.next());
         const passed = check.passed;
 
+        /* Said, with the day it cost: the date in the corner moved, and nobody saw why. */
+        setAwards(previous => [...previous, logEntry(
+            `${best.name} takes a day over it. ${step.description}: ${describeRoll(check)}. `
+            + (passed ? 'It is done.' : 'It did not work. It can be tried again, for another day.')
+            + ` It is ${formatDate(session.dayNumber + 1)}.`,
+            passed ? 'success' : 'info'
+        )].slice(-LOG_LIMIT));
+
         void saveSession({
             ...session,
             dayNumber: session.dayNumber + 1,
@@ -2980,10 +3048,10 @@ export const useGameSession = (): GameSessionState => {
 
     const acceptQuest = useCallback((questId: string) => {
         if (!session) return;
-        void saveSession({
-            ...session,
-            quests: acceptQuestIn(quests, questId, session.dayNumber)
-        });
+        const next = acceptQuestIn(quests, questId, session.dayNumber);
+        const taken = next === quests ? undefined : next.find(quest => quest.id === questId);
+        if (taken) setAwards(previous => [...previous, logEntry(describeTaken(taken), 'success')].slice(-LOG_LIMIT));
+        void saveSession({ ...session, quests: next });
     }, [session, quests]); // eslint-disable-line react-hooks/exhaustive-deps
 
     /** Hand in a finished quest: reward the party, and move the giver's world on. */
@@ -3190,6 +3258,8 @@ export const useGameSession = (): GameSessionState => {
             ...session,
             currentLocationId: null,
             currentLocation: null,
+            /* The sun over the road goes on from where it stood over the town (`utils/RoadClock.ts`). */
+            ...(here?.kind === 'city' || here?.kind === 'base' ? { roadTurn: turnOnLeaving(session) } : {}),
             knownHolders: seen,
             /* A camp is struck when it is left: its map goes with it. */
             mapInstances: session.mapInstances.filter(instance => !isCampInstance(instance)),
@@ -3223,9 +3293,10 @@ export const useGameSession = (): GameSessionState => {
         if (session.currentLocationId) return;
 
         const days = day - before.day;
+        const date = formatDate(day);
         setAwards(previous => [
             ...previous,
-            logEntry(`${days === 1 ? 'A day' : `${days} days`} on the road. It is ${formatDate(day)}.`)
+            { ...logEntry(roadLine(days, date)), road: { days, date } }
         ].slice(-LOG_LIMIT));
     }, [session?.dayNumber, session?.currentLocationId, party?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -3559,6 +3630,8 @@ export const useGameSession = (): GameSessionState => {
      *
      * Then back to the road, the camp struck behind them, in the one write.
      */
+    /** The hour a camp is broken at. */
+    const FIRST_LIGHT = 7;
     const restAtCamp = useCallback(() => {
         if (!session || !party || members.length === 0) return;
 
@@ -3605,6 +3678,8 @@ export const useGameSession = (): GameSessionState => {
         void saveSession({
             ...session,
             dayNumber,
+            /* First light, as the log says: the sun over the road goes on from there. */
+            roadTurn: turnOnLeaving({ ...session, dayNumber }, FIRST_LIGHT),
             currentLocationId: null,
             currentLocation: null,
             mapInstances: session.mapInstances.filter(instance => !isCampInstance(instance))
@@ -3684,7 +3759,7 @@ export const useGameSession = (): GameSessionState => {
             logEntry(line, index === result.lines.length - 1 ? (result.tamed ? 'success' : 'info') : 'info'))].slice(-LOG_LIMIT));
     }, [session, party, world, members, items, saveCharacter]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const foundBase = useCallback((ground: FoundingGround): FoundingResult => {
+    const foundBase = useCallback((ground: FoundingGround, name?: string): FoundingResult => {
         const current = latestSession.current ?? session;
         if (!current || !party || !world) return { ok: false, reason: 'There is nowhere to found a base yet.' };
 
@@ -3698,7 +3773,8 @@ export const useGameSession = (): GameSessionState => {
             items,
             bases,
             harvests: withRemoved(current.harvests, world.removedNodes),
-            discovered: world.discoveredLocationIds
+            discovered: world.discoveredLocationIds,
+            name
         });
 
         if (!result.ok) {
@@ -3752,6 +3828,12 @@ export const useGameSession = (): GameSessionState => {
         if (mapInstances !== current.mapInstances) void saveSession({ ...current, mapInstances });
     }, [session, persistBase, withBaseMaps]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    /** Whether somebody of the party is near enough to work on a tile (`bases/utils/Sites.REACH`). */
+    const canReach = (map: MapInstance, at: Position): boolean => inReach(
+        /* Not through a wall, where the reach is longer than a step. */
+        map.entities.filter(one => one.faction === 'party' && !one.incapacitated).map(one => one.position), at,
+        liveRoad.current ? LIVE_REACH : REACH, liveRoad.current ? closesOn(buildMapGrid(map, templates)) : undefined);
+
     /**
      * One action of clearing on a tile of the base the party is in — see `bases/utils/Clearing.ts`.
      *
@@ -3761,7 +3843,7 @@ export const useGameSession = (): GameSessionState => {
      * clear left half done is still half done. When the tile is cleared, the map under the party
      * is recompiled, the worker's pack and skill are saved, and the log says what came of it.
      */
-    const workBaseTile = useCallback((position: Position): (ClearingStep & { interrupted?: boolean; uncovered?: boolean }) | { status: 'away' } => {
+    const workBaseTile = useCallback((position: Position, seen?: string): (ClearingStep & { interrupted?: boolean; uncovered?: boolean }) | { status: 'away' } => {
         const current = latestSession.current ?? session;
         const here = current?.currentLocation;
         if (!current || here?.kind !== 'base') return { status: 'refused', reason: 'This is not a base.' };
@@ -3769,15 +3851,13 @@ export const useGameSession = (): GameSessionState => {
         const map = getCurrentMap(current);
         if (!base || !map) return { status: 'refused', reason: 'This base cannot be read.' };
 
-        const near = map.entities.some(one => one.faction === 'party' && !one.incapacitated
-            && Math.max(Math.abs(one.position.x - position.x), Math.abs(one.position.y - position.y)) === 1);
-        if (!near) return { status: 'away' };
+        if (!canReach(map, position)) return { status: 'away' };
 
         /* A base with a Mining team working gets more from the party's own mining clears. */
         const kind = clearableAt(base, map.level, position);
         const extraShares = kind?.skill === 'mining' && staffOf(base, 'miner', charactersById).length > 0 ? MINING_TEAM_SHARES : 0;
         const step = clearStep({
-            base, depth: map.level, position, members, items, claimed: claimedByOthers(basesRef.current, base), extraShares
+            base, depth: map.level, position, members, items, claimed: claimedByOthers(basesRef.current, base), extraShares, seen
         });
         /* A refusal ends the job, so it is said once: most often, the tool it takes. */
         if (step.status === 'refused') {
@@ -3821,7 +3901,8 @@ export const useGameSession = (): GameSessionState => {
         const days = morningsBetween(before, after);
         const lines: PlayLogEntry[] = [];
         if (step.status === 'working' && step.progress <= workPerAction(step.worker, step.kind)) {
-            lines.push(logEntry(`${step.worker.name} sets to work on the ${step.kind.name}.`));
+            const by = workedBy(step.worker.name, seen);
+            lines.push(logEntry(`${by.name} sets to work on the ${step.kind.name}${by.advice}.`));
             /* And what is wrong with it, if anything is: the hazard's hint, said again. */
             const warned = hazardAt(base, map.level, position);
             if (warned) lines.push(logEntry(HAZARD_TYPES[warned.type].hint, 'info'));
@@ -3857,7 +3938,9 @@ export const useGameSession = (): GameSessionState => {
                     const { cx, cy } = chunkOf(at);
                     arrivals.push({
                         id: `entity_${monster.id}`, characterId: monster.id, position: at,
-                        roomInstanceId: `${map.id}_c${cx}_${cy}`, faction: 'hostile'
+                        roomInstanceId: `${map.id}_c${cx}_${cy}`, faction: 'hostile',
+                        /* All of them have just been named: nobody else is in there (`Packs.ts`). */
+                        pack: 1
                     });
                 });
                 return;
@@ -4159,7 +4242,9 @@ export const useGameSession = (): GameSessionState => {
         });
         const arrivals: MapEntity[] = come.map((monster, index) => ({
             id: `entity_${monster.id}`, characterId: monster.id, position: spots[index],
-            roomInstanceId: grid.roomAt(spots[index])?.instanceId ?? `${target.id}_c0_0`, faction: 'hostile'
+            roomInstanceId: grid.roomAt(spots[index])?.instanceId ?? `${target.id}_c0_0`, faction: 'hostile',
+            /* As many as the watch counted, in the live world too: none of them brings a pack (`Packs.ts`). */
+            pack: 1
         }));
         const raidedBase = { ...started.base, raid: { ...raid, raiders: come.map(one => one.id) } };
         /* And the stationed to arms, on the surface where they are (`bases/utils/Defenders.ts`). */
@@ -4815,7 +4900,7 @@ export const useGameSession = (): GameSessionState => {
      * (the store first, then the packs), the map under the party is recompiled, every member
      * drawn on is saved, and the log says so. A refusal is logged once, and ends the job.
      */
-    const workBuildTile = useCallback((position: Position, recipeId: string, choiceId: string): BuildStep | { status: 'away' } => {
+    const workBuildTile = useCallback((position: Position, recipeId: string, choiceId: string, seen?: string): BuildStep | { status: 'away' } => {
         const current = latestSession.current ?? session;
         const here = current?.currentLocation;
         const base = here?.kind === 'base' ? basesRef.current.find(one => one.id === here.id) : undefined;
@@ -4825,14 +4910,12 @@ export const useGameSession = (): GameSessionState => {
         if (!current || !base || !map || !recipe || !choice) return { status: 'refused', reason: 'There is nothing to build here.' };
 
         /* From beside any tile of it, for what is wider than one. */
-        const near = footprintOf(recipe, position).some(at => map.entities.some(one => one.faction === 'party' && !one.incapacitated
-            && Math.max(Math.abs(one.position.x - at.x), Math.abs(one.position.y - at.y)) === 1));
-        if (!near) return { status: 'away' };
+        if (!footprintOf(recipe, position).some(at => canReach(map, at))) return { status: 'away' };
 
         const occupied = standingOn(map);
         /* Decor some of which is unlocked (`bases/data/Decor.ts`). */
         const locked = decorRefusal(base, recipe, current.standings ?? {}, party?.knownRecipes ?? []);
-        const step: BuildStep = locked ? { status: 'refused', reason: locked } : buildStep({ base, depth: map.level, position, recipe, choice, members, items, occupied });
+        const step: BuildStep = locked ? { status: 'refused', reason: locked } : buildStep({ base, depth: map.level, position, recipe, choice, members, items, occupied, seen });
         if (step.status === 'refused') {
             setAwards(previous => [...previous, logEntry(step.reason, 'info')].slice(-LOG_LIMIT));
             return step;
@@ -4844,13 +4927,17 @@ export const useGameSession = (): GameSessionState => {
         const days = morningsBetween(before, after);
         const lines: PlayLogEntry[] = [];
         if (step.status === 'working' && step.progress <= buildWorkPerAction(step.builder, choice)) {
-            lines.push(logEntry(`${step.builder.name} starts on ${aChoice(choice.name)}.`));
+            const by = workedBy(step.builder.name, seen);
+            lines.push(logEntry(`${by.name} starts on ${aChoice(choice.name)}${by.advice}.`));
         }
         /* A faction's banner set up warms the standing with it, a little, once (`data/Decor.ts`). */
         let standings = current.standings;
         if (step.status === 'built') {
             step.changed.forEach(member => { void saveCharacter(member); });
             lines.push(logEntry(step.entry, 'success'));
+            /* Four walls and still snow inside: what the roof waits for, said as the last one closes the room (`bases/utils/Roofs.ts`). */
+            const roof = liveRoad.current ? roofNews(base, step.base, map.level, position) : null;
+            if (roof) lines.push(logEntry(roof, 'info'));
             const faction = decorDef(recipe.id)?.faction;
             if (faction) {
                 const was = current.standings?.[faction] ?? 0;
@@ -4948,17 +5035,15 @@ export const useGameSession = (): GameSessionState => {
      * From beside it, as building is; a quarter of its materials and work. Mended, the map is drawn
      * again and the gap raiders made is closed.
      */
-    const repairBaseTile = useCallback((position: Position): 'working' | 'built' | 'refused' | 'away' => {
+    const repairBaseTile = useCallback((position: Position, seen?: string): 'working' | 'built' | 'refused' | 'away' => {
         const current = latestSession.current ?? session;
         const here = current?.currentLocation;
         const base = here?.kind === 'base' ? basesRef.current.find(one => one.id === here.id) : undefined;
         const map = current ? getCurrentMap(current) : null;
         if (!current || !base || !map) return 'refused';
-        const near = map.entities.some(one => one.faction === 'party' && !one.incapacitated
-            && Math.max(Math.abs(one.position.x - position.x), Math.abs(one.position.y - position.y)) === 1);
-        if (!near) return 'away';
+        if (!canReach(map, position)) return 'away';
 
-        const step = repairStep({ base, depth: map.level, position, members, items });
+        const step = repairStep({ base, depth: map.level, position, members, items, seen });
         if (step.status === 'refused') {
             setAwards(previous => [...previous, logEntry(step.reason, 'info')].slice(-LOG_LIMIT));
             return 'refused';
@@ -5030,7 +5115,7 @@ export const useGameSession = (): GameSessionState => {
 
     /**
      * Sleep in a bed at the base the party is in — see `bases/utils/Rest.ts`. The inn's rest, for
-     * nothing: everyone whole, a day gone, and morning. Refused, and said, with enemies close.
+     * nothing: everyone whole, those stationed there too, a day gone, and morning. Refused, and said, with enemies close.
      * The view checks the party is beside a bed.
      */
     const restAtBase = useCallback((): string => {
@@ -5059,9 +5144,22 @@ export const useGameSession = (): GameSessionState => {
                 void saveCharacter(member);
             });
         }
-        setAwards(previous => [...previous, logEntry(said, refused ? 'info' : 'success')].slice(-LOG_LIMIT));
+        /* Everybody at the base slept too, and whoever lay on the ground is up again. */
+        const up: string[] = [];
+        if (!refused && base) {
+            stationsAt(base).forEach(({ characterId }) => {
+                const who = charactersByIdRef.current.get(characterId);
+                if (!who) return;
+                if (who.currentHealth <= 0) up.push(who.name);
+                void saveCharacter(restInBed(who, items));
+            });
+        }
+        setAwards(previous => [
+            ...previous, logEntry(said, refused ? 'info' : 'success'),
+            ...(up.length > 0 ? [logEntry(`${up.length > 1 ? `${up.slice(0, -1).join(', ')} and ${up[up.length - 1]} are` : `${up[0]} is`} back on their feet.`, 'success')] : [])
+        ].slice(-LOG_LIMIT));
         return said;
-    }, [session, restParty, members, templates, saveCharacter]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [session, restParty, members, items, templates, saveCharacter]); // eslint-disable-line react-hooks/exhaustive-deps
 
     /** The party's crest, picked once (`Party.crest`): its colours, for its banners. */
     /**
@@ -5306,15 +5404,16 @@ export const useGameSession = (): GameSessionState => {
         return say(`${name} rejoins the party.`, 'success');
     }, [session, party, charactersById, persistBase, commitParty]);
 
-    /** Who is stationed at the base the party is in, and where each stands. */
+    /** Who is stationed at the base the party is in, and where each stands at this hour (`bases/utils/Posts.ts`). */
     const stationedHere = useMemo((): StationedHere[] => {
         if (!baseHere) return [];
-        const spots = standingSpots(baseHere);
+        const posts = postsOf(baseHere, { people: charactersById, night: nightAtBase });
         return stationsAt(baseHere).flatMap(station => {
             const character = charactersById.get(station.characterId);
-            return character ? [{ character, station, at: spots.get(station.characterId) ?? null }] : [];
+            const post = posts.get(station.characterId);
+            return character ? [{ character, station, at: post?.at ?? null, place: post?.place, work: post?.work }] : [];
         });
-    }, [baseHere, charactersById]);
+    }, [baseHere, charactersById, nightAtBase]);
 
     /** What a tile of the base the party is in is, if it can be cleared now. */
     const clearableHere = useCallback((position: Position): TileKind | null => {
@@ -5437,6 +5536,9 @@ export const useGameSession = (): GameSessionState => {
         dealWithVisitor,
         deliverContract,
         newRunId,
+        noteInLog,
+        keptLog,
+        keepLog,
         removeCourierRoute,
         basesByWaypoint,
         moveBaseGoods,

@@ -33,7 +33,7 @@ import { CELL_TYPES } from '../../room-editor/types/Room';
 import { Base, BaseBlueprint } from '../types/Base';
 import { costOf } from '../utils/Specializations';
 import {
-    TILE_RECIPES, TILE_CATEGORY_NAMES, TileRecipe, MaterialChoice, stationTierFor, tileRecipe
+    TILE_RECIPES, TileCategory, TILE_CATEGORY_NAMES, TileRecipe, MaterialChoice, stationTierFor, tileRecipe
 } from '../data/TileRecipes';
 import { materialOnHand, materialShortfall, REFUND_SHARE, decorRefusal } from '../utils/Construction';
 import { BASE_LEVELS, levelOf } from '../utils/Prestige';
@@ -42,9 +42,16 @@ import { detectBuildings, purposeRefusal, PURPOSES, PurposeId, barracksSlots, st
 import { WORK } from '../utils/Work';
 import { startedBuilds, startedRefusal, planKey } from '../utils/CatchUp';
 import { blueprintMaterials } from '../utils/Blueprints';
+import { ROOF_RULE } from '../utils/Roofs';
 
 /** How many choices are kept under *Lately*. */
 const LATELY = 4;
+
+/** What is good to know of a whole category, once, above its rows. */
+const CATEGORY_NOTES: Partial<Record<TileCategory, string>> = {
+    walls: ROOF_RULE,
+    floors: 'A floor can be laid over another kind, or under furniture that stands there already. What the old one gives back goes into the store. Furniture and stations stand on any floor.'
+};
 
 interface BuildPanelProps {
     isOpen: boolean;
@@ -175,8 +182,8 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
                 <p className="npc-note">
                     Materials come from the store first, then from the party&rsquo;s packs, and are used up
                     when the work is done. Choose what to build, then cleared ground for it: click it, or
-                    look at it and press E. The party works it from beside it. Most tiles are built near the station they need, or in the same
-                    building as it. In the world, B opens this window, G lays a row from the last one to where you look, and X stops.
+                    look at it and press E. The party works it from beside it, and what you choose further off is planned and built as you come
+                    near. Most tiles are built near the station they need, or in the same building as it. In the world, B opens this window, G lays a row from the last one to where you look, and X stops.
                 </p>
                 <div className="npc-service">
                     <Button
@@ -256,6 +263,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
                     return rows.length === 0 ? null : (
                         <div key={category} className="npc-shop">
                             <h4>{TILE_CATEGORY_NAMES[category]}</h4>
+                            {CATEGORY_NOTES[category] && <p className="npc-note">{CATEGORY_NOTES[category]}</p>}
                             <ul className="shop-list">{rows}</ul>
                         </div>
                     );

@@ -50,7 +50,7 @@ export const gatherAt = (instance: MapInstance, grid: MapGrid, at: Position): Ma
         [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => {
             const next = { x: here.x + dx, y: here.y + dy };
             const key = `${next.x},${next.y}`;
-            if (seen.has(key) || !grid.isWalkable(next)) return;
+            if (seen.has(key) || !grid.isWalkable(next) || grid.climbs?.(here, next) === false) return;
             seen.add(key);
             queue.push(next);
         });

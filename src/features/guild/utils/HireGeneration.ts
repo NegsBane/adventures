@@ -26,6 +26,7 @@ import { PROFESSIONS } from '../../character-builder/data/Professions';
 import { BACKGROUNDS } from '../../character-builder/data/Backgrounds';
 import { Price } from '../../items/types/Item';
 import { Rng } from '../../../shared/utils/Rng';
+import { sexOfName } from '../../game-map/data/Names';
 
 const HIRE_NAMES = [
     'Bram', 'Edda', 'Corwin', 'Maerwyn', 'Halvard', 'Ysolde', 'Rurik', 'Nesta',
@@ -103,6 +104,9 @@ export const generateHire = (rng: Rng, level = 1): HireOffer => {
         // No specific portrait: the resolver picks one matching the race, stable per name.
         ''
     );
+
+    /* Who is on the books is who comes along: the roster is built anew at every look, and an id with it. */
+    character.sex = sexOfName(character.name);
 
     /* Levelled properly, not labelled — see `advanceToLevel`. */
     advanceToLevel(character, level);

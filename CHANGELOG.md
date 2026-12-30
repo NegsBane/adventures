@@ -35,6 +35,28 @@ What changed in each version of Adventures, newest first. Downloads are on the
 - **Clearing goes on to the end.** A party set to clear a stretch of ground sometimes stopped without a word, because it picked a spot beside the next cell that it could not walk to. It now picks one it can reach.
 - **Somebody always leads.** If the one you led was down when you entered a place, nobody could be steered. The next one on their feet now leads.
 - **The desert stays green in winter.** Desert plants were white with frost all winter, though no snow lay there. They now turn white only when it snows.
+- **A hole in the wall is a hole in the wall.** When a wall of a house was smashed or taken down, the house lost its roof and all its windows. Now only that piece of wall is gone. Houses with an open doorway instead of a door have their roof and windows too.
+- **Towns stand on hills.** Towns have raised quarters, terraces and sunken markets now, and their streets climb with stairs. They are fuller, too: rows of houses, gardens, orchards, fences, market stalls and carts, and more people out by day. Towns you have been in keep their flat ground.
+- **Bases have hills, and stairs to build.** The land of a base you found from now on rolls. Buildings level their ground, and stairs of timber or stone fit any ledge by themselves.
+- **Building where you look.** Build, plan, mark and clear up to four tiles away. Furniture and workbenches stand on any floor, a new floor goes over an old one, and a house gets its roof as soon as it is closed. The game says what a roof needs, and the card says why something cannot go there.
+- **Fog around your base.** Land you have not explored lies in thick fog instead of looking flat and empty, and nothing springs up behind a tree you fell. Everything that can be cleared looks like something in the way: meadows, bushes, cactus, reeds, dunes and snowdrifts.
+- **Life at the base.** Your people walk to work in the morning and sit by the fire at night. A night's sleep mends everybody who lives there. Visitors have a window of their own, and founding a base asks first, shows what the land is good for, and lets you name it. A stone watchtower is made of stone.
+- **Raiders come for you.** They find their way around your walls and through your doors, fall into your pits and snares, and break through where there is no other way. Guards hold their posts. As many come as the watch counted, unless you are alone: then only their leader does.
+- **Fairer fights.** Foes pay for their spells and rest between them, and no single bolt takes more than half your health. Poison, fire and bleeding show on the portraits and kill nobody once the fight is over. Whoever is helped up stays up. The first cellar always holds one weak foe.
+- **Skills without letting go of the mouse.** T opens the skills you can try, and a number picks one. Each finds its target, and says so when there is none. Stairs are taken with E.
+- **People to talk to.** You can ask people about their town, work, the road, rumors, themselves, and the bell under the water. They have hundreds of new things to say. Work comes from real people, for reasons that fit. Whoever joins you is the person you met, says something, brings their gold, and walks along for a while.
+- **The way there.** A light leads to your next job, or to anybody you pick on the town map, which names the buildings now. The notice board has a window. Your next goal stands under the date.
+- **Days that run forward.** The sun over the road no longer turns back. Evening, night and morning pass smoothly, and a dawn in a town is a new day.
+- **A title page, and the first keys.** The game opens with a title page and shows the keys in your first minutes. The breath bar shows when you tire, and Escape closes every window, the top one first.
+- **A log you can follow.** Fights on the road stand in their place, days on the road are one line, and the last lines are there after a reload.
+- **Shops that make sense.** Everything has a price that suits it, and the buttons say Buy or Sell.
+- **Many small things.** Furniture no longer creeps over the floor. Town gates stand the right way round. No more white bars at stairs and doors, tan slabs under gates, or gaps in round town walls. Guesthouses have beds, tables and a fire. Frost is white. Sharks and piranhas stay near water. After a death the character creator takes your clicks at once. Closing the character sheet no longer stops crafting.
+- **A click to begin is no blow.** The click that gives the game the mouse also struck or shot, and smashed the table before you. Now it only takes the mouse.
+- **Snow stays outside.** After loading, snowflakes fell inside a house for a few seconds, and a flake right before the eye filled half the picture. Both are gone.
+- **Led into the house.** The lights to a building go out as soon as you are inside it, in whichever room.
+- **Room for the elbows.** Whoever walked or ran pressed their arms to their ribs. They now hold them a little off the body.
+- **Floors where you lay them.** A floor beside a wall reached under the wall one tile further along, instead of the one right beside it. It now goes straight up to its own wall.
+- **Nobody lies unseen.** Somebody who works at your base and was struck down in a raid could not be seen until they had mended. They now lie where they are, and you can speak to them.
 
 ## 2.1.0 — 2026-12-25
 

@@ -26,6 +26,19 @@ out('Halls', [
 out('Town', [
     { do: 'place', inside: false, hour: 9, seed: 3, start: [8, 9, 0], ...plan(['TTTTTTTTTTTTTTTT', 'T,HHHHH,,HHHHH,T', 'T,H.t.H,,H.h.H,T', 'T,H...H,,H...H,T', 'T,HHDHH,,HHDHH,T', 'T,,,_,,,,,,_,,,T', 'T_____________lT', 'T,,,,__f___,,,,T', 'T,k,,______,,b,T', 'T,,,,,____,,,,,T', 'TTTTTTTT__TTTTTT']) },
     'wait 2', party, { do: 'spawn', id: 'smith', name: 'Hanne the smith', side: 2, talks: true, look: 'smith', at: [7, 6], folk: { female: true, main: '#7A4A34', hair: 'bun' }, roams: 2 }]);
+// A base: raiders who hunt and find a wall closed until a cell of it opens, a guard who defends it, somebody at work, and a table on planks
+Object.assign(words, { p: 'planks', Q: 'quarry', R: 'rock', '^': 'spike_pit' });
+const base = plan(['RRRRRRRRRRRRRRRRRRRRRRRR', ...Array(3).fill('R,,,,,,,,,,,,H,,,,,,,,,R'), 'R,,,,,,,,,,,^H,,,,,,,Q,R', ...Array(2).fill('R,,,,,,,,,,,,H,,,,,,,,,R'), 'R,,,,,,,,,,,,H,,ppp,,,,R', 'R,,,,,,,,,,,,H,,ptp,,,,R', 'R,,,,,,,,,,,,H,,ppp,,,,R', 'RRRRRRRRRRRRRRRRRRRRRRRR']);
+out('Base', [{ do: 'place', inside: false, seed: 9, hour: 11, start: [18, 5, 1.57], ...base, under: base.cells.map(cell => (base.legend[cell] === 'table' ? base.legend.indexOf('planks') : 0)) },
+    { do: 'rules', own: true }, 'wait stands', party, 'wait 40', { do: 'guide', to: [14, 2], label: 'The guard' },
+    { do: 'spawn', id: 'guard', name: 'Swithwyn', look: 'guard', folk: { garment: 'armor', main: '#445566' }, side: 2, defends: true, talks: true, at: [14, 3], arms: { weapon: 'spear' } },
+    { do: 'spawn', id: 'miner', name: 'Hob', look: 'miner', folk: { main: '#7A5A3A' }, side: 2, talks: true, at: [16, 6], goes: [21, 4], work: 'mine' },
+    ...goblins(5, { at: [2, 8] }).map(one => ({ ...one, hunts: true })), 'wait 600', { do: 'cell', x: 13, y: 4, kind: 'grass' }]);
+// Hills, a terrace held by a wall, and stairs up to it that turn by themselves: `heights`, a digit for each cell. = and - are steps of stone and of timber
+const heights = ['0000000000000000', '0000000000000000', '0000123333211000', '0011233333332110', '0112233333333210', '0112233555533210', '0112233555533210', '0112233555533210', '0011223333332100', '0001112222221000', '0000011111100000', '0000000000000000'];
+const hills = ['T,,,,,,,,,,,,,,T', ',,,,,,__,,,,,,,,', ',,,,,,__,,,,T,,,', ',T,,,,==,,,,,,,,', ',,,,,,,,,,,,,,,,', ',,,,,,,HHHH,,,T,', ',,,,,,,H.tD-___,', ',T,,,,,HHHH,,,_,', ',,,,,,,,,,,,,,_,', ',,,,T,,,,T,,,,_,', ',,,,,,,,,,,,,,_,', 'T,,,,,,,,,,,,,_T'];
+words['='] = 'steps', words['-'] = 'timber_steps';
+out('Hills', [{ do: 'place', inside: false, hour: 10, seed: 4, start: [7, 11, 0], ...plan(hills), heights: heights.flatMap(row => [...row].map(Number)) }, 'wait stands', party, 'wait 60', { do: 'act', y: 1 }]);
 const tiles = (cx, cy) => Array.from({ length: 256 }, (_, i) => {
     const x = cx * 16 + (i % 16), y = cy * 16 + Math.floor(i / 16), sea = x < -6 ? 0 : x < -4 ? 1 : (x + y) % 23 < 7 ? 3 : 2;
     return [sea, sea === 0 ? 90 : sea === 1 ? 128 : 140, 0, sea > 1 && y === 5 ? 68 : 0, x === 9 && y === 4 ? 1 : 0];

@@ -51,7 +51,7 @@ export type Report =
     | { say: 'stands' }
     | { say: 'chunk'; x: number; y: number }
     | { say: 'cell'; id: string; x: number; y: number; led: boolean }
-    | { say: 'pose'; x: number; y: number; yaw: number; wind: number; fight: boolean; rides: boolean; wet: number }
+    | { say: 'pose'; x: number; y: number; yaw: number; pitch?: number; wind: number; fight: boolean; rides: boolean; wet: number }
     | { say: 'led'; id: string }
     /** Somebody of the party has gone from the stage (`on`), or has come back: only the one who is led is there while nothing threatens. */
     | { say: 'away'; id: string; on: boolean }
@@ -64,7 +64,71 @@ export type Report =
     | { say: 'sails'; on: boolean; why?: string }
     | { say: 'mouse'; on: boolean }
     /** Somebody has smashed the chest on a cell of the place: it counts as opened. Nothing else that breaks is told. */
-    | { say: 'broke'; x: number; y: number; kind: string };
+    | { say: 'broke'; x: number; y: number; kind: string }
+    /**
+     * The cell of the place the middle of the view rests on, on the ground or on what stands there, up to 12 m from the leader:
+     * beyond that the farthest one that way. -1, -1: the sky. Said when it changes, in places only.
+     */
+    | { say: 'aim'; x: number; y: number }
+    /** The leader has got to where `guide` led them. The guide has ended by itself. */
+    | { say: 'guided' }
+    /** The leader pushes against the end of where one can go: once for each push. */
+    | { say: 'edge'; of: 'sea' | 'land' };
+
+/** What `work` can be, in an order of that name and in the field of `spawn` and `move`. */
+export type WorkKind = 'chop' | 'mine' | 'dig' | 'cut' | 'build' | 'reap' | 'pick' | 'pluck' | 'fish' | 'kneel' | 'take';
+
+/** Leads the way to a cell of the place, or a tile of open country; without `to` it ends. A new one takes the place of the old one. */
+export interface GuideOrder extends Order {
+    do: 'guide';
+    to?: [number, number];
+    /** Shown with the distance at the edge of the picture while the end is out of view. */
+    label?: string;
+    /** It is a building: whoever is in any room of it is there. */
+    inside?: boolean;
+}
+
+/** Those of the party walk beside the leader for so many seconds, also while all is quiet. No ids, or 0 seconds: they go. */
+export interface WalkAlongOrder extends Order {
+    do: 'walkalong';
+    ids: string[];
+    seconds: number;
+    /** Somebody on the stage who has just joined: the first of `ids` comes where they stand, and they go in the same moment. */
+    instead?: string;
+}
+
+/** Fields of `spawn`, and of `move` for somebody who is there already. */
+export interface Errand {
+    /** Walks to this cell (a free one beside it, if nobody can stand there) and stays about. */
+    goes?: [number, number];
+    /** Keeps doing this work there, turned to the cell of `goes`. '' ends it. */
+    work?: WorkKind | '';
+}
+
+/** Fields of `spawn` and `stats`. */
+export interface Hunter {
+    /** Goes after the party and whoever stands with it from anywhere in the place, on the way around walls, without having to notice them first. */
+    hunts?: boolean;
+    /** Of side 2: stands with the party. They fight its foes by themselves near where they stand, and are fought by them. */
+    defends?: boolean;
+}
+
+/**
+ * Fields of `place`, for ground that is not flat (`native/README.md`, "Heights"; the rules are `game-map/utils/Relief.ts`).
+ * `steps` and `timber_steps` among its cells are flights of stairs, which turn to what there is to climb beside them.
+ */
+export interface Heights {
+    /** How high each cell lies, in steps of half a meter, coded as `cells`: a level, or `[level, how often]`. */
+    heights?: Array<number | [number, number]>;
+    /** What holds higher ground: rock, as in the wild. Without it a wall of cut stone. */
+    faces?: 'rock';
+}
+
+/** Field of `cell`. */
+export interface Leveled {
+    /** Somebody has dug its ground down or filled it up: how high it lies now, in the same steps. */
+    level?: number;
+}
 
 /** Which side somebody is on. */
 export const SIDE = { party: 0, foes: 1, others: 2 } as const;

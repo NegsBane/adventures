@@ -3,14 +3,18 @@
  *
  * The buildings a town is planned from, its inn and its shops, are rooms made of cells. Between
  * them lies grass, far more of it than a town has, so houses stand there on lots along the streets:
- * the engine takes any of its models that fits, with rooms, stairs and furniture of its own.
+ * the engine takes any of its models that fits, with rooms, stairs and furniture of its own. They stand
+ * in rows, a gap of one cell between them, as houses along a street do; what is around them and what
+ * grows on the rest of the ground is `Yards.ts`.
  */
 
 import { Position, Room } from '../../room-editor/types/Room';
 import { MapInstance } from '../../world/types/World';
 import { findPlacements } from '../../game-map/utils/Spawning';
+import { WALK_UP } from '../../game-map/utils/Relief';
 import { createRng, hashSeed } from '../../../shared/utils/Rng';
 import { layoutOf, type Layout } from './Places';
+import { drawnAs, townOf } from './Yards';
 
 /** A lot on the stage's cells. `door` is the way it looks: 0 south, 1 east, 2 north, 3 west. */
 export interface Home {
@@ -24,14 +28,21 @@ export interface Home {
 }
 
 /** What a house may stand on, and what people come to its door by. */
-const FREE = new Set(['grass', 'flowers', 'snow', 'sand']);
-const STREET = new Set(['path', 'cobbles', 'dirt', 'gravel', 'paving']);
+export const FREE = new Set(['grass', 'flowers', 'snow', 'sand', 'rubble']);
+export const STREET = new Set(['path', 'cobbles', 'dirt', 'gravel', 'paving']);
 /** What may lie right beside a lot: whoever goes around a house has room to. */
 const PASSABLE = new Set([...FREE, ...STREET]);
 
-/** So many cells of street for each house, and no more houses than this: each one is drawn. */
-const STREET_PER_HOME = 26;
-const MOST = 40;
+/**
+ * So many cells of street for each house, and no more houses than this: each one is drawn. A town of
+ * two and a half thousand cells of street had forty, and whoever stood on its square saw five.
+ */
+const STREET_PER_HOME = 13;
+const MOST = 84;
+/** How much the ground of a lot may rise from one side to the other, in levels. */
+const STEEPEST = 2;
+/** The longest row of houses that stand side by side. */
+const LONGEST_ROW = 5;
 
 /**
  * Kinds of house: how wide and deep the lot is, how often they come, how many a town has at most,
@@ -40,9 +51,9 @@ const MOST = 40;
 const KINDS = [
     { kind: 'Buildings/House', wide: 3, deep: 3, often: 9, most: MOST, from: 0 },
     { kind: 'Buildings/House', wide: 4, deep: 3, often: 8, most: MOST, from: 0 },
-    { kind: 'Buildings/TowerHouse', wide: 3, deep: 3, often: 2, most: 3, from: 8 },
-    { kind: 'Buildings/Barn', wide: 4, deep: 4, often: 2, most: 3, from: 0 },
-    { kind: 'Buildings/Shop', wide: 3, deep: 3, often: 2, most: 3, from: 10 },
+    { kind: 'Buildings/TowerHouse', wide: 3, deep: 3, often: 2, most: 5, from: 8 },
+    { kind: 'Buildings/Barn', wide: 4, deep: 4, often: 2, most: 5, from: 0 },
+    { kind: 'Buildings/Shop', wide: 3, deep: 3, often: 2, most: 6, from: 10 },
     { kind: 'Buildings/Smithy', wide: 4, deep: 3, often: 1, most: 1, from: 14 },
     { kind: 'Buildings/Tavern', wide: 4, deep: 4, often: 1, most: 1, from: 18 },
     { kind: 'Buildings/Temple', wide: 3, deep: 4, often: 1, most: 1, from: 14 }
@@ -59,7 +70,8 @@ export const hasHomes = (map: MapInstance): boolean => map.id.startsWith('city_'
  */
 export const homesOf = (map: MapInstance, templates: Map<string, Room>, layout: Layout): Home[] => {
     if (!hasHomes(map)) return [];
-    const { width, height, kinds } = layout;
+    const { width, height, kinds, heights } = layout;
+    const level = (x: number, y: number): number => heights?.[y * width + x] ?? 0;
     const kindAt = (x: number, y: number): string => (x < 0 || y < 0 || x >= width || y >= height ? 'void' : kinds[y * width + x]);
     const taken = new Uint8Array(width * height);
     findPlacements(map, templates).forEach(({ position }: { position: Position }) => {
@@ -75,6 +87,7 @@ export const homesOf = (map: MapInstance, templates: Map<string, Room>, layout: 
     const homes: Home[] = [];
 
     const fits = (x: number, y: number, w: number, h: number): boolean => {
+        let lowest = Infinity, highest = -Infinity;
         for (let cy = y - 1; cy <= y + h; cy++) {
             for (let cx = x - 1; cx <= x + w; cx++) {
                 const beside = cy < y || cx < x || cy === y + h || cx === x + w;
@@ -82,28 +95,50 @@ export const homesOf = (map: MapInstance, templates: Map<string, Room>, layout: 
                 /* 1: something lies there. 2: a house. No two of those touch. */
                 const here = taken[cy * width + cx];
                 if (here === 2 || (here === 1 && !beside)) return false;
+                lowest = Math.min(lowest, level(cx, cy));
+                highest = Math.max(highest, level(cx, cy));
+                /* And no ledge runs through it or around it: people walk around a house (`game-map/utils/Relief.ts`). */
+                if (heights && ((cx > x - 1 && Math.abs(level(cx, cy) - level(cx - 1, cy)) > WALK_UP)
+                    || (cy > y - 1 && Math.abs(level(cx, cy) - level(cx, cy - 1)) > WALK_UP))) return false;
             }
         }
-        return true;
+        /* A house stands level: on a steep slope it would stand in a pit. */
+        return highest - lowest <= STEEPEST;
     };
 
-    /* Tries in the order of chance, not every cell: a street keeps its gaps. */
-    for (let tries = streets.length * 3; tries > 0 && homes.length < wanted && streets.length > 0; tries--) {
-        const at = streets[rng.int(0, streets.length - 1)];
-        const side = SIDES[rng.int(0, 3)];
+    /** A house with its front to a street cell, if there is room for one. What it took is taken then. */
+    const build = (sx: number, sy: number, side: typeof SIDES[number]): Home | null => {
         const open = KINDS.filter(one => wanted >= one.from && (count.get(one.kind) ?? 0) < one.most);
         let draw = rng.next() * open.reduce((sum, one) => sum + one.often, 0);
         const { kind, wide, deep } = open.find(one => (draw -= one.often) < 0) ?? open[0];
         const w = side.dx === 0 ? wide : deep;
         const h = side.dx === 0 ? deep : wide;
         /* The street cell lies before the middle of the front. */
-        const sx = at % width, sy = Math.floor(at / width);
         const x = side.dx === 0 ? sx - Math.floor((w - 1) / 2) : side.dx < 0 ? sx - w : sx + 1;
         const y = side.dx === 0 ? (side.dy < 0 ? sy - h : sy + 1) : sy - Math.floor((h - 1) / 2);
-        if (!fits(x, y, w, h)) continue;
+        if (!STREET.has(kindAt(sx, sy)) || !fits(x, y, w, h)) return null;
         for (let cy = y; cy < y + h; cy++) for (let cx = x; cx < x + w; cx++) taken[cy * width + cx] = 2;
         count.set(kind, (count.get(kind) ?? 0) + 1);
-        homes.push({ kind, x, y, w, h, door: side.door, luck: rng.int(0, 99999) });
+        const home = { kind, x, y, w, h, door: side.door, luck: rng.int(0, 99999) };
+        homes.push(home);
+        return home;
+    };
+
+    /* Tries in the order of chance, not every cell: a street keeps its gaps. */
+    for (let tries = streets.length * 3; tries > 0 && homes.length < wanted && streets.length > 0; tries--) {
+        const at = streets[rng.int(0, streets.length - 1)];
+        const side = SIDES[rng.int(0, 3)];
+        let last = build(at % width, Math.floor(at / width), side);
+        /* Where there is one, the next stands beside it along the same street, one step away. */
+        for (let row = rng.int(1, LONGEST_ROW); last && row > 1 && homes.length < wanted; row--) {
+            const before: Home = last;
+            last = null;
+            for (let gap = 1; gap <= 4 && !last; gap++) {
+                last = side.dx === 0
+                    ? build(before.x + before.w + gap + 1, side.dy < 0 ? before.y + before.h : before.y - 1, side)
+                    : build(side.dx < 0 ? before.x + before.w : before.x - 1, before.y + before.h + gap + 1, side);
+            }
+        }
     }
     return homes;
 };
@@ -112,8 +147,8 @@ export const homesOf = (map: MapInstance, templates: Map<string, Room>, layout: 
 const drawn = new WeakMap<Room, Room>();
 
 /**
- * The same templates, but in the rooms of towns the houses stand as walls with a door, for the maps
- * in the corner and of the whole town. Only for drawing: the rules know the ground there as free.
+ * The same templates, but in the rooms of towns the houses stand as walls with a door, and the yards
+ * and trees around them are there, for the maps in the corner and of the whole town. Only for drawing: the rules know the ground there as free.
  */
 export const withHomes = (maps: MapInstance[], templates: Map<string, Room>): Map<string, Room> => {
     const towns = maps.filter(hasHomes);
@@ -127,7 +162,13 @@ export const withHomes = (maps: MapInstance[], templates: Map<string, Room>): Ma
         if (!shown) {
             const layout = layoutOf(map, templates);
             const cells = room.cells.map(row => [...row]);
-            homesOf(map, templates, layout).forEach(({ x, y, w, h, door }) => {
+            const { homes, yards } = townOf(map, templates, layout);
+            yards.forEach((kind, at) => {
+                const row = cells[Math.floor(at / layout.width) + layout.minY - instance.origin.y];
+                const x = at % layout.width + layout.minX - instance.origin.x;
+                if (row?.[x] && !row[x].placementType) row[x] = { ...row[x], type: drawnAs(kind) };
+            });
+            homes.forEach(({ x, y, w, h, door }) => {
                 const middle = [Math.floor((w - 1) / 2), Math.floor((h - 1) / 2)];
                 const [doorX, doorY] = [[middle[0], h - 1], [w - 1, middle[1]], [middle[0], 0], [0, middle[1]]][door];
                 for (let dy = 0; dy < h; dy++) {

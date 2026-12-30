@@ -28,6 +28,19 @@ export const putWork = (progress: number | undefined, work: number, needed: numb
     return { progress: after, done: after >= needed };
 };
 
+/**
+ * Whose name a piece of work is told under.
+ *
+ * The one of the party who is best at it sets the pace and makes the roll, wherever they are. On
+ * the flat map all of them are to be seen. In the live world only the leader is, and the log named
+ * somebody who was not there: so the leader works, and the best of them says how it is done. The
+ * numbers are the same.
+ */
+export const workedBy = (skilled: string, seen?: string): { name: string; advice: string } =>
+    (seen && seen !== skilled
+        ? { name: seen, advice: ` with ${skilled}${/s$/i.test(skilled) ? "'" : "'s"} advice` }
+        : { name: skilled, advice: '' });
+
 /** How many actions a job of this much work takes at one work an action. */
 export const actionsFor = (needed: number, perAction = WORK_PER_ACTION): number =>
     Math.ceil(needed / Math.max(perAction, Number.EPSILON));

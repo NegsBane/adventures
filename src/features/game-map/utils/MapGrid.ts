@@ -15,6 +15,7 @@ import { blockedCells } from '../../magic/utils/Ground';
 import { foundSecrets } from './Secrets';
 import { isBarred, workedCircuits } from './Mechanisms';
 import { occupies, spanOf, squareAt } from './Footprint';
+import { climbable, HighGround, levelIn } from './Relief';
 
 export interface MapGrid {
     /** The room instance covering a map-space position, if any. */
@@ -36,6 +37,14 @@ export interface MapGrid {
     stepCost?(position: Position): number;
     /** Whether any cell costs other than 1, so movement has to count costs rather than cells. */
     costed?: boolean;
+    /** How high a cell lies, in steps of half a meter (`Room.heights`). 0 on a flat map. */
+    levelAt?(position: Position): number;
+    /**
+     * Whether somebody walks from a cell to one beside it, as far as the heights go: up a slope, or
+     * by stairs, but not over a ledge (`Relief.climbable`). Absent on a flat map, where nothing is
+     * in the way.
+     */
+    climbs?(from: Position, to: Position): boolean;
 }
 
 const toLocal = (position: Position, room: MapInstanceRoom): Position => ({
@@ -147,6 +156,19 @@ export const buildMapGrid = (
         return occupant === null || occupant.id === ignoreEntityId;
     };
 
+    /* The heights, on a map that has some. A flat one asks nothing of them. */
+    const hilly = placed.some(({ template }) => template.heights !== undefined);
+    const high: HighGround = {
+        cellAt,
+        levelAt: position => {
+            for (const { room, template } of placed) {
+                const local = toLocal(position, room);
+                if (withinRoom(local, template)) return levelIn(template.heights, local.x, local.y);
+            }
+            return 0;
+        }
+    };
+
     const costs = instance.stepCosts ?? {};
     const costed = Object.keys(costs).length > 0;
 
@@ -155,6 +177,7 @@ export const buildMapGrid = (
         cellAt,
         entityAt,
         costed,
+        ...(hilly ? { levelAt: high.levelAt, climbs: (from: Position, to: Position) => climbable(high, from, to) } : {}),
         stepCost: position => costs[`${position.x},${position.y}`] ?? 1,
         isWalkable: position => walkableCell(position)
             && !hidden(position) && !barred(position),

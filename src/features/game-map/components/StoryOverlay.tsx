@@ -21,7 +21,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { PROLOGUE, PROLOGUE_TITLE, StoryScreen } from '../data/Prologue';
-import { Button } from '../../../shared';
+import { Button, useEscape } from '../../../shared';
 import './StoryOverlay.css';
 
 interface StoryOverlayProps {
@@ -94,12 +94,6 @@ export const StoryOverlay: React.FC<StoryOverlayProps> = ({
         panel.current?.focus();
 
         const onKeyDown = (event: KeyboardEvent): void => {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                onClose();
-                return;
-            }
-
             if (event.key === ' ' || event.key === 'Enter') {
                 event.preventDefault();
                 if (last) onClose(); else onward();
@@ -109,6 +103,8 @@ export const StoryOverlay: React.FC<StoryOverlayProps> = ({
         document.addEventListener('keydown', onKeyDown);
         return () => document.removeEventListener('keydown', onKeyDown);
     }, [last, onward, onClose]);
+
+    useEscape(onClose);
 
     if (!screen) return null;
 

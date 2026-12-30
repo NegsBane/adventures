@@ -25,7 +25,8 @@ import { DEN_TYPES } from '../data/Dens';
 import { baseDenSite } from '../data/BaseMap';
 import { BASE_CHUNK_SIZE, layerOf, parseKey } from './BaseTiles';
 import { PURPOSES, detectBuildings } from './Buildings';
-import { standingSpots, stationsAt } from './Stationing';
+import { stationsAt } from './Stationing';
+import { postsOf } from './Posts';
 import { roleOf } from './Roles';
 import { crewsOf, producersOf } from './Production';
 import { DOWN_CELLS, UP_CELLS, layerName } from './Layers';
@@ -62,16 +63,16 @@ const builtTiles = (base: Base, depth: number) => {
 };
 
 /** The landmarks of one layer of a base, in the groups the map lists them in. Empty groups are left out. */
-export const baseLandmarks = (base: Base, depth: number, people: Map<string, Character>): LandmarkGroup[] => {
+export const baseLandmarks = (base: Base, depth: number, people: Map<string, Character>, night = false): LandmarkGroup[] => {
     const groups: LandmarkGroup[] = [];
     const add = (group: string, items: Landmark[]) => {
         if (items.length > 0) groups.push({ group, items });
     };
 
     if (depth === 0) {
-        const spots = standingSpots(base);
+        const spots = postsOf(base, { people, night });
         add('Stationed here', stationsAt(base).flatMap(station => {
-            const at = spots.get(station.characterId);
+            const at = spots.get(station.characterId)?.at;
             const who = people.get(station.characterId);
             const role = roleOf(station);
             return at && who ? [{ id: `member:${who.id}`, name: who.name, detail: role ? ROLES[role].name : 'no role', at }] : [];

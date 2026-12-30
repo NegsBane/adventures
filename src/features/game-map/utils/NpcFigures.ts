@@ -16,7 +16,7 @@
  */
 
 import { hashSeed } from '../../../shared/utils/Rng';
-import { leaningOf } from '../data/Names';
+import { leaningOf, sexOfName } from '../data/Names';
 import { bodyFor, ClassDesign, Emblem, Garment, Headgear, Held, Offhand } from '../../sprites/data/Bodies';
 import { Hair, humanIn } from '../../sprites/data/Races';
 import { Figure } from '../../sprites/utils/Figures';
@@ -53,14 +53,14 @@ const DRESS: Record<string, Dress> = {
 };
 
 /**
- * Who they are drawn as: what their title says (*"a woman with a basket"*), or a beard, or else
- * worked out from their name — so the same person is the same every time.
+ * Who they are drawn as: what their title says (*"a woman with a basket"*), or else what their
+ * name says (`Names.sexOfName`) — so the same person is the same every time, and the texts that
+ * say *he* or *she* say the same.
  */
-const sexOf = (name: string, title: string | undefined, looks: NpcLooks): SpriteSex => {
+const sexOf = (name: string, title: string | undefined): SpriteSex => {
     const leaning = title ? leaningOf(title) : undefined;
     if (leaning) return leaning === 'feminine' ? 'female' : 'male';
-    if (looks.beard) return 'male';
-    return hashSeed(`figure-sex:${name}`) % 2 === 0 ? 'female' : 'male';
+    return sexOfName(name);
 };
 
 /** The portrait's four hair styles, as a figure's. */
@@ -109,14 +109,14 @@ const bodyOf = (looks: NpcLooks, sex: SpriteSex): ClassLook => {
 /** What a townsperson is drawn from, for whoever draws them another way (`live-world/utils/Looks.ts`). */
 export const npcMakings = (person: { name: string; title?: string; role?: string }) => {
     const looks = npcLooks(person.name, person.role);
-    const sex = sexOf(person.name, person.title, looks);
+    const sex = sexOf(person.name, person.title);
     return { looks, sex, dress: DRESS[looks.group] ?? DRESS.townsfolk, hair: HAIR[sex][looks.style] };
 };
 
 /** A townsperson's figure, and how far through a breath they are — see `Sprite.phase`. */
 export const npcFigure = (person: { name: string; title?: string; role?: string }): { figure: Figure; phase: number } => {
     const looks = npcLooks(person.name, person.role);
-    const sex = sexOf(person.name, person.title, looks);
+    const sex = sexOf(person.name, person.title);
     const race = humanIn({
         skin: looks.skin,
         hair: looks.hair,

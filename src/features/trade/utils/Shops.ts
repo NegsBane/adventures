@@ -25,6 +25,7 @@ import { Rng } from '../../../shared/utils/Rng';
 import { TownService } from './Services';
 import { PricingContext, priceFor, sellPriceFor, toCopper, fromCopper } from './Pricing';
 import { isAmmunition } from '../../items/utils/Ammunition';
+import { secondHand, worthOf } from '../../items/utils/Worth';
 import { atTier, isPlain, isVariant, rollTier, withinReach } from '../../items/utils/Tiers';
 
 /**
@@ -151,19 +152,11 @@ export const dealsIn = (item: Item, service: TownService): boolean => {
 };
 
 /**
- * A fallback for an item the catalogue never priced.
- *
- * Zero would let a shop give it away and let the party sell an unbounded number of them for
- * nothing, which is worse than a guess.
+ * What an item is worth before any market's mood: its catalogue price, or one worked out from what
+ * it is (`items/utils/Worth.ts`). Never nothing: a shop would give it away. Shared with a base's
+ * traders and contracts.
  */
-const DEFAULT_PRICE: Price = { gold: 0, silver: 5, copper: 0 };
-
-/** What an item is worth before any market's mood: its catalogue price, or the fallback. Shared with a base's traders and contracts. */
-export const basePriceOf = (item: Item): Price => {
-    const price = item.price;
-    if (!price) return DEFAULT_PRICE;
-    return toCopper(price) > 0 ? price : DEFAULT_PRICE;
-};
+export const basePriceOf = (item: Item): Price => worthOf(item);
 
 /** What the party pays for it here. */
 export const buyPriceFor = (item: Item, context: PricingContext): Price =>
@@ -171,7 +164,7 @@ export const buyPriceFor = (item: Item, context: PricingContext): Price =>
 
 /** What this shopkeeper will pay for it. */
 export const offerPriceFor = (item: Item, context: PricingContext): Price =>
-    sellPriceFor(basePriceOf(item), tradeTagFor(item), context);
+    sellPriceFor(fromCopper(toCopper(basePriceOf(item)) * secondHand(item)), tradeTagFor(item), context);
 
 export interface StockEntry {
     item: Item;

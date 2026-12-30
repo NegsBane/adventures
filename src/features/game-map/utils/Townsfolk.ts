@@ -21,7 +21,9 @@ import { Room } from '../../room-editor/types/Room';
 import { MapInstance } from '../../world/types/World';
 import { createRng } from '../../../shared/utils/Rng';
 import { describeNpc } from '../data/TownNpcs';
-import { findPlacements } from './Spawning';
+import { findPlacements, hasDeparted } from './Spawning';
+import { Quest } from '../../quests/types/Quest';
+import { nameGivers } from '../../quests/utils/QuestProgress';
 
 /** How many times a repeated name is drawn again before it is let stand. Never reached in practice. */
 const REDRAWS = 24;
@@ -81,3 +83,43 @@ export const townsfolkNames = (
 
     return names;
 };
+
+/** Who has each trade in a settlement, by name, in a fixed order. Nobody who has gone off with the party. */
+export const tradesHeld = (
+    maps: MapInstance[],
+    templates: Map<string, Room>,
+    seed: number
+): Map<string, string[]> => {
+    const names = townsfolkNames(maps, templates, seed);
+    const held = new Map<string, string[]>();
+    maps.flatMap(map => findPlacements(map, templates)
+        .filter(marker => marker.placement === 'npc_location' && !hasDeparted(map, marker.id)))
+        .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+        .forEach(marker => {
+            const role = roleOf(marker.properties);
+            const name = names.get(marker.id);
+            if (role && name) held.set(role, [...(held.get(role) ?? []), name]);
+        });
+    return held;
+};
+
+/**
+ * Every job, given by somebody who is really there.
+ *
+ * A job kept the name it was drawn with until the party next came to its town, and the board that
+ * is topped up on loading put the drawn names back: "Report back to Brannoc" in a town without a
+ * Brannoc. This goes over the jobs of every settlement whose maps the run has. The same list comes
+ * back when every name is right already.
+ */
+export const settleGivers = (
+    quests: Quest[],
+    maps: MapInstance[],
+    templates: Map<string, Room>,
+    seed: number
+): Quest[] => [...new Set(quests.filter(quest => quest.giver.role).map(quest => quest.giver.locationId))]
+    .reduce((named, locationId) => {
+        const here = maps.filter(map => map.locationId === locationId);
+        if (here.length === 0) return named;
+        const held = tradesHeld(here, templates, seed);
+        return nameGivers(named, locationId, role => held.get(role)?.[0], (role, name) => held.get(role)?.includes(name) ?? false);
+    }, quests);

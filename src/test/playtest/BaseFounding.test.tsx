@@ -2,7 +2,7 @@
  * Founding a base, played through the real game.
  *
  * The whole `GameMap` with its real saving: a party on open country with a Base Charter
- * presses *Found a base*, arrives on the new base's way out beside its camp, walks back out
+ * presses *Found a base*, is asked first and gives it a name, arrives on the new base's way out beside its camp, walks back out
  * to the overland, finds the base drawn there, and goes back in by its marker.
  */
 
@@ -35,7 +35,7 @@ jest.mock('../../features/bases/utils/BaseStorage', () => ({
     BaseStorage: jest.requireActual('./Storage').baseShelf
 }));
 
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, fireEvent, renderHook, screen, waitFor } from '@testing-library/react';
 import { sitDown, wholeCatalogue } from './Harness';
 import { useGameSession } from '../../features/game-map/hooks/useGameSession';
 import { buildMapGrid } from '../../features/game-map/utils/MapGrid';
@@ -113,13 +113,26 @@ it('founds a base, enters it, leaves by its way out, and goes back in from the o
 
     await table.settle(/Make camp/, 10_000);
 
+    /* Asked first: what it costs, what the ground is like, and where the nearest town is. Not here, and nothing is spent. */
+    expect(await table.press(/Found a base/, 'found a base')).toBe(true);
+    expect(await table.settle(/Found a base here\?/, 5_000)).toBe(true);
+    expect(table.shows(/It costs the Base Charter, which Wren carries/)).toBe(true);
+    expect(await table.press(/^Not here$/, 'think again')).toBe(true);
+    await pause(200);
+    expect(shelf.bases.size).toBe(0);
+    expect(shelf.characters.get('hero')?.inventory.items.some(one => one.itemId === charter.id)).toBe(true);
+
     /* Founded: the charter is spent, the base is saved, and the party stands inside it. */
     expect(await table.press(/Found a base/, 'found a base')).toBe(true);
+    await table.settle(/Found a base here\?/, 5_000);
+    fireEvent.change(screen.getByLabelText(/Its name/), { target: { value: '  Wren\'s   Rest ' } });
+    expect(await table.press(/^Found the base$/, 'found it')).toBe(true);
     await pause(800);
 
     expect(shelf.bases.size).toBe(1);
     const base = [...shelf.bases.values()][0];
     expect(base.position).toEqual(tile);
+    expect(base.name).toBe("Wren's Rest");
     expect(shelf.characters.get('hero')?.inventory.items.some(one => one.itemId === charter.id)).toBe(false);
 
     const inside = latestSession();

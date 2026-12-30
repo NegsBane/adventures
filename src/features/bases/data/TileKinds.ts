@@ -44,6 +44,11 @@ export interface TileKind {
     name: string;
     /** How it is drawn. */
     cell: CellType;
+    /**
+     * What stands there in the live world, by the stage's own word for it, where the flat map's
+     * picture would look like ground with nothing on it, or like something else (`LOOKS`).
+     */
+    look?: string;
     /** How long clearing it takes. */
     work: WorkSize;
     /** The skill that clears it, rolled when the clear finishes, and that speeds the work. */
@@ -90,8 +95,32 @@ const kind = (id: string, name: string, cell: CellType, work: WorkSize, how: Cle
     difficulty: how.difficulty,
     yields: how.yields.map(([item, weight]) => ({ item, weight })),
     den: how.den,
-    ...(how.open ? { open: true } : {})
+    ...(how.open ? { open: true } : {}),
+    ...(LOOKS[id] ? { look: LOOKS[id] } : {})
 });
+
+/*
+ * What still has to be cleared must look like something that is in the way. The flat map marks it
+ * with a frame; seen from where one stands, a glade of plain grass was an empty tile, and so was
+ * packed earth in a cave (found in play, 2026-12-30). Words of the stage: `native/README.md`.
+ *
+ * - Open land has tall dense grass on it, dry and pale on sand and snow. One walks through it.
+ * - Brush, shrubs and scrub are bushes grown into each other, a cactus is one, and reeds and a salt marsh stand as thick as a wall.
+ * - The wind's work is a drift: a dune on sand, a bank of snow on snow. Tar lies in a black pool.
+ * - Ore shows its veins, a log is a log, a well a well, a clay bank is dug clay, and a cave has a mouth.
+ * - Earth underground is a wall of it, like the stone beside it: nothing is seen through it.
+ */
+const LOOKS: Record<string, string> = {
+    tall_grass: 'meadow', meadow: 'meadow', glade: 'meadow', heath: 'meadow', snowfield: 'meadow', mudflat: 'meadow', beach: 'meadow', scree: 'meadow',
+    flat_sand: 'meadow',
+    brush: 'shrubs', shrubs: 'shrubs', scrub: 'shrubs', cactus: 'cactus', reeds: 'reeds', salt_marsh: 'reeds',
+    sand_dune: 'drift', snowdrift: 'drift', tar_seep: 'tar_pool',
+    pine: 'pine', rotting_log: 'node_wood', driftwood: 'node_wood',
+    ore_vein: 'node_ore', exposed_ore: 'node_ore', rich_ore: 'node_ore',
+    clay_bank: 'clay_pit', bog: 'roots', old_well: 'well',
+    cave_mouth: 'mine', tide_cave: 'mine', ice_cave: 'mine',
+    packed_earth: 'rock', set_piece_floor: 'rubble'
+};
 
 const W = 'woodcutting' as const;
 const M = 'mining' as const;

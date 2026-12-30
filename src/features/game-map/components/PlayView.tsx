@@ -27,7 +27,10 @@ import { buildMapGrid } from '../utils/MapGrid';
 import { isBedCell } from '../../bases/utils/Rest';
 import { ClearingWork, PlacingWork, PlannedWork, useBaseWork } from '../hooks/useBaseWork';
 import { WorkCard } from './WorkCard';
-import { Country, LivePlace, Offer, withHomes } from '../../live-world';
+import { TryList } from './TryList';
+import { triesOf, useTryList } from '../hooks/useTryList';
+import { AimHere, aimFrom, Country, LivePlace, Offer, withHomes, WorkKind } from '../../live-world';
+import { closesOn, inReach, LIVE_REACH } from '../../bases/utils/Sites';
 import { isThrown, spellToThrow } from '../../live-world/utils/LiveCombat';
 import { decideHostileAction } from '../utils/HostileAi';
 import { isClaimedElsewhere } from '../../../shared/utils/KeyTargets';
@@ -39,6 +42,9 @@ import {
 } from '../hooks/useDirectionalInput';
 import { describeTech } from '../utils/DualTechs';
 import { NpcPanel, TownContext } from '../../trade/components/NpcPanel';
+import { Moment } from '../utils/Greeting';
+import { NoticeBoardDialog } from './NoticeBoardDialog';
+import { TownGoal } from '../hooks/useTownWay';
 import { MapHudRenderer } from './MapHud';
 import { nameAtPower, spellOfItem } from '../../magic/utils/Power';
 import { inCatalogueOrder } from '../utils/SkillUses';
@@ -114,8 +120,8 @@ const IconButton: React.FC<{
     disabled?: boolean;
     /** A charge count, or anything else worth putting in the corner. */
     badge?: string | null;
-    /** The number key that presses it, in a fight — `docs/Combat-Experience.md`, 4d. */
-    hotkey?: number;
+    /** The number key that presses it, in a fight — `docs/Combat-Experience.md`, 4d. In words where it takes two: T, then 1. */
+    hotkey?: number | string;
     onClick: () => void;
 }> = ({ icon, name, reading, armed = false, disabled = false, badge, hotkey, onClick }) => (
     <button
@@ -124,7 +130,7 @@ const IconButton: React.FC<{
         disabled={disabled}
         title={`${name} — ${reading}${hotkey ? ` [${hotkey}]` : ''}`}
         aria-label={`${name}. ${reading}`}
-        aria-keyshortcuts={hotkey ? String(hotkey) : undefined}
+        aria-keyshortcuts={typeof hotkey === 'number' ? String(hotkey) : undefined}
         /*
          * Hands the focus back after it has done its job.
          *
@@ -248,6 +254,13 @@ interface PlayViewProps {
     camp?: { terms: CampTerms; onRested: () => void };
     /** The log so far, carried into this map rather than begun again. See `usePlaySession`. */
     initialLog?: PlayLogEntry[];
+    /** Whether that log is what a save kept. See `usePlaySession`. */
+    resumed?: boolean;
+    /** The kind of day it is in this town: what people say of it (`utils/Greeting.ts`). */
+    moment?: Moment | null;
+    /** Leads the way to somebody in this town, and says which way a place in the world is. */
+    onLeadTo?: (goal: TownGoal) => void;
+    wayTo?: (locationId: string) => string | null;
     /** Ring the reachable cells — see `DungeonView.showRange`. On unless told otherwise. */
     showRange?: boolean;
     /** How fast the enemy's turns are played out — see `EnemyPace`. */
@@ -283,6 +296,8 @@ interface PlayViewProps {
      * opened a den or sprang a hazard.
      */
     clearing?: ClearingWork;
+    /** What working on a tile looks like, for whoever is seen at it in the live world (`bases/utils/Motions.ts`). */
+    motionOf?: (position: Position) => WorkKind;
     /** Open the base's store, from beside its chest. Passed only at a base. */
     onOpenStore?: () => void;
     /** At a base: sleep in a bed, clicked from beside it (`bases/utils/Rest.ts`). */
@@ -427,12 +442,17 @@ export const PlayView: React.FC<PlayViewProps> = ({
     onActorChange,
     camp,
     initialLog,
+    resumed,
+    moment,
+    onLeadTo,
+    wayTo,
     showRange = true,
     enemyPace = 'normal',
     onDescend,
     onFragmentFound,
     onLeave,
     clearing,
+    motionOf,
     onOpenStore,
     onRest,
     onOpenBuild,
@@ -461,7 +481,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
         session, templates, charactersById, items, onSessionChange, onCharacterChange,
         onRecruit, onEnemyDefeated, onInventoryChanged, onCoinFound, onDescend, onFragmentFound,
         onBossPlaced, onLocationCleared, onItemMinted, onCaptainPlaced, onQuarterCleared,
-        arrivalNote, initialLog, camp: camp?.terms, siege, live
+        arrivalNote, initialLog, resumed, moment, camp: camp?.terms, siege, live
     });
 
     useEffect(() => { onCombatChange?.(play.inCombat); }, [play.inCombat, onCombatChange]);
@@ -694,13 +714,33 @@ export const PlayView: React.FC<PlayViewProps> = ({
     const jobFrom = useRef<Position | null>(null);
     const [clearTick, setClearTick] = useState(0);
     /* The tile last worked, and when, for its dust; and the worker's swing (`figureActions`). */
-    const [worked, setWorked] = useState<{ at: Position; tick: number } | null>(null);
+    const [worked, setWorked] = useState<{ at: Position; tick: number; kind?: WorkKind } | null>(null);
+    /* What kind of work the last stroke was. Asked before it: afterwards the tree may be gone. */
+    const motion = useRef<WorkKind | undefined>(undefined);
+    const motionNow = useRef(motionOf);
+    motionNow.current = motionOf;
+    const watched = useCallback(<T,>(work: (at: Position) => T) => (at: Position): T => {
+        motion.current = motionNow.current?.(at);
+        return work(at);
+    }, []);
     const [workActions, setWorkActions] = useState<Record<string, FigureAction>>({});
     /* In the live world: marks, rows, plans built in passing, and the card that says what is there (`useBaseWork`). */
+    /* Where what is placed would go, asked once for the frame, the card and the key (`live-world/utils/Aiming.ts`). */
+    const feet = activeEntity?.position;
+    const closes = useMemo(() => (live && play.map ? closesOn(buildMapGrid(play.map, templates)) : undefined), [live, play.map, templates]);
+    /** Whether the party can work on a tile from where it stands, as the work itself asks. */
+    const reaches = (at: Position): boolean => !!feet && inReach([feet], at, LIVE_REACH, closes);
+    const aimHere = live && placing && feet ? (target: Position) => aimFrom({
+        aimAt: placing.aim, feet, target, byHand: placing.mode === 'build', reaches
+    }) : undefined;
     const baseWork = useBaseWork({
-        live, map: play.map, inCombat: play.inCombat, job: clearingJob, clearing, planned, placing, onOpenBuild, hazardHints,
+        live, map: play.map, inCombat: play.inCombat, job: clearingJob, placing, onOpenBuild, hazardHints,
+        clearing: clearing && { ...clearing, work: watched(clearing.work) },
+        planned: planned && { ...planned, work: watched(planned.work) },
         stopJob: () => setClearingJob(null),
-        onStroke: at => setWorked({ at, tick: Date.now() })
+        onStroke: at => setWorked({ at, tick: Date.now(), kind: motion.current }),
+        aimHere,
+        closes
     });
     /* What a clear gave, said over the leader in the live world as the tile comes down. */
     const [gave, setGave] = useState<{ text: string; tick: number } | null>(null);
@@ -760,7 +800,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
              */
             const target = clearingJob.at;
             const at = (clearingJob.kind === 'clear' ? clearingRef.current?.nextTile?.(target) : null) ?? target;
-            const result = work(at);
+            const result = watched(work)(at);
             setClearTick(tick => tick + 1);
             /*
              * Seen working: the worker swings at it, and dust comes off the tile — each action
@@ -768,7 +808,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
              */
             if (result === 'working' || result === 'cleared' || result === 'built' || result === 'halted') {
                 const now = Date.now();
-                setWorked({ at, tick: now });
+                setWorked({ at, tick: now, kind: clearingJob.kind === 'use' ? undefined : motion.current });
                 if (activeEntity) setWorkActions({ [activeEntity.id]: { kind: 'skill', at: now } });
             }
 
@@ -824,7 +864,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
             play.stepToward(beside);
         }, CLEAR_STEP_MS);
         return () => window.clearTimeout(timer);
-    }, [clearingJob, clearTick, play, activeEntity, templates, waypointOpen]);
+    }, [clearingJob, clearTick, play, activeEntity, templates, waypointOpen, watched]);
 
     const handleInteract = useCallback(() => {
         if (aimingSkill && actor) {
@@ -1206,6 +1246,15 @@ export const PlayView: React.FC<PlayViewProps> = ({
         /* In the catalogue's order, not the order found — see `inCatalogueOrder`. */
         return inCatalogueOrder([...byUse.values()]);
     }, [actor, play]);
+
+    /* In the live world with keys of their own, because there the mouse is the world's: see `TryList`. */
+    const tries = useMemo(() => (live ? triesOf(skillOffers, iconForUse) : []), [live, skillOffers]);
+    const tryIt = (useId: string, skillId: string) => play.attemptSkill(useId, skillId, liveAhead.current ?? actor?.position ?? { x: 0, y: 0 });
+    const trying = useTryList({ enabled: live, tries, onPick: one => tryIt(one.useId, one.skillId) });
+    const tryKeyOf = (useId: string, skillId: string): string | undefined => {
+        const at = tries.findIndex(one => one.useId === useId && one.skillId === skillId);
+        return at >= 0 ? `T ${at + 1}` : undefined;
+    };
 
     /*
      * Companions who fight alone — `docs/Combat-Experience.md`, 4f, and `Character.fightsAlone`.
@@ -1662,11 +1711,14 @@ export const PlayView: React.FC<PlayViewProps> = ({
     };
 
     /** What the live world offers with the E key on a cell close by: whatever a click on it would do. */
-    const offerAt = (at: Position): Offer | null => {
+    const offerAt = (at: Position, aim?: AimHere): Offer | null => {
         if (!play.map) return null;
         if (placing) {
             const name = placing.name.toLowerCase();
-            /* Red says no already; asked all the same, the game says why. */
+            /* Too far to build now: planned there, and the party builds it as it comes near. */
+            if (aim?.far && placing.plan) {
+                return { label: `Plan here: ${name}`, run: () => { if (placing.plan!(at)) { baseWork.placedAt(at); baseWork.follow(); } } };
+            }
             const label = placing.mode === 'remove' ? 'Take this down'
                 : placing.mode === 'plan' ? `Plan here: ${name}`
                     : placing.mode === 'stamp' ? `Stamp here: ${placing.name}` : `Build here: ${name}`;
@@ -1675,6 +1727,19 @@ export const PlayView: React.FC<PlayViewProps> = ({
         const type = buildMapGrid(play.map, templates).cellAt(at)?.type;
         const run = () => handleCellClick(at);
         const somebody = stationed?.people.get(`${at.x},${at.y}`);
+        /* Work further off than the party reaches is marked, or done as they come near. All else is done from beside it. */
+        const off = activeEntity ? stride(activeEntity.position, at) : 0;
+        if (off > 1 && !reaches(at)) {
+            const plan = planned?.site?.(at)?.site;
+            if (plan) return plan.refusal || baseWork.following ? null : { label: `${plan.doing} as you come near`, run: baseWork.follow };
+            const site = clearing?.canClear(at) ? clearing.site?.(at) : null;
+            return !site || site.refusal || baseWork.marks.includes(`${at.x},${at.y}`) ? null
+                : { label: `Mark the ${site.title.toLowerCase()}`, run: () => baseWork.mark(at) };
+        }
+        if (off > 1) {
+            const work = planned?.at(at) ? planned.site?.(at)?.site.doing ?? `Work on the ${planned.at(at)}` : clearing?.canClear(at) ? clearingLabel(at) : null;
+            return work ? { label: work, run } : null;
+        }
         const label = onOpenStore && type === 'chest' ? 'Open the store'
             : somebody ? null
                 : stairs?.at(at) ?? (waypoint && waypoint.at(at).length > 0 ? 'Use the waypoint' : null)
@@ -2142,14 +2207,16 @@ export const PlayView: React.FC<PlayViewProps> = ({
                         stationed={stationed?.people}
                         onSpeak={stationed?.onSpeak}
                         offerAt={offerAt}
-                        aimAt={placing?.aim}
+                        aimAt={aimHere}
+                        workReach={LIVE_REACH}
                         marked={marked}
                         onAim={baseWork.onAim}
                         working={worked}
                         said={gave}
-                        overlay={baseWork.card && <WorkCard card={baseWork.card} />}
+                        overlay={<>{baseWork.card && <WorkCard card={baseWork.card} />}{trying && <TryList tries={tries} />}</>}
                         castRef={liveCast}
                         aheadRef={liveAhead}
+                        siege={siege}
                     />
                 ) : <DungeonView
                     instance={frame?.map ?? play.map}
@@ -2452,8 +2519,9 @@ export const PlayView: React.FC<PlayViewProps> = ({
                             armed={armed?.kind === 'skill' && armed.id === use.id
                                 && armed.skillId === skill.id}
                             disabled={play.inCombat && !play.turnState?.actionAvailable}
+                            hotkey={tryKeyOf(use.id, skill.id)}
                             onClick={() => (live
-                                ? play.attemptSkill(use.id, skill.id, liveAhead.current ?? actor?.position ?? { x: 0, y: 0 })
+                                ? tryIt(use.id, skill.id)
                                 : setArmed(armed?.kind === 'skill'
                                     && armed.id === use.id && armed.skillId === skill.id
                                     ? null
@@ -2578,6 +2646,17 @@ export const PlayView: React.FC<PlayViewProps> = ({
                     <span className="camp-night-sleep" aria-hidden="true">Z z z</span>
                     <p className="camp-night-words">The night passes…</p>
                 </div>
+            )}
+
+            {play.board && session && onLeadTo && (
+                <NoticeBoardDialog
+                    board={play.board}
+                    session={session}
+                    templates={templates}
+                    onLead={onLeadTo}
+                    wayTo={wayTo}
+                    onClose={play.closeBoard}
+                />
             )}
 
             {play.conversation && town && (

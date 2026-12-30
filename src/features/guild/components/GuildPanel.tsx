@@ -13,6 +13,7 @@ import { generateGuildRoster, canAfford, HireOffer } from '../utils/HireGenerati
 import { formatPrice, Price } from '../../items/types/Item';
 import { Party, PARTY_LIMITS } from '../../party/types/Party';
 import { createRng } from '../../../shared/utils/Rng';
+import { CharacterPortrait } from '../../sprites/components/CharacterPortrait';
 import { Button } from '../../../shared';
 
 interface GuildPanelProps {
@@ -251,6 +252,7 @@ export const GuildPanel: React.FC<GuildPanelProps> = ({
 
                         return (
                             <li key={offer.key} className="hire-offer">
+                                <CharacterPortrait character={offer.character} className="hire-face" />
                                 <div className="hire-details">
                                     <span className="hire-name">
                                         {offer.character.name}

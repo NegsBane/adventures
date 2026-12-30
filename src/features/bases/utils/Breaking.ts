@@ -38,7 +38,7 @@ import { Base, BaseTile } from '../types/Base';
 import { MaterialChoice, TileCategory, TileRecipe, materialChoice, tileRecipe } from '../data/TileRecipes';
 import { materialTier } from '../data/Materials';
 import { BASE_CHUNK_SIZE, layerOf, layersOf, parseKey, setTile, storedTile, tileKey } from './BaseTiles';
-import { WORK, putWork } from './Work';
+import { WORK, putWork, workedBy } from './Work';
 import { isWayBetween } from './Layers';
 import { MaterialSource, bestBuilder, buildWorkPerAction, materialShortfall, takeMaterials } from './Construction';
 import { Character } from '../../character-builder/types/Character';
@@ -197,7 +197,7 @@ export type RepairStep =
     | { status: 'repaired'; base: Base; builder: Character; changed: Character[]; entry: string };
 
 /** One action of the party's work on a broken tile, and the repair if that finishes it. */
-export const repairStep = (options: MaterialSource & { depth: number; position: Position }): RepairStep => {
+export const repairStep = (options: MaterialSource & { depth: number; position: Position; seen?: string }): RepairStep => {
     const broken = brokenAt(options.base, options.depth, options.position);
     if (!broken) return { status: 'refused', reason: 'There is nothing broken here.' };
     const cost = repairChoice(broken.choice);
@@ -214,11 +214,12 @@ export const repairStep = (options: MaterialSource & { depth: number; position: 
         return { status: 'working', base: setTile(options.base, options.depth, anchor, { ...tile, progress: job.progress }), builder, progress: job.progress, needed };
     }
     const taken = takeMaterials(cost, options);
+    const by = workedBy(builder.name, options.seen);
     return {
         status: 'repaired',
         base: repairTile(taken.base, options.depth, anchor),
         builder,
         changed: taken.changed,
-        entry: `${builder.name} mends the ${broken.choice.name.toLowerCase()}.`
+        entry: `${by.name} mends the ${broken.choice.name.toLowerCase()}${by.advice}.`
     };
 };

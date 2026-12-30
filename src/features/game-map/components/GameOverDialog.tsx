@@ -5,8 +5,9 @@
  * `GameSession.onDefeat`. Closing it is what ends the run (`useGameSession.endRun`), so a
  * reload while it is open shows it again rather than losing it.
  *
- * Nothing on it is clickable but the way on, and Escape and Enter both take it. It is not a
- * dialog with a cancel: the party has fallen, and there is nowhere to go back to.
+ * Nothing on it is clickable but the way on, and Enter takes it too. Escape does nothing: it is
+ * not a dialog with a cancel, there is nowhere to go back to, and whoever presses it in the fight
+ * that kills them would never see how the run went.
  */
 
 import React, { useEffect, useRef } from 'react';
@@ -14,7 +15,7 @@ import { Character } from '../../character-builder/types/Character';
 import { CharacterPortrait } from '../../sprites/components/CharacterPortrait';
 import { RunStats, epitaphFor } from '../../party/utils/HallOfFame';
 import { formatPrice } from '../../items/types/Item';
-import { Button } from '../../../shared';
+import { Button, useEscape } from '../../../shared';
 import './RunEnd.css';
 
 interface GameOverDialogProps {
@@ -26,6 +27,9 @@ interface GameOverDialogProps {
     onContinue: () => void;
 }
 
+/** A key pressed sooner than this was meant for the fight, not for a screen nobody could have read. */
+const UNREAD_MS = 1500;
+
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
 export const GameOverDialog: React.FC<GameOverDialogProps> = ({
@@ -33,16 +37,22 @@ export const GameOverDialog: React.FC<GameOverDialogProps> = ({
 }) => {
     const panel = useRef<HTMLDivElement | null>(null);
 
+    const goOn = useRef(onContinue);
+    goOn.current = onContinue;
     useEffect(() => {
         panel.current?.focus();
+        const since = performance.now();
         const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key !== 'Escape' && event.key !== 'Enter') return;
+            /* On its button, Enter presses that. A key held since before repeats, and is no answer either. */
+            if (event.key !== 'Enter' || event.target instanceof HTMLButtonElement) return;
             event.preventDefault();
-            onContinue();
+            if (!event.repeat && performance.now() - since >= UNREAD_MS) goOn.current();
         };
         document.addEventListener('keydown', onKeyDown);
         return () => document.removeEventListener('keydown', onKeyDown);
-    }, [onContinue]);
+    }, []);
+    /* It hears Escape, so that nothing under it does. */
+    useEscape(() => undefined);
 
     const tally: Array<{ value: React.ReactNode; label: string; headline?: boolean }> = [
         { value: stats.daysSurvived, label: plural(stats.daysSurvived, 'Day survived', 'Days survived'), headline: true },

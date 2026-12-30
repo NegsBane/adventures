@@ -83,13 +83,13 @@ describe('trying a step away from its place', () => {
 
     it('is not offered, and says where it can be', () => {
         panel('loc_barrow');
-        const button = screen.getByRole('button', { name: 'Try it' });
+        const button = screen.getByRole('button', { name: /^Try it/ });
         expect(button).toBeDisabled();
         expect(button).toHaveAttribute('title', 'Only at the Black Bastion (44 tiles east)');
     });
 
     it('is offered there', () => {
         panel('loc_bastion');
-        expect(screen.getByRole('button', { name: 'Try it' })).toBeEnabled();
+        expect(screen.getByRole('button', { name: /^Try it/ })).toBeEnabled();
     });
 });

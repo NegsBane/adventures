@@ -49,7 +49,7 @@ import { Base } from '../types/Base';
 import { TileKind, tileKind } from '../data/TileKinds';
 import { generatedTileAt, seenTiles } from '../data/BaseMap';
 import { isCleared, layerOf, setTile, storedTile, tileKey, visibleTiles } from './BaseTiles';
-import { WORK, WORK_PER_ACTION, putWork } from './Work';
+import { WORK, WORK_PER_ACTION, putWork, workedBy } from './Work';
 import { toolShortfall, crudeToolFor } from '../data/Tools';
 import { wearOne } from '../../items/utils/Wear';
 import { absorbAt, overlandKey, overlandTileAt } from './Overland';
@@ -213,6 +213,8 @@ export const clearStep = (options: {
     claimed?: Map<string, string>;
     /** Shares of yield more than the roll gives: a base's Mining team on a mining clear (`Roles.ts`). */
     extraShares?: number;
+    /** Who is seen at the work, by name, where only one of the party is (`Work.workedBy`). */
+    seen?: string;
 }): ClearingStep => {
     const { base, depth, position, members, items, roll = Math.random } = options;
     const kind = clearableAt(base, depth, position);
@@ -303,6 +305,7 @@ export const clearStep = (options: {
         ? found.map(one => (one.quantity > 1 ? `${one.quantity} × ${one.item.name}` : one.item.name)).join(', ')
         : 'nothing worth keeping';
     const how = `${SKILLS[kind.skill].name}, ${describeRoll(check.rolled)}`;
+    const by = workedBy(who.name, options.seen);
 
     return {
         status: 'cleared',
@@ -313,8 +316,8 @@ export const clearStep = (options: {
         succeeded: check.success,
         found,
         entry: (check.success
-            ? `${who.name} clears the ${kind.name}: ${listed} (${how}).`
-            : `${who.name} clears the ${kind.name}, but makes a poor job of it: ${listed} (${how}).`) + broke,
+            ? `${by.name} clears the ${kind.name}${by.advice}: ${listed} (${how}).`
+            : `${by.name} clears the ${kind.name}${by.advice}, but makes a poor job of it: ${listed} (${how}).`) + broke,
         ...(toolHolder ? { toolHolder } : {}),
         /* Only a level gained is worth a line, as with a harvest. */
         progress: check.skillProgression?.skillUsed?.leveledUp

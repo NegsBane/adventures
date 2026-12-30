@@ -140,7 +140,7 @@ it('shows what a base makes and who makes it, brings it in overnight, and lets t
     act(() => { fireEvent.change(screen.getByLabelText('Keep at least this much Coal'), { target: { value: '5' } }); });
     await pause(300);
     expect(now().keep).toEqual({ Coal: 5 });
-    expect(await table.press(/✕/, 'close production', 2_000)).toBe(true);
+    expect(await table.press(/^Close$/, 'close production', 2_000)).toBe(true);
 
     /* A night in the bedroll: the quarry brings its stone in. */
     const bedroll = startingLayout().bedroll;

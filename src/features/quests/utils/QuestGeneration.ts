@@ -1,11 +1,9 @@
 /**
  * Composite quest generation.
  *
- * Motivators and **jobs** are drawn from separate tables and paired, which is the whole
- * point: the same errand behind a sick child and behind a debt collector are different
- * quests. Pairing eleven motivators with thirty job shapes gives three hundred and thirty
- * combinations from two small tables, which is what keeps generated content from reading as
- * formulaic.
+ * Motivators and **jobs** are written in separate tables and paired: the same errand behind an
+ * impatient buyer and behind a debt collector are different quests. Each job names the reasons
+ * that can be behind it (`data/Motivators.ts`), so that the pair always makes sense together.
  *
  * ## What changed when jobs became lists of steps
  *
@@ -41,6 +39,9 @@ import {
     QUEST_TEMPLATES, QuestTemplate, QuestWorld, QuestSite
 } from '../data/Templates';
 
+import { MOTIVATORS, MOTIVATORS_BY_ID, MotivatorTemplate } from '../data/Motivators';
+import { plural } from '../../../shared/utils/Words';
+
 export type { QuestSite } from '../data/Templates';
 export { QUEST_ROLES, templatesForRole } from '../data/Templates';
 
@@ -49,103 +50,6 @@ const GIVER_NAMES = [
     'Godric', 'Hereward', 'Leofric', 'Mildgyth', 'Osgar', 'Wulfstan'
 ];
 
-/**
- * Motivator templates.
- *
- * `{giver}` is filled with the NPC's name. Every entry carries both outcomes, because the
- * failure branch is what gives the work weight — the vision's "if you fail, the daughter
- * dies, and that NPC now hates your party".
- */
-const MOTIVATORS: Array<Omit<Motivator, 'summary'> & { template: string }> = [
-    {
-        id: 'sick_child',
-        template: "{giver}'s daughter has been feverish for nine days.",
-        successOutcome: 'The fever breaks. {giver} will not forget it.',
-        failureOutcome: '{giver} buried her on a cold morning, and knows you did not come.',
-        successDisposition: 3,
-        failureDisposition: -4
-    },
-    {
-        id: 'debt',
-        template: '{giver} owes money to people who do not send letters twice.',
-        successOutcome: 'The debt is settled. {giver} breathes again.',
-        failureOutcome: 'They came for {giver} in the night. Nobody asks where.',
-        successDisposition: 2,
-        failureDisposition: -3
-    },
-    {
-        id: 'winter_stores',
-        template: '{giver} is short of stores and winter is not waiting.',
-        successOutcome: 'The stores hold. {giver} sees the season out.',
-        failureOutcome: '{giver} ate badly and lost two of the household.',
-        successDisposition: 2,
-        failureDisposition: -2
-    },
-    {
-        id: 'missing_brother',
-        template: "{giver}'s brother went out to the old places and did not come back.",
-        successOutcome: '{giver} has an answer at last, which is more than most get.',
-        failureOutcome: '{giver} still sets a place at the table. You could have told them.',
-        successDisposition: 3,
-        failureDisposition: -3
-    },
-    {
-        id: 'shrine',
-        template: '{giver} keeps a shrine nobody else attends any more.',
-        successOutcome: 'The lamps are lit again, and {giver} counts you a friend of it.',
-        failureOutcome: 'The shrine went dark. {giver} says nothing, which is worse.',
-        successDisposition: 2,
-        failureDisposition: -2
-    },
-    {
-        id: 'reputation',
-        template: '{giver} has been called a coward once too often.',
-        successOutcome: '{giver} walks the market like a person again.',
-        failureOutcome: 'The name stuck. {giver} blames you for the half of it you owned.',
-        successDisposition: 2,
-        failureDisposition: -2
-    },
-    {
-        id: 'oath',
-        template: '{giver} swore something rash and has run out of ways to avoid it.',
-        successOutcome: 'The oath is kept. {giver} is lighter for it.',
-        failureOutcome: '{giver} is forsworn, and everybody knows who helped them fail.',
-        successDisposition: 3,
-        failureDisposition: -3
-    },
-    {
-        id: 'levy',
-        template: '{giver} has been assessed for a levy they cannot possibly meet.',
-        successOutcome: 'The assessment is answered. {giver} keeps the roof over them.',
-        failureOutcome: 'They took the house. {giver} works someone else\'s land now.',
-        successDisposition: 2,
-        failureDisposition: -3
-    },
-    {
-        id: 'inheritance',
-        template: '{giver} stands to inherit, if anyone can prove where the old man went.',
-        successOutcome: '{giver} signs for it, and remembers who made that possible.',
-        failureOutcome: 'The claim lapsed to a cousin. {giver} took it badly, and personally.',
-        successDisposition: 3,
-        failureDisposition: -2
-    },
-    {
-        id: 'apprentice',
-        template: "{giver}'s apprentice ran off, and the work will not do itself.",
-        successOutcome: 'The bench is manned again. {giver} says you have a trade if you want it.',
-        failureOutcome: '{giver} closed the shop. Two families lost a living by it.',
-        successDisposition: 2,
-        failureDisposition: -2
-    },
-    {
-        id: 'rumour',
-        template: '{giver} has heard a thing about the old places and cannot let it alone.',
-        successOutcome: '{giver} has the truth of it, and tells it badly to everyone.',
-        failureOutcome: '{giver} went to look themselves. They have not come back.',
-        successDisposition: 2,
-        failureDisposition: -3
-    }
-];
 /**
  * The standing a `standing` step asks for.
  *
@@ -158,8 +62,9 @@ export const WARM_STANDING = 8;
 const fill = (template: string, giverName: string): string =>
     template.replace(/\{giver\}/g, giverName);
 
-const buildMotivator = (rng: Rng, giverName: string): Motivator => {
-    const template = rng.pick(MOTIVATORS);
+const buildMotivator = (rng: Rng, giverName: string, motives: string[]): Motivator => {
+    const fitting = motives.map(id => MOTIVATORS_BY_ID.get(id)).filter((one): one is MotivatorTemplate => one !== undefined);
+    const template = rng.pick(fitting.length > 0 ? fitting : MOTIVATORS);
     return {
         id: template.id,
         summary: fill(template.template, giverName),
@@ -203,7 +108,8 @@ const buildSteps = (template: QuestTemplate, world: QuestWorld): QuestStep[] | n
 /** The title, with whatever the steps turned out to be about written into it. */
 const titleFor = (template: QuestTemplate, steps: QuestStep[]): string => {
     const place = steps.find(step => step.locationName)?.locationName;
-    const quarry = steps.find(step => step.targetRaceName)?.targetRaceName;
+    const hunted = steps.find(step => step.targetRaceName);
+    const quarry = hunted?.targetRaceName && (hunted.required > 1 ? plural(hunted.targetRaceName) : hunted.targetRaceName);
 
     return template.title
         .replace(/\{place\}/g, place ?? 'the old places')
@@ -270,6 +176,11 @@ export interface QuestGenerationOptions {
      * asked what it is offering. Absent means everything the town has.
      */
     roles?: string[];
+    /**
+     * Who has each trade here, by name, so that a job is somebody's from the start: the person the
+     * street names, and not one out of a list of its own. See `game-map/utils/Townsfolk.ts`.
+     */
+    holders?: ReadonlyMap<string, string[]>;
 }
 
 /**
@@ -281,7 +192,7 @@ export interface QuestGenerationOptions {
 export const generateQuestsForLocation = (options: QuestGenerationOptions): Quest[] => {
     const {
         rng, locationId, locationName, partyLevel = 1, count = 4, faction,
-        sites = [], towns = [], roster = [], roles, avoidNames = []
+        sites = [], towns = [], roster = [], roles, avoidNames = [], holders
     } = options;
 
     /* The pool with the party's names taken out, compared on the first word and without case. */
@@ -343,7 +254,7 @@ export const generateQuestsForLocation = (options: QuestGenerationOptions): Ques
 
     for (let index = 0; index < count; index += 1) {
         const stream = rng.derive(`quest:${index}`);
-        const giverName = stream.derive('giver').pick(givers);
+        const drawnName = stream.derive('giver').pick(givers);
 
         const world: QuestWorld = {
             rng: stream.derive('world'),
@@ -426,6 +337,26 @@ export const generateQuestsForLocation = (options: QuestGenerationOptions): Ques
 
         const { template, steps } = built;
 
+        /*
+         * Whose door to knock on — and it has to be a door this town has.
+         *
+         * Drawn from the trades the template posts to **that the settlement
+         * actually contains**, rather than from the template's whole list.
+         * Filtering the templates alone was not enough and the measurement said
+         * so plainly: 191 of 312 jobs came out posted by somebody who was not in
+         * the town, because a template qualifies if *any* of its four trades is
+         * present and the draw then picked freely among all four.
+         */
+        const role = fromGuild
+            ? 'guildmaster'
+            : stream.derive('role').pick(
+                roles
+                    ? template.roles.filter(one => roles.includes(one))
+                    : template.roles
+            );
+        const held = holders?.get(role) ?? [];
+        const giverName = held.length > 0 ? stream.derive('holder').pick(held) : drawnName;
+
         quests.push({
             id: `quest_${locationId}_${index}`,
             title: titleFor(template, steps),
@@ -435,25 +366,9 @@ export const generateQuestsForLocation = (options: QuestGenerationOptions): Ques
                 locationId,
                 locationName,
                 faction,
-                /*
-                 * Whose door to knock on — and it has to be a door this town has.
-                 *
-                 * Drawn from the trades the template posts to **that the settlement
-                 * actually contains**, rather than from the template's whole list.
-                 * Filtering the templates alone was not enough and the measurement said
-                 * so plainly: 191 of 312 jobs came out posted by somebody who was not in
-                 * the town, because a template qualifies if *any* of its four trades is
-                 * present and the draw then picked freely among all four.
-                 */
-                role: fromGuild
-                    ? 'guildmaster'
-                    : stream.derive('role').pick(
-                        roles
-                            ? template.roles.filter(role => roles.includes(role))
-                            : template.roles
-                    )
+                role
             },
-            motivator: buildMotivator(stream.derive('motivator'), giverName),
+            motivator: buildMotivator(stream.derive('motivator'), giverName, template.motives),
             steps,
             at: 0,
             status: 'offered',

@@ -22,7 +22,9 @@ import { TileKind, tileKind } from '../data/TileKinds';
 import { MaterialChoice, TileRecipe, materialChoice, tileRecipe } from '../data/TileRecipes';
 import { TOOL_NAMES, toolShortfall } from '../data/Tools';
 import { generatedTileAt, seenTiles } from '../data/BaseMap';
-import { isCleared, layerOf, storedTile, tileKey } from './BaseTiles';
+import { EIGHT_WAYS, isCleared, layerOf, storedTile, tileKey } from './BaseTiles';
+import { SHUT } from './Roofs';
+import type { MapGrid } from '../../game-map/utils/MapGrid';
 import { bestClearer, clearingRoute, workPerAction, YIELD_SHARES } from './Clearing';
 import {
     bestBuilder, buildStep, buildWorkPerAction, materialOnHand, materialShortfall, refundFor, aChoice
@@ -32,7 +34,7 @@ import { brokenAt, repairChoice, repairWork } from './Breaking';
 import { costOf } from './Specializations';
 import { stationShortfall } from './Stations';
 import { overlandKey, overlandTileAt } from './Overland';
-import { WORK } from './Work';
+import { WORK, workedBy } from './Work';
 
 /** What the party sees of a tile it looks at. */
 export interface Site {
@@ -57,6 +59,8 @@ export interface SiteSource {
     depth: number;
     members: Character[];
     items: Item[];
+    /** Who is seen at the work, by name, where only one of the party is (`Work.workedBy`). */
+    seen?: string;
 }
 
 /** Lower case but for the first letter, for the start of a sentence. */
@@ -87,10 +91,11 @@ export const yieldWords = (kind: TileKind): string => {
 };
 
 /** How many actions are left in a job, said so that nobody takes it for seconds. */
-const strokesSaid = (strokes: number, who: Character | null, skill: string): string => {
+const strokesSaid = (strokes: number, who: Character | null, skill: string, seen?: string): string => {
     const name = SKILLS[skill as keyof typeof SKILLS]?.name ?? skill;
     const level = who?.skills?.[skill]?.level ?? 0;
-    return `${strokes} stroke${strokes === 1 ? '' : 's'} of work${who ? ` for ${who.name} (${name} ${level})` : ''}.`;
+    const by = who ? workedBy(who.name, seen) : null;
+    return `${strokes} stroke${strokes === 1 ? '' : 's'} of work${by ? ` for ${by.name}${by.advice} (${name} ${level})` : ''}.`;
 };
 
 /**
@@ -121,7 +126,7 @@ export const clearingSite = (source: SiteSource & { position: Position; claimed?
     if (!kind.closed) {
         /* The tool that is missing is the refusal itself, below: said once. */
         if (kind.tool && !short) lines.push(`Needs ${TOOL_NAMES[kind.tool]}: you have one.`);
-        lines.push(strokesSaid(strokes, worker, kind.skill));
+        lines.push(strokesSaid(strokes, worker, kind.skill, source.seen));
         lines.push(yieldWords(kind));
         if (route.length > 1) lines.push(`The ${route.length - 1} tile${route.length === 2 ? '' : 's'} of open ground on the way ${route.length === 2 ? 'is' : 'are'} cleared first.`);
     }
@@ -159,7 +164,7 @@ export const placingSummary = (source: SiteSource & { recipe: TileRecipe; choice
     const { recipe, choice } = source;
     const builder = bestBuilder(source.members, choice);
     const strokes = Math.max(1, Math.ceil(WORK[recipe.work] / (builder ? buildWorkPerAction(builder, choice, source.base) : 1)));
-    return { cost: costLines(choice, source), enough: enoughFor(choice, source), work: strokesSaid(strokes, builder, choice.skill) };
+    return { cost: costLines(choice, source), enough: enoughFor(choice, source), work: strokesSaid(strokes, builder, choice.skill, source.seen) };
 };
 
 /**
@@ -200,7 +205,7 @@ export const plannedSite = (source: SiteSource & { position: Position; occupied?
         doing: `${progress > 0 ? 'Go on with' : 'Build'} the ${choice.name.toLowerCase()}`,
         lines: [
             `Uses ${listed(costLines(choice, source).map(one => one.text), 'and') || 'no materials'}.`,
-            strokesSaid(strokes, builder, choice.skill)
+            strokesSaid(strokes, builder, choice.skill, source.seen)
         ],
         refusal,
         done: Math.min(1, progress / needed),
@@ -225,7 +230,7 @@ export const brokenSite = (source: SiteSource & { position: Position }): Site | 
         lines: [
             'It does nothing until it is mended.',
             `Uses ${listed(costLines(cost, source).map(one => one.text), 'and') || 'no materials'}.`,
-            strokesSaid(strokes, builder, broken.choice.skill)
+            strokesSaid(strokes, builder, broken.choice.skill, source.seen)
         ],
         refusal: short.length > 0 ? `Mending it needs ${short.join(', ')}.` : !builder ? 'Nobody is standing to do the work.' : null,
         done: Math.min(1, broken.progress / needed),
@@ -255,12 +260,48 @@ export const builtSite = (base: Base, depth: number, position: Position): Site |
 /** How far apart two tiles are, counting a diagonal step as one. */
 export const stride = (a: Position, b: Position): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
-/** Whether somebody of the party stands beside a tile: the rule every job at a base asks. */
-export const inReach = (party: Position[], at: Position): boolean => party.some(one => stride(one, at) === 1);
+/**
+ * How far off a tile the party works on may be, in tiles: beside somebody on the flat map, where a
+ * step is an action; one tile further in the live world, where only what lay right before the
+ * leader's feet could be built on, wherever the player looked (found in play, 2026-12-30). What is
+ * further off is planned or marked there, and worked once the party comes near.
+ */
+export const REACH = 1;
+export const LIVE_REACH = 2;
 
-/** The first tile of a list that somebody stands beside, in the list's own order: first marked, first worked. */
-export const firstInReach = (list: Position[], party: Position[]): Position | null =>
-    list.find(at => inReach(party, at)) ?? null;
+/** Whether nobody gets past a tile, to work on what lies behind it. */
+export type Closes = (at: Position) => boolean;
+
+/**
+ * What closes the way on a map: walls, doors and rock, and what nobody knows. Over furniture, a
+ * hedge or a pond one reaches.
+ */
+export const closesOn = (grid: Pick<MapGrid, 'cellAt'>): Closes => at => {
+    const cell = grid.cellAt(at);
+    return !cell || cell.type === 'void' || SHUT.has(cell.type) || SHUT.has(String(cell.properties?.look));
+};
+
+/** Whether a tile further off than the next can be got at: some tile between the two is open. */
+const wayTo = (from: Position, at: Position, closes: Closes): boolean =>
+    EIGHT_WAYS.some(step => {
+        const between = { x: from.x + step.x, y: from.y + step.y };
+        return stride(between, at) < stride(from, at) && !closes(between);
+    });
+
+/**
+ * Whether somebody of the party stands near enough to a tile, and not on it: the rule every job at
+ * a base asks, and the frame, the card and the key with it. Never through a wall: what lies behind
+ * one is far off, however near it is.
+ */
+export const inReach = (party: Position[], at: Position, reach = REACH, closes?: Closes): boolean =>
+    party.some(one => {
+        const far = stride(one, at);
+        return far >= 1 && far <= reach && (far === 1 || !closes || wayTo(one, at, closes));
+    });
+
+/** The first tile of a list that somebody can reach, in the list's own order: first marked, first worked. */
+export const firstInReach = (list: Position[], party: Position[], reach = REACH, closes?: Closes): Position | null =>
+    list.find(at => inReach(party, at, reach, closes)) ?? null;
 
 /** The most tiles a row takes in one go. */
 export const ROW_LIMIT = 16;

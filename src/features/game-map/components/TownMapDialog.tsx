@@ -19,13 +19,21 @@
  * Each group folds away. Clicking a person marks where they stand on the map; one at a time,
  * and clicking them again clears it. Who they are comes from `peopleInTown`, the same draw the
  * street makes, so the name here is the name on the tooltip and in the conversation.
+ *
+ * ## And its buildings
+ *
+ * Every building with a name is a dot on the map, with the name beside it where there is room
+ * (`labelsThatFit`), and is in the list above the people. The field on top finds either by a part of
+ * its name or trade. Whoever or whatever is picked can be led to: `onLead`.
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Room } from '../../room-editor/types/Room';
 import { MapInstance } from '../../world/types/World';
-import { useElementSize } from '../../../shared';
-import { drawTownMap, peopleInTown, TownPerson } from '../utils/TownMap';
+import { Button, useElementSize, useEscape } from '../../../shared';
+import { describeWay } from '../utils/Portals';
+import { buildingsInTown, drawTownMap, labelsThatFit, peopleInTown, TownBuilding, TownPerson } from '../utils/TownMap';
+import { TownGoal } from '../hooks/useTownWay';
 
 interface TownMapDialogProps {
     /** The settlement's name, for the title. */
@@ -38,10 +46,25 @@ interface TownMapDialogProps {
     /** The run's seed, which names the townsfolk — see `peopleInTown`. */
     seed: number;
     onClose: () => void;
+    /** Who or what is marked as it opens. */
+    marked?: string | null;
+    /** Leads the way to somebody or something in the town, in the world outside this map. */
+    onLead?: (goal: TownGoal) => void;
+    /** Who or what the party is being led to now. */
+    leadingTo?: string | null;
+    onStopLeading?: () => void;
 }
+
+/** Whether a person or a building is what was typed. */
+const found = (typed: string, ...words: string[]): boolean => {
+    const parts = typed.toLowerCase().split(/\s+/).filter(Boolean);
+    return parts.every(part => words.some(word => word.toLowerCase().includes(part)));
+};
 
 /** The group the townsfolk with no trade go under, listed last. */
 const NO_TRADE = 'Townsperson';
+/** The group the buildings are under. */
+const BUILDINGS = 'buildings';
 
 /**
  * What to call a quarter on the map: *"the North Quarter"* rather than *"Bleakmoor, the North
@@ -51,13 +74,15 @@ const shortName = (townName: string) => (map: MapInstance): string =>
     map.name.startsWith(`${townName}, `) ? map.name.slice(townName.length + 2) : map.name;
 
 export const TownMapDialog: React.FC<TownMapDialogProps> = ({
-    townName, quarters, templates, currentMapId, seed, onClose
+    townName, quarters, templates, currentMapId, seed, onClose, marked: markedFirst = null, onLead, leadingTo, onStopLeading
 }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
     /* Who is marked on the map, and which groups are folded away. */
-    const [marked, setMarked] = useState<string | null>(null);
+    const [marked, setMarked] = useState<string | null>(markedFirst);
     const [folded, setFolded] = useState<Set<string>>(() => new Set());
+    const [typed, setTyped] = useState('');
+    const buildings = useMemo(() => buildingsInTown(quarters, templates), [quarters, templates]);
 
     const people = useMemo(
         () => peopleInTown(quarters, templates, seed),
@@ -67,7 +92,7 @@ export const TownMapDialog: React.FC<TownMapDialogProps> = ({
     /* By trade, the trades in order and the townsfolk last; names in order within each. */
     const groups = useMemo(() => {
         const byTrade = new Map<string, TownPerson[]>();
-        people.forEach(person => {
+        people.filter(person => found(typed, person.name, person.title)).forEach(person => {
             const list = byTrade.get(person.trade) ?? [];
             list.push(person);
             byTrade.set(person.trade, list);
@@ -76,7 +101,11 @@ export const TownMapDialog: React.FC<TownMapDialogProps> = ({
             .map(([trade, list]) => ({ trade, list: [...list].sort((a, b) => a.name.localeCompare(b.name)) }))
             .sort((a, b) => (a.trade === NO_TRADE ? 1 : 0) - (b.trade === NO_TRADE ? 1 : 0)
                 || a.trade.localeCompare(b.trade));
-    }, [people]);
+    }, [people, typed]);
+    const shownBuildings = useMemo(
+        () => buildings.filter(one => found(typed, one.name)).sort((a, b) => a.name.localeCompare(b.name)),
+        [buildings, typed]
+    );
 
     const toggleGroup = (trade: string) => setFolded(previous => {
         const next = new Set(previous);
@@ -98,13 +127,7 @@ export const TownMapDialog: React.FC<TownMapDialogProps> = ({
         context.putImageData(new ImageData(drawing.pixels, drawing.width, drawing.height), 0, 0);
     }, [drawing]);
 
-    useEffect(() => {
-        const onKey = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') onClose();
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [onClose]);
+    useEscape(onClose);
 
     /* As large as the frame allows, keeping every cell square. */
     const scale = drawing && stage.width > 0 && stage.height > 0
@@ -113,12 +136,29 @@ export const TownMapDialog: React.FC<TownMapDialogProps> = ({
 
     const current = quarters.find(map => map.id === currentMapId);
 
-    /* The marked person, where they are on the town map. */
-    const markedPerson = people.find(person => person.id === marked) ?? null;
-    const markedOffset = markedPerson && drawing ? drawing.offsets[markedPerson.mapId] : undefined;
-    const markedAt = markedPerson && markedOffset
-        ? { x: markedPerson.at.x + markedOffset.x, y: markedPerson.at.y + markedOffset.y }
-        : null;
+    /* The marked person or building, where they are on the town map. */
+    const markedPerson: TownPerson | null = people.find(person => person.id === marked) ?? null;
+    const markedBuilding: TownBuilding | null = buildings.find(one => one.id === marked) ?? null;
+    const onDrawing = (mapId: string, at: { x: number; y: number }) => {
+        const offset = drawing?.offsets[mapId];
+        return offset ? { x: at.x + offset.x, y: at.y + offset.y } : null;
+    };
+    const markedAt = markedPerson ? onDrawing(markedPerson.mapId, markedPerson.at)
+        : markedBuilding ? onDrawing(markedBuilding.mapId, markedBuilding.middle) : null;
+    const markedName = markedPerson ? `${markedPerson.name}, ${markedPerson.title}` : markedBuilding?.name ?? '';
+    const picked = markedPerson ?? markedBuilding;
+    const markedWay = picked && markedAt && drawing?.party[0]
+        ? describeWay(drawing.party[0], markedAt) : null;
+
+    /* The names of buildings there is room for. */
+    const placed = buildings.flatMap(one => {
+        const at = onDrawing(one.mapId, one.middle);
+        return at ? [{ one, x: (at.x + 0.5) * scale, y: (at.y + 0.5) * scale }] : [];
+    });
+    const spots = new Map(placed.map(({ one, x, y }) => [one.id, { x, y }]));
+    const labeled = drawing && scale > 0
+        ? labelsThatFit(placed.map(({ one }) => one), one => spots.get(one.id)!, { width: drawing.width * scale, height: drawing.height * scale })
+        : new Set<string>();
 
     const quarterOf = (mapId: string): string | null => {
         if (quarters.length <= 1) return null;
@@ -215,8 +255,23 @@ export const TownMapDialog: React.FC<TownMapDialogProps> = ({
                                 />
                             ))}
 
-                            {/* The person picked from the list, with their name beside them. */}
-                            {markedAt && markedPerson && (
+                            {/* The buildings that have a name, and their names where there is room. */}
+                            {placed.map(({ one, x, y }) => (
+                                <button
+                                    key={one.id}
+                                    type="button"
+                                    className={`town-map-building${labeled.has(one.id) ? ' named' : ''}`}
+                                    title={one.name}
+                                    aria-label={one.name}
+                                    style={{ left: x, top: y }}
+                                    onClick={() => setMarked(marked === one.id ? null : one.id)}
+                                >
+                                    {labeled.has(one.id) ? one.name : ''}
+                                </button>
+                            ))}
+
+                            {/* Who or what is picked from the list, with the name beside it. */}
+                            {markedAt && (
                                 <span
                                     className="town-map-person"
                                     style={{
@@ -225,7 +280,7 @@ export const TownMapDialog: React.FC<TownMapDialogProps> = ({
                                     }}
                                 >
                                     <span className="town-map-person-name">
-                                        {markedPerson.name}, {markedPerson.title}
+                                        {markedName}
                                     </span>
                                 </span>
                             )}
@@ -249,9 +304,51 @@ export const TownMapDialog: React.FC<TownMapDialogProps> = ({
                 </div>
 
                 <aside className="town-map-people" aria-label={`People of ${townName}`}>
+                    <input
+                        type="search"
+                        className="town-map-search"
+                        placeholder="Find a person, a trade or a building"
+                        aria-label="Find a person, a trade or a building"
+                        value={typed}
+                        onChange={event => setTyped(event.target.value)}
+                    />
+                    {shownBuildings.length > 0 && (
+                        <section className="town-map-group">
+                            <button
+                                type="button"
+                                className="town-map-group-toggle"
+                                aria-expanded={!folded.has(BUILDINGS)}
+                                onClick={() => toggleGroup(BUILDINGS)}
+                            >
+                                <span aria-hidden="true">{folded.has(BUILDINGS) ? '▸' : '▾'}</span>
+                                <span className="town-map-group-name">Buildings</span>
+                                <span className="town-map-group-count">{shownBuildings.length}</span>
+                            </button>
+                            {!folded.has(BUILDINGS) && (
+                                <ul>
+                                    {shownBuildings.map(one => {
+                                        const where = quarterOf(one.mapId);
+                                        return (
+                                            <li key={one.id}>
+                                                <button
+                                                    type="button"
+                                                    className={`town-map-person-pick${one.id === marked ? ' marked' : ''}`}
+                                                    aria-pressed={one.id === marked}
+                                                    onClick={() => setMarked(one.id === marked ? null : one.id)}
+                                                >
+                                                    <span>{one.name}</span>
+                                                    {where && <span className="town-map-person-where">{where}</span>}
+                                                </button>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            )}
+                        </section>
+                    )}
                     <h4>People · {people.length}</h4>
                     {groups.length === 0 && (
-                        <p className="town-map-empty">Nobody is about.</p>
+                        <p className="town-map-empty">{typed ? 'Nobody of that name or trade.' : 'Nobody is about.'}</p>
                     )}
                     {groups.map(({ trade, list }) => {
                         const open = !folded.has(trade);
@@ -297,10 +394,33 @@ export const TownMapDialog: React.FC<TownMapDialogProps> = ({
                 </aside>
                 </div>
 
+                {picked && (
+                    <div className="town-map-picked" role="status">
+                        <span>
+                            <strong>{markedName}</strong>
+                            {markedWay && ` · ${markedWay}`}
+                        </span>
+                        {onLead && (leadingTo === picked.id ? (
+                            <Button variant="secondary" size="small" onClick={() => onStopLeading?.()}>Stop leading</Button>
+                        ) : (
+                            <Button
+                                variant="primary"
+                                size="small"
+                                onClick={() => {
+                                    onLead({ id: picked.id, mapId: picked.mapId, at: picked.at, label: picked.name, ...(picked.id.startsWith('building:') && { inside: true }) });
+                                    onClose();
+                                }}
+                            >
+                                Lead the way
+                            </Button>
+                        ))}
+                    </div>
+                )}
+
                 <footer className="town-map-legend">
-                    White ring: you. Gold ring: the person picked from the list. Magenta diamond: a
+                    White ring: you. Gold ring: who or what you picked. Magenta diamond: a
                     street into the next quarter. Green diamond: a way out of town. Fawn: buildings;
-                    grey lines: streets.
+                    gray lines: streets.
                 </footer>
             </section>
         </div>

@@ -34,6 +34,7 @@ import { Item } from '../../items/types/Item';
 import { removeFromInventory } from '../../character-builder/utils/EquipmentManager';
 import { deriveSeed } from '../../../shared/utils/Rng';
 import { Base } from '../types/Base';
+import { BASE_RELIEF } from '../data/BaseRelief';
 import { discover, surfaceLayer } from './BaseTiles';
 
 /** The item that founds a base. Matched on the name. */
@@ -158,18 +159,23 @@ export const createBase = (options: {
     day: number;
     bases: Base[];
     now?: Date;
+    /** The name the player gives it. Without one, or with one another base has, it is called by its land. */
+    name?: string;
 }): Base => {
     const { partyId, position, biome, worldSeed, day, bases, now = new Date() } = options;
     const id = baseIdAt(partyId, position);
+    const wanted = (options.name ?? '').replace(/\s+/g, ' ').trim();
+    const known = bases.some(one => one.name.toLowerCase() === wanted.toLowerCase());
     /* With its surface, and the chunks the cleared start brings into view already known. */
     return discover({
         id,
         partyId,
-        name: nameForBase(biome, bases),
+        name: wanted && !known ? wanted : nameForBase(biome, bases),
         position: { x: position.x, y: position.y },
         biome,
         seed: deriveSeed(worldSeed, id),
         worldSeed,
+        relief: BASE_RELIEF,
         foundedDay: day,
         createdAt: now,
         updatedAt: now,
@@ -199,6 +205,8 @@ export const foundBase = (options: {
     harvests?: Record<string, number>;
     discovered?: string[];
     now?: Date;
+    /** The name to give it (`createBase`). */
+    name?: string;
 }): FoundingResult => {
     const refusal = foundingRefusal(options);
     if (refusal) return { ok: false, reason: refusal };
@@ -219,7 +227,8 @@ export const foundBase = (options: {
             worldSeed: options.worldSeed,
             day: options.day,
             bases: options.bases,
-            now: options.now
+            now: options.now,
+            name: options.name
         }),
         holder: removeFromInventory(holder, carried.itemId, 1)
     };

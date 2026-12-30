@@ -35,9 +35,11 @@
  */
 
 import { Rng } from '../../../shared/utils/Rng';
+import { counted } from '../../../shared/utils/Words';
 import { QuestStep } from '../types/Step';
 import { Race } from '../../character-builder/types/Character';
 import { tierForDifficulty, racesUpTo } from '../../world/utils/Threat';
+import { livesOnLand } from '../../world/utils/Habitat';
 
 /** A place a job can send somebody, as the caller was able to describe it. */
 export interface QuestSite {
@@ -95,6 +97,11 @@ export interface QuestTemplate {
      * pairing from being absurd: nobody's dying child needs a consignment of salt fish.
      */
     tone: 'desperate' | 'practical' | 'proud' | 'any';
+    /**
+     * The reasons that can be behind it, by id (`Motivators.ts`): one of them is drawn. A reason
+     * drawn from all of them explained five goblins with a feverish daughter.
+     */
+    motives: string[];
     /** Where the reward is paid. Guild work settles at any guildhall. */
     turnInAt: 'giver' | 'guild';
     /** Which trade posts this. The party finds the job by talking to one of these. */
@@ -195,7 +202,8 @@ const killAt = (count: number, where: 'site' | 'anywhere' = 'site'): StepBuilder
     if (where === 'site' && !place) return null;
 
     const ceiling = tierForDifficulty(Math.max(1, place?.difficulty ?? world.partyLevel));
-    const quarry = someQuarry({ ...world, roster: racesUpTo(ceiling, world.roster) })
+    /* Nothing that needs water: a ruin or the country around a town seldom has any, and it would never be met there. */
+    const quarry = someQuarry({ ...world, roster: racesUpTo(ceiling, world.roster).filter(livesOnLand) })
         ?? someQuarry(world);
     if (!quarry) return null;
 
@@ -204,8 +212,8 @@ const killAt = (count: number, where: 'site' | 'anywhere' = 'site'): StepBuilder
     return {
         kind: 'defeat',
         description: place
-            ? `Put down ${wanted} ${quarry.name} around ${place.name}`
-            : `Put down ${wanted} ${quarry.name}`,
+            ? `Put down ${counted(wanted, quarry.name)} around ${place.name}`
+            : `Put down ${counted(wanted, quarry.name)}`,
         required: wanted,
         progress: 0,
         targetRaceId: quarry.id,
@@ -280,7 +288,7 @@ const carryGoods = (count: number): StepBuilder => world => {
 
     return {
         kind: 'deliver',
-        description: `Sell ${wanted} ${cargo.name} in ${town.name}`,
+        description: `Sell ${wanted} ${wanted === 1 ? 'load' : 'loads'} of ${cargo.name.toLowerCase()} in ${town.name}`,
         required: wanted,
         progress: 0,
         commodityId: cargo.id,
@@ -335,6 +343,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'simple_cull',
         title: 'Thinning {quarry}',
         tone: 'practical',
+        motives: ['pens_raided', 'kept_in', 'watch_tired', 'reputation'],
         turnInAt: 'giver',
         roles: ['reeve', 'elder', 'guildmaster', 'watchman'],
         steps: [killAt(4)]
@@ -343,6 +352,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'simple_gather',
         title: 'Something from the hedgerows',
         tone: 'desperate',
+        motives: ['sick_child', 'beds_full', 'winter_cough'],
         turnInAt: 'giver',
         roles: ['healer', 'apothecary', 'herbalist', 'cleric'],
         steps: [gather('Food', 'wild food', 3)]
@@ -351,6 +361,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'simple_haul',
         title: 'A consignment',
         tone: 'practical',
+        motives: ['buyer_waiting', 'short_count', 'debt', 'winter_stores'],
         turnInAt: 'giver',
         roles: ['factor', 'merchant', 'trader', 'cornfactor'],
         steps: [carryGoods(4)]
@@ -359,6 +370,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'simple_clear',
         title: 'The trouble at {place}',
         tone: 'proud',
+        motives: ['two_failed', 'lights_below', 'kept_in'],
         turnInAt: 'guild',
         roles: ['guildmaster'],
         steps: [clearPlace]
@@ -367,6 +379,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'simple_errand',
         title: 'A word carried',
         tone: 'any',
+        motives: ['unanswered', 'not_in_person', 'debt'],
         turnInAt: 'giver',
         roles: ['crier', 'clerk', 'innkeeper', 'taverner'],
         steps: [speakTo('reeve', 'the reeve', 'town')]
@@ -377,6 +390,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'hunt_the_source',
         title: 'Where they come from',
         tone: 'practical',
+        motives: ['pens_raided', 'carts_lost', 'watch_tired', 'kept_in'],
         turnInAt: 'giver',
         roles: ['reeve', 'watchman', 'warden', 'guildmaster'],
         steps: [
@@ -388,6 +402,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'the_lost_brother',
         title: 'He went out to the old places',
         tone: 'desperate',
+        motives: ['missing_brother', 'missing_guest'],
         turnInAt: 'giver',
         roles: ['innkeeper', 'taverner', 'elder', 'healer'],
         steps: [
@@ -400,6 +415,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'the_physicians_list',
         title: "The physician's list",
         tone: 'desperate',
+        motives: ['beds_full', 'winter_cough', 'sick_child'],
         turnInAt: 'giver',
         roles: ['physician', 'healer', 'apothecary'],
         steps: [
@@ -412,17 +428,19 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'a_debt_called_in',
         title: 'A debt called in',
         tone: 'practical',
+        motives: ['lent_on_trust', 'short_count', 'not_in_person'],
         turnInAt: 'giver',
         roles: ['banker', 'pawnbroker', 'factor', 'merchant'],
         steps: [
             speakTo('reeve', 'the reeve', 'town'),
-            testSkill('persuasion', 'Persuasion', 'Talk him into paying', 3)
+            testSkill('persuasion', 'Persuasion', 'Talk the debtor into paying', 3)
         ]
     },
     {
         id: 'the_locked_room',
         title: 'The locked room',
         tone: 'any',
+        motives: ['inheritance', 'rumour', 'lights_below'],
         turnInAt: 'giver',
         roles: ['steward', 'clerk', 'magistrate', 'guildmaster'],
         steps: [
@@ -435,6 +453,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'the_deep_seam',
         title: 'The deep seam',
         tone: 'proud',
+        motives: ['deep_ore', 'debt', 'rumour'],
         turnInAt: 'giver',
         roles: ['miner', 'quarrier', 'guildmaster'],
         steps: [
@@ -446,6 +465,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'the_smiths_commission',
         title: "The smith's commission",
         tone: 'proud',
+        motives: ['apprentice', 'order_due', 'work_doubted'],
         turnInAt: 'giver',
         roles: ['smith', 'armourer', 'cutler', 'goldsmith'],
         steps: [
@@ -457,6 +477,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'the_armourers_order',
         title: "An armourer's order",
         tone: 'practical',
+        motives: ['order_due', 'thin_roster', 'watch_tired'],
         turnInAt: 'giver',
         roles: ['armourer', 'smith', 'sergeant', 'warden'],
         steps: [
@@ -468,6 +489,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'the_guild_contract',
         title: 'Guild contract',
         tone: 'practical',
+        motives: ['two_failed', 'lights_below', 'carts_lost'],
         turnInAt: 'guild',
         roles: ['guildmaster'],
         steps: [
@@ -479,6 +501,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'short_handed',
         title: 'Short handed',
         tone: 'practical',
+        motives: ['thin_roster', 'better_paid', 'carts_lost'],
         turnInAt: 'guild',
         roles: ['guildmaster', 'sergeant'],
         steps: [
@@ -490,6 +513,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'the_road_is_bad',
         title: 'The road is bad',
         tone: 'practical',
+        motives: ['carts_lost', 'buyer_waiting', 'reputation'],
         turnInAt: 'giver',
         roles: ['carter', 'ostler', 'reeve', 'merchant'],
         steps: [
@@ -501,6 +525,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'the_wreck',
         title: 'What washed up',
         tone: 'any',
+        motives: ['wreck_night', 'salvage_right', 'debt'],
         turnInAt: 'giver',
         roles: ['fisher', 'dockhand', 'factor', 'ferryman'],
         steps: [
@@ -512,6 +537,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'the_old_tale',
         title: 'An old tale',
         tone: 'any',
+        motives: ['page_missing', 'wager', 'rumour'],
         turnInAt: 'giver',
         roles: ['librarian', 'scribe', 'scholar', 'tutor', 'bookseller'],
         steps: [
@@ -524,6 +550,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'the_wards_are_failing',
         title: 'The wards are failing',
         tone: 'desperate',
+        motives: ['bad_nights', 'shrine', 'lights_below'],
         turnInAt: 'giver',
         roles: ['hedgewitch', 'jeweller', 'guildmaster', 'cleric'],
         steps: [
@@ -537,11 +564,12 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'nobody_will_say',
         title: 'Nobody will say',
         tone: 'desperate',
+        motives: ['nobody_talks', 'knife_in_door', 'reputation'],
         turnInAt: 'giver',
         roles: ['watchman', 'warden', 'reeve', 'magistrate'],
         steps: [
             testSkill('insight', 'Insight', 'Work out who is lying', 3),
-            testSkill('stealth', 'Stealth', 'Follow him without being seen', 3),
+            testSkill('stealth', 'Stealth', 'Follow the liar without being seen', 3),
             killAt(2, 'anywhere')
         ]
     },
@@ -549,6 +577,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'the_quiet_arrangement',
         title: 'A quiet arrangement',
         tone: 'practical',
+        motives: ['buyer_waiting', 'debt', 'not_in_person'],
         turnInAt: 'giver',
         roles: ['factor', 'pawnbroker', 'clerk', 'merchant'],
         steps: [
@@ -561,6 +590,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'the_stubborn_beast',
         title: 'The stubborn beast',
         tone: 'any',
+        motives: ['beast_loose', 'beast_sold', 'beast_fathers'],
         turnInAt: 'giver',
         roles: ['ostler', 'farrier', 'drover', 'shepherd'],
         steps: [
@@ -572,6 +602,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'the_poachers',
         title: 'Poachers',
         tone: 'practical',
+        motives: ['snares', 'nobody_talks', 'levy'],
         turnInAt: 'giver',
         roles: ['warden', 'hunter', 'reeve', 'steward'],
         steps: [
@@ -584,6 +615,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'the_sunken_floor',
         title: 'The sunken floor',
         tone: 'proud',
+        motives: ['two_failed', 'lights_below', 'wager'],
         turnInAt: 'guild',
         roles: ['guildmaster', 'scholar'],
         steps: [
@@ -596,6 +628,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'a_name_to_answer_for',
         title: 'A name to answer for',
         tone: 'proud',
+        motives: ['vouched', 'levy', 'reputation'],
         turnInAt: 'giver',
         roles: ['magistrate', 'steward', 'reeve', 'guildmaster'],
         steps: [
@@ -607,6 +640,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'the_masons_stone',
         title: "The mason's stone",
         tone: 'practical',
+        motives: ['order_due', 'apprentice', 'work_doubted'],
         turnInAt: 'giver',
         roles: ['mason', 'quarrier', 'brickmaker', 'limeburner'],
         steps: [
@@ -619,6 +653,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'the_brewers_water',
         title: "The brewer's water",
         tone: 'any',
+        motives: ['sour_batch', 'guests_ill'],
         turnInAt: 'giver',
         roles: ['brewer', 'vintner', 'taverner', 'innkeeper'],
         steps: [
@@ -631,6 +666,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'the_relic_of_the_house',
         title: 'The relic of the house',
         tone: 'proud',
+        motives: ['inheritance', 'oath', 'shrine'],
         turnInAt: 'giver',
         roles: ['cleric', 'steward', 'librarian', 'scribe'],
         steps: [
@@ -644,6 +680,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'the_watch_is_thin',
         title: 'The watch is thin',
         tone: 'practical',
+        motives: ['thin_roster', 'better_paid', 'watch_tired'],
         turnInAt: 'giver',
         roles: ['sergeant', 'watchman', 'warden'],
         steps: [
@@ -656,6 +693,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'the_long_account',
         title: 'The long account',
         tone: 'practical',
+        motives: ['short_count', 'debt', 'buyer_waiting'],
         turnInAt: 'guild',
         roles: ['guildmaster', 'banker', 'clerk'],
         steps: [
@@ -686,6 +724,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'the_standing_bounty',
         title: 'The standing bounty',
         tone: 'practical',
+        motives: ['purse_voted', 'kept_in', 'carts_lost'],
         turnInAt: 'guild',
         roles: ['guildmaster', 'sergeant', 'reeve'],
         steps: [killAt(4, 'anywhere')]
@@ -694,6 +733,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         id: 'the_guilds_shortfall',
         title: "The guild's shortfall",
         tone: 'practical',
+        motives: ['winter_stores', 'short_count', 'thin_roster'],
         turnInAt: 'guild',
         roles: ['guildmaster', 'clerk', 'factor'],
         steps: [

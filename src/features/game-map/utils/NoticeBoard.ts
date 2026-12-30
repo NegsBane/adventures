@@ -3,84 +3,99 @@
  *
  * The board was scenery — the `sign` cell, not walkable, no interaction — while the crier
  * standing beside it said *"If it happened, it is on the board by evening. If it is on the
- * board, it happened."* So it reads now, and it reads two things a player walking into a
- * strange town most needs and could not otherwise get:
+ * board, it happened."* So it reads, and it reads two things a player walking into a strange
+ * town most needs and could not otherwise get:
  *
- * - **What work is posted, and who to ask.** Work is taken in conversation, from the trade
- *   that wants it done, and nothing said which door that was.
- * - **Who is in town, and which way.** Buildings carry no names, so the butcher's and the
- *   healer's were found by walking into them. A board is where a town says what it has.
+ * - **What work is posted, who asks for it, and where it leads.**
+ * - **Who is in town, and which way.** A board is where a town says what it has.
  *
- * Pure, so it can be read without a map on screen: the hook hands it where the board is, who
- * stands where, and what is on offer.
+ * It was written into the log at first, seventeen people in one line. It has a window now
+ * (`components/NoticeBoardDialog.tsx`), where a click on somebody leads the way to them.
+ *
+ * Pure, so it can be read without a map on screen.
  */
 
-import { Position } from '../../room-editor/types/Room';
+import { Position, Room } from '../../room-editor/types/Room';
+import { MapInstance } from '../../world/types/World';
 import { Quest } from '../../quests/types/Quest';
+import { hasOwnVoice, voiceFor } from '../data/TownVoices';
 import { describeWay } from './Portals';
+import { findPlacements, hasDeparted } from './Spawning';
+import { townsfolkNames } from './Townsfolk';
 
+/** Somebody a board names: where they are, in cells of their own map. */
 export interface BoardPerson {
-    position: Position;
-    /** The trade, when they have one. A townsperson has none and is not listed. */
-    role?: string;
+    id: string;
+    name: string;
     /** How the town calls them — *the butcher*. */
     title: string;
+    role: string;
+    mapId: string;
+    at: Position;
+    /** *8 paces north*, or *in the North Quarter*. */
+    way: string;
+    /** How far, on this map; more than anything on it, elsewhere. */
+    paces: number;
 }
 
-const paces = (from: Position, to: Position): number =>
-    Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y));
+export interface BoardJob {
+    quest: Quest;
+    /** Who asks for it, if they are in the town. */
+    giver?: BoardPerson;
+    /** The first thing it asks for, in words. */
+    first: string;
+    /** The place in the world it leads to, if it names one that is not this town. */
+    place?: { id: string; name: string };
+}
 
-const byDistance = (from: Position) => (a: BoardPerson, b: BoardPerson): number =>
-    paces(from, a.position) - paces(from, b.position);
+export interface NoticeBoard {
+    jobs: BoardJob[];
+    /** The trades of the town: nearest first, and of two alike the nearer one. */
+    people: BoardPerson[];
+}
 
-const nearest = (from: Position, people: BoardPerson[]): BoardPerson | undefined =>
-    [...people].sort(byDistance(from))[0];
+const ELSEWHERE = 10_000;
 
 export const readNoticeBoard = (options: {
     board: Position;
+    /** The map the board stands on. */
+    mapId: string;
+    /** Every map of the town. */
+    maps: MapInstance[];
+    templates: Map<string, Room>;
+    seed: number;
+    townName: string;
     locationId: string;
-    people: BoardPerson[];
     offers: Quest[];
-}): string[] => {
-    const { board, locationId, people, offers } = options;
-    const traders = people.filter(person => person.role);
+}): NoticeBoard => {
+    const { board, mapId, maps, templates, seed, townName, locationId, offers } = options;
+    const names = townsfolkNames(maps, templates, seed);
 
-    const posted = offers.filter(quest =>
-        quest.status === 'offered' && quest.giver.locationId === locationId);
+    const traders = maps.flatMap((map): BoardPerson[] => findPlacements(map, templates).flatMap(marker => {
+        const role = marker.properties?.role;
+        if (marker.placement !== 'npc_location' || typeof role !== 'string' || !hasOwnVoice(role) || hasDeparted(map, marker.id)) return [];
+        const here = map.id === mapId;
+        return [{
+            id: marker.id, name: names.get(marker.id) ?? '', title: voiceFor(role).title, role, mapId: map.id, at: marker.position,
+            way: here ? describeWay(board, marker.position) : `in ${map.name.replace(`${townName}, `, '').replace(townName, 'the middle of town')}`,
+            paces: here ? Math.max(Math.abs(marker.position.x - board.x), Math.abs(marker.position.y - board.y)) : ELSEWHERE
+        }];
+    })).sort((a, b) => a.paces - b.paces || (a.id < b.id ? -1 : 1));
 
-    const lines: string[] = [];
-
-    if (posted.length === 0) {
-        lines.push('The board: nothing posted but a notice for a fair that has been and gone.');
-    } else {
-        posted.forEach(quest => {
-            const giver = nearest(board, traders.filter(one => one.role === quest.giver.role));
-            lines.push(giver
-                ? `The board: “${quest.title}” — ask ${giver.title}, `
-                    + `${describeWay(board, giver.position)}.`
-                : `The board: “${quest.title}” — ask for ${quest.giver.name}.`);
+    const jobs = offers
+        .filter(quest => quest.status === 'offered' && quest.giver.locationId === locationId && !quest.fromCompanionId)
+        .map((quest): BoardJob => {
+            const step = quest.steps.find(one => one.locationId && one.locationId !== locationId);
+            return {
+                quest,
+                giver: traders.find(one => one.role === quest.giver.role && one.name === quest.giver.name)
+                    ?? traders.find(one => one.role === quest.giver.role),
+                first: quest.steps[0]?.description ?? '',
+                ...(step?.locationId ? { place: { id: step.locationId, name: step.locationName ?? 'another place' } } : {})
+            };
         });
-    }
 
-    /*
-     * The trades, once each, nearest first — the nearest of a kind if there are two, since
-     * that is the one worth walking to.
-     */
     const byTrade = new Map<string, BoardPerson>();
-    traders.forEach(person => {
-        const held = byTrade.get(person.role as string);
-        if (!held || nearest(board, [held, person]) === person) {
-            byTrade.set(person.role as string, person);
-        }
-    });
-
-    const trades = [...byTrade.values()]
-        .sort(byDistance(board))
-        .map(person => `${person.title} (${describeWay(board, person.position)})`);
-
-    if (trades.length > 0) {
-        lines.push(`Painted along the top: ${trades.join('; ')}.`);
-    }
-
-    return lines;
+    traders.forEach(person => { if (!byTrade.has(person.role)) byTrade.set(person.role, person); });
+    return { jobs, people: [...byTrade.values()] };
 };

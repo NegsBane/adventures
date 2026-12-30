@@ -95,6 +95,7 @@ export const LocalMap: React.FC<LocalMapProps> = ({
             const shift = (at: { x: number; y: number }) => ({ x: at.x - sheet.origin.x, y: at.y - sheet.origin.y });
             return renderLocalMap({
                 cells: sheet.cells,
+                heights: sheet.heights,
                 entities: instance.entities.map(entity => ({ ...entity, position: shift(entity.position) })),
                 partyIds,
                 explored: explored ? new Set([...explored].map(key => {
@@ -106,7 +107,7 @@ export const LocalMap: React.FC<LocalMapProps> = ({
         }
 
         return renderLocalMap({
-            cells: room.cells, entities: instance.entities, partyIds, explored
+            cells: room.cells, heights: room.heights, entities: instance.entities, partyIds, explored
         });
     }, [instance, room, templates, explored]);
 

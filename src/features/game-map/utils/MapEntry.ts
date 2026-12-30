@@ -12,6 +12,8 @@
 import { Position, Room, RoomCell } from '../../room-editor/types/Room';
 import { isCellWalkable } from '../../room-editor/utils/cellAppearance';
 import { MapInstance, MapEntity } from '../../world/types/World';
+import { Character } from '../../character-builder/types/Character';
+import { isDefender } from '../../bases/utils/Defenders';
 
 /**
  * Cell types that read as a way in, in the order we prefer them.
@@ -386,6 +388,12 @@ export const placePartyOnMap = (
 };
 
 /**
+ * Whether a token is one of the party's own. A defender of a base fights on its side and is stationed
+ * there, not in it (`bases/utils/Defenders.ts`): no roster and no marching order speaks of them.
+ */
+const ofTheParty = (entity: MapEntity): boolean => entity.faction === 'party' && !isDefender(entity.id);
+
+/**
  * Put a newly joined member onto the map the party is standing on.
  *
  * Recruiting or hiring added someone to the roster but never gave them an entity, so a new
@@ -407,9 +415,7 @@ export const addPartyMemberToMap = (
 
     // Follow whoever is in front. With no party on the map there is nothing to join, so the
     // member is left off rather than dropped at an arbitrary cell.
-    const leader = instance.entities.find(
-        entity => entity.faction === 'party' && !entity.incapacitated
-    );
+    const leader = instance.entities.find(entity => ofTheParty(entity) && !entity.incapacitated);
     if (!leader) return instance;
 
     return {
@@ -450,7 +456,10 @@ export const addPartyMemberToMap = (
  * down stays where they fell either way.
  *
  * Hostiles and neutrals are not touched: this is about who is in the party, and a
- * roster has nothing to say about anybody else on the floor.
+ * roster has nothing to say about anybody else on the floor. Nor are the defenders of a base,
+ * except one who is taken back into the party: they become one of it where they stand or lie.
+ * Counted as being there already, they had no token of their own, and were gone from the map,
+ * and from everybody who can act, as soon as the defenders disbanded.
  */
 export const conformPartyOnMap = (
     instance: MapInstance,
@@ -459,11 +468,14 @@ export const conformPartyOnMap = (
 ): MapInstance => {
     const roster = new Set(marchingOrder);
 
-    const kept = instance.entities.filter(
-        entity => entity.faction !== 'party' || roster.has(entity.characterId)
-    );
+    const own = new Set(instance.entities.filter(ofTheParty).map(entity => entity.characterId));
+    const kept = instance.entities.flatMap((entity): MapEntity[] => {
+        if (ofTheParty(entity)) return roster.has(entity.characterId) ? [entity] : [];
+        if (entity.faction !== 'party' || !roster.has(entity.characterId)) return [entity];
+        return own.has(entity.characterId) ? [] : [{ ...entity, id: `entity_${entity.characterId}` }];
+    });
 
-    const standing = kept.length === instance.entities.length
+    const standing = kept.length === instance.entities.length && kept.every((entity, index) => entity === instance.entities[index])
         ? instance
         : { ...instance, entities: kept };
 
@@ -476,10 +488,27 @@ export const conformPartyOnMap = (
     return fallInByOrder(joined, marchingOrder, inFight);
 };
 
+/**
+ * The party on a map as its people are now, out of a fight: everybody who marches has a token, and
+ * whoever is on their feet again is not still marked as lying there. After a night's rest, and for
+ * a save in which the two had parted.
+ */
+export const partyAsItIs = (
+    instance: MapInstance, marchingOrder: string[], people: Map<string, Character>
+): MapInstance => {
+    const own = new Set(instance.entities.filter(ofTheParty).map(entity => entity.characterId));
+    const all = own.size > 0 && marchingOrder.some(id => !own.has(id)) ? conformPartyOnMap(instance, marchingOrder) : instance;
+    const up = (entity: MapEntity) => entity.faction === 'party' && !!entity.incapacitated
+        && (people.get(entity.characterId)?.currentHealth ?? 0) > 0;
+    return all.entities.some(up)
+        ? { ...all, entities: all.entities.map(entity => (up(entity) ? { ...entity, incapacitated: false } : entity)) }
+        : all;
+};
+
 /** The party's tokens in marching order, and out of a fight, its places handed down the line. */
 const fallInByOrder = (instance: MapInstance, marchingOrder: string[], inFight: boolean): MapInstance => {
     const rank = (entity: MapEntity) => marchingOrder.indexOf(entity.characterId);
-    const party = instance.entities.filter(entity => entity.faction === 'party');
+    const party = instance.entities.filter(ofTheParty);
     const ordered = [...party].sort((a, b) => rank(a) - rank(b));
     if (ordered.every((entity, index) => entity === party[index])) return instance;
 
@@ -493,7 +522,7 @@ const fallInByOrder = (instance: MapInstance, marchingOrder: string[], inFight: 
     return {
         ...instance,
         entities: instance.entities.map(entity => {
-            if (entity.faction !== 'party') return entity;
+            if (!ofTheParty(entity)) return entity;
             const one = ordered[next++];
             const place = places.get(one.id);
             return place ? { ...one, position: { ...place.position }, roomInstanceId: place.roomInstanceId } : one;

@@ -55,25 +55,27 @@ One JSON object for each message, obeyed in order. `do` says what it is.
 
 | `do` | Fields | |
 |---|---|---|
-| `place` | `w h inside seed legend cells locked start[x,y,yaw] hour weather dark walls floors around homes country` | A dungeon, town or camp in place of whatever was there. `around`: the ground that goes on beyond it, and under the sky also where a cell is `void`: a town has no rim of another look. `cells` runs row after row: a number in `legend`, or `[number, how often]`. `homes`: whole houses to go into, each `[kind, x, y, w, h, door, luck]` over cells that are otherwise free; `door`: the side it opens to, 0 south, 1 east, 2 north, 3 west. `country`: what lies around a place under the sky, see "The far country" |
-| `land` | `x y legend hour weather` | Open country around a tile |
+| `place` | `w h inside seed legend cells under locked start[x,y,yaw] hour weather dark walls floors around homes country heights faces` | A dungeon, town or camp in place of whatever was there. `around`: the ground that goes on beyond it, and under the sky also where a cell is `void`: a town has no rim of another look. `cells` runs row after row: a number in `legend`, or `[number, how often]`. `under`: the floor that lies below a thing on a cell, as a table on planks, coded like `cells`; 0: what lies around it. `homes`: whole houses to go into, each `[kind, x, y, w, h, door, luck]` over cells that are otherwise free; `door`: the side it opens to, 0 south, 1 east, 2 north, 3 west. `country`: what lies around a place under the sky, see "The far country". `heights`, `faces`: hills and stairs, see "Heights" |
+| `land` | `x y legend hour weather yaw` | Open country around a tile. `yaw`: where the leader looks on arrival, as in `start`; without it at the gate of what stands there, or as they did before |
 | `chunk` | `x y tiles` | Its ground: for each of 256 tiles biome, height (128 is the sea), river, road, and what stands there (in `legend`) |
 | `look` | `look`, `folk` or `creature` | Prepares a body, so that whoever has it appears at once |
 | `party` | `led members[]` | Everybody in the party. Those who stay keep their place. Only one of them is on the stage while nothing threatens them: see "Who of the party is there" |
-| `spawn` | `id name look folk\|creature`, `at[x,y]` or `near` (m), `dx dy` (m), `crowd yaw size side arms spell health boss asleep peaceful roams talks ride sight` | Somebody else, or an animal to ride. `side`: 0 party, 1 foes, 2 others |
+| `spawn` | `id name look folk\|creature`, `at[x,y]` or `near` (m), `dx dy` (m), `crowd yaw size side arms spell health boss asleep peaceful roams talks ride sight hunts defends goes[x,y] work` | Somebody else, or an animal to ride. `side`: 0 party, 1 foes, 2 others. The last four: see "Who comes, who defends, who works" |
 | `stats` | as `spawn` | Changes how they fight and what they hold |
 | `health` | `id health note color size` | 0 to 1; at 0 they fall. `note` floats over them |
-| `note` `remove` `move` `lead` | `id …` | A word over somebody; takes them away; puts them somewhere; the one to steer |
+| `note` `remove` `move` `lead` | `id …` | A word over somebody; takes them away; puts them somewhere (`at` or `near`), or lets them walk there and work (`goes work`); the one to steer |
+| `guide` | `to[x,y] label inside` | Leads the leader there: see "The way there". `inside`: to a building, and whoever is in any room of it is there. Without `to` it ends |
+| `walkalong` | `ids[] seconds instead` | Those of the party walk beside the leader for so many seconds, also while all is quiet, where the player sees them, and go then as they do after a fight. `seconds` 0 or no `ids`: that is over now. `instead`: the id of somebody on the stage who has just joined them: the first of `ids` comes where that one stands, who goes in the same moment. May be said just before the `party` that names them |
 | `magic` | `id kind color form reach to[]` | A spell that happens on the spot is seen: `id` makes the gesture for it. `form`: `own` comes over everybody in `to` (over the caster for those who are not on the stage), `wave` rolls out `reach` meters around the caster (and comes over those in `to`), `breath` goes `reach` meters ahead. `kind` as for a member's spell |
 | `spot` `unspot` | `id label at\|near dx dy reach item color` | Something to use, with `item` a thing that glints there. In open country a spot on a tile with a town or a dungeon is offered before its gate, from 6.5 m, and one on any other site (`site_…`) in its middle, as far as it reaches and 3.5 m more, whatever `reach` says (the engine's `Land::door`) |
-| `cell` `lock` | `x y kind`, `x y on` | One cell became another; a door locks or opens. A `chest` that becomes an `open_chest` lifts its lid, in half a second, and its hinges creak; a place that is told with an `open_chest` shows it open from the start. A `lever` hangs on the wall beside it at the height of a hand, or stands on the floor where there is none; one that becomes a `pulled_lever` moves its handle to the other side, where it stays |
+| `cell` `lock` | `x y kind under level`, `x y on` | One cell became another; a door locks or opens. `level`: its ground is as high as that now, see "Heights". `under`: the kind of floor that lies below what stands there now. A `chest` that becomes an `open_chest` lifts its lid, in half a second, and its hinges creak; a place that is told with an `open_chest` shows it open from the start. A `lever` hangs on the wall beside it at the height of a hand, or stands on the floor where there is none; one that becomes a `pulled_lever` moves its handle to the other side, where it stays |
 | `sail` | `on luck` | Puts to sea with everybody aboard, or lands. `luck`, a number, chooses the ship and its colors |
-| `sky` | `hour weather dark snow frost` | `weather`: clear, dull, rain, snow, storm, fog. `snow`: how much lies on open country, 0 to 1. `frost`: the same on trees, hedges and boulders, as `snow` if it is left out. `place` and `land` take all of these too, and are as they say at once; after a `sky` snow comes and goes over two seconds |
+| `sky` | `hour weather dark snow frost` | `weather`: clear, dull, rain, snow, storm, fog. `snow`: how much lies on open country, 0 to 1. `frost`: the same on trees, hedges and boulders, as `snow` if it is left out. `place` and `land` take all of these too, and are as they say at once; after a `sky` snow comes and goes over two seconds, and the hour glides: see "The hour" |
 | `marks` | `cells[[x,y,color,kind,done]…]` | Frames that shine on the ground of a place, instead of those before. With `kind`, a cell kind: that is shown there as a plan, hovering, and stops nobody. With `done`, 0 to 1: a bar over the cell says how far the work on it is |
-| `work` | `kind at[x,y]` | Whoever is led swings once at what is before them: felling, digging, building. With `kind`, they do that work as people were recorded doing it, turned to the cell or tile `at`: `chop` (wood, with an axe), `mine` (ore and stone, with a hammer), `dig`, `reap`, `pick` (on one knee, herbs), `pluck` (from a bush or a branch), `fish` (casts a line), `kneel` (at a carcass or an animal), `take` (from the ground). What they fight with is put away for it. It ends by itself after one to four seconds, and at once when they go somewhere, strike or are hurt. Not in a fight, and not in the saddle |
+| `work` | `kind at[x,y]` | Whoever is led swings once at what is before them: felling, digging, building. With `kind`, they do that work as people were recorded doing it, turned to the cell or tile `at`: `chop` (wood, with an axe), `mine` (ore and stone, with a hammer), `dig`, `cut` (brush and tall grass), `build` (with a hammer), `reap`, `pick` (on one knee, herbs), `pluck` (from a bush or a branch), `fish` (casts a line), `kneel` (at a carcass or an animal), `take` (from the ground). What they fight with is put away for it. It ends by itself after one to four seconds, and at once when they go somewhere, strike or are hurt. Not in a fight, and not in the saddle |
 | `float` | `text at[x,y] id color still wait` | Words that rise where the party has gained something ("+3 Iron ore"): over the cell or tile `at`, over somebody (`id`), or over whoever is led with neither. They stay at their place in the world as the camera turns, as large on the screen however far away, rise a little and are gone after two seconds. Several over the same thing, or so near in the picture that they would lie on each other, stand above each other and come a quarter of a second apart. `still`: they do not rise, for those who want little motion. `wait`: so many seconds until they appear |
 | `pause` | `on mouse` | Holds everything still; `mouse` takes it again |
-| `options` | `quality sensitivity inverted volume` | |
+| `options` | `quality sensitivity inverted volume free[left,top,right,bottom]` | `free`: the part of the picture that no panel of the app covers, from 0 to 1 from the upper left corner: the arrow of `guide` stays within it (0.07, 0.16, 0.93, 0.55). Only what is named changes |
 | `portrait` | `on turn angle far` | Somebody to look at, as when a character is made: the camera stands in front of the one who is led, with all of them in the picture, and nobody steers them. `turn`: how fast it goes around them, in radians a second. `angle`: where it stands now, 0 in front. `far`: how far away, in their heights (1.15). The next `place` or `land` ends it |
 | `rules` | `own cover wild animals light` | For scenes without an app: blows do damage by themselves. `cover`: how thick the plants between the trees stand (1), `wild`: animals appear so much nearer (1), `animals`: how many of them (1; 0: none). `light`: the log gets a line `[Light]` for each frame with the exposure (EV100), how many stops the picture is too bright (`over`, below 0 too dark), how far its bright part stands out, and how much the leader is under a roof |
 | `act` | `x y turn tilt attack every heavy thrust high view crouch sprint walk block jump cast dodge mount camera to aboard door` | For scenes: plays the one who is led. `attack` strikes every `every` frames (34); `view[x,y,z]` puts the eye there, in meters from their feet |
@@ -102,7 +104,7 @@ at the hand, to fly and to land, in the spell's `color`: lightning is there at o
 | `ready` `stands` | | The engine is up; the place is up and wants its people |
 | `chunk` | `x y` | Wants the ground of a chunk |
 | `cell` | `id x y led` | Somebody set foot on another cell. Whoever is in the air has not |
-| `pose` | `x y yaw wind fight rides wet` | Of the leader, five times a second. `yaw`: where the camera looks, in radians: 0 is north (toward smaller `y`), a quarter turn to the left (π/2) is west; the app's compass turns by it. `wet`: how many are overboard |
+| `pose` | `x y yaw pitch wind fight rides wet` | Of the leader, five times a second. `yaw`: where the camera looks, in radians: 0 is north (toward smaller `y`), a quarter turn to the left (π/2) is west; the app's compass turns by it. `pitch`: how far it looks up, below 0 down. `wet`: how many are overboard |
 | `led` | `id` | The player steers another one now |
 | `away` | `id on` | Somebody of the party is not on the stage (`on`: they have gone, or were not brought on when the party was told), or has come. Whoever is away stands nowhere: no `cell` is said of them |
 | `strike` | `by to heavy behind worth shot spell` | A blow or a bolt landed: the app answers with `health`. `worth` is less where a guard caught part of it |
@@ -113,6 +115,9 @@ at the hand, to fly and to land, in the spell's `color`: lightning is there at o
 | `sail` `sails` | `on why` | B was pressed; the boat has put to sea, has landed, or could not (`why`) |
 | `mouse` | `on` | Whether the world holds the mouse |
 | `broke` | `x y kind` | Somebody has smashed the `chest` on a cell of the place, shut or open: the app counts it as opened. Said once for each chest. Nothing else that breaks is told |
+| `aim` | `x y` | In a place: the cell the middle of the view rests on, for whoever builds there. Said once the curtain has gone, and when it changes; `-1 -1`: none. See "Where the leader looks" |
+| `guided` | | The leader has got to where `guide` led. The guide has ended by itself |
+| `edge` | `of` | The leader has pushed against the end of where one can go for a third of a second: `sea` (they swim, or stand at a harbor's water that goes on to the edge of the place) or `land` (the edge of a place under the sky). Once for each push, not while they slide along it; a new push begins when they have let go of it. Not of a pond, and not of the walls of a dungeon |
 
 ## Who of the party is there
 
@@ -139,6 +144,45 @@ country and on the grass of towns, and birds, butterflies, fireflies, frogs, fis
 go by the kind of country, `hour` and `weather` (the engine's `Cover` and `Wildlife`). They flee from whoever comes
 near, block nobody and cannot be struck. `quality` low and medium thin them out.
 
+## Who comes, who defends, who works
+
+Foes notice the party when it is in sight. With `hunts` they come for it from anywhere in the place, around walls and through
+doors, and the way is looked for again when a wall is built or falls. Those who come together stay together: who is ahead walks until the
+others are there. If all ways are closed they come as near as they can, stand there and wait: the app lets them break the wall, and sends
+them to it (`stats` with `hunts` false, `move` with `goes`) until a `cell` opens it. Whoever is sent somewhere goes there first as long as
+there is no way to those they see. Nobody is in a `fight` until they see the party: then
+they `wake`, as others do, and the companions come.
+
+Somebody of `side` 2 is in no fight, and nobody strikes at them. With `defends` they stand with the party: foes go for them too, they
+fight whoever comes within 11 m of where they were put or went (`goes`), are not lured away from there, and go back. When they fall they lie there
+until the app gives them `health` again, and "Help … up" is offered beside them (`use who:<id>`). Their blows and their health are the app's, as everybody's (`strike`,
+`health`, `fell`). `stats` with `defends` changes it at any time.
+
+`goes` lets somebody who is not in the party walk to a cell by themselves, and stay about there (`roams` around it). If nobody can stand on
+the cell, as on a quarry or a tree, they stand beside it. With `work`, one of the kinds of the order `work`, they do that work there
+again and again with a rest in between, turned to the cell and with its tool in the hand, which they have on the way there too. A
+`move` with `goes` and without `work` gives them something else to do; `work` `""` ends it. Whoever has to fight takes up their own
+arms, and goes back to work when it is over. All of this is the engine's: `FrayMember::hunts`, `goes` and `work`.
+
+## The way there
+
+`guide` leads the leader somewhere, one place at a time. In a place a row of small lights lies along the ground, around all walls to the
+cell, with a light over it: at most 30 m of the way are shown, a light runs brighter along it now and then, and it is looked for again as
+they walk and when something is built. If there is no way, only the light over the end is there. In open country a pillar of light stands
+on the tile, before the gate if it is a town or a dungeon. While the end is out of the picture, an arrow at the edge of it says
+which way it is, with `label` and the distance; so it does over the end where the fog hides the pillar or it is too far.
+`guided` is said when they are within 2 m of the cell (beside it, if nobody can stand on it), or within some 9 m of the tile's middle or
+the gate; the lights go out then. They go too with `{"do":"guide"}`, and with the next `place` or `land`: the app says it again
+there if it wants it. The engine has all of it: `Guide` and `Place::course` in its pack Places, `Overlay::drawEdgeMark`.
+
+## Where the leader looks
+
+`aim` goes from the camera through the middle of the picture to the ground, or to what stands on the way: a wall, a shut door, a tree by
+its trunk, a table. What is between the camera and the leader does not count. No cell whose middle is more than 12 m from the
+leader is told: who looks farther, or straight ahead over the land, aims at the farthest cell that way, so that a wall can be drawn along
+it. Only a look well up into the sky, or out of the place, aims at nothing. Between two cells it stays with the one it was on until the look is 0.3 m
+beyond the border, or has rested on the other for a tenth of a second (the engine's `Place::lookedAt` and `Gaze`).
+
 ## The curtain
 
 Nobody should watch the stage being set: the open sea where the country has yet to rise, a town with nobody in it, seen
@@ -150,6 +194,28 @@ there, dressed; and all that has been so for four frames, with the camera behind
 country is built several pieces a frame instead of one, so the wait is short. After a minute the curtain goes whatever
 is missing.
 
+## Heights
+
+A place under the sky may have hills, terraces and stairs: `place.heights` gives each cell a level, a whole number of steps
+of **half a meter**, coded as `cells` (row after row: a level, or `[level, how often]`; below 0 is lower than the land around).
+Without it all is flat, as towns and bases made before there were heights are. The engine's `Relief` (`Packs/Places`) makes the
+ground of it, and the app has the same rules in `src/features/game-map/utils/Relief.ts`; the two must stay the same:
+
+- Between neighbors **one level** apart the ground is a slope, and everybody walks up.
+- Where it is more, it breaks off: a wall of cut stone holds the higher ground, or with `faces: "rock"` a bank of rock, as in the
+  wild. Nobody walks over it, foes and companions neither; who jumps off one lands below, and one of two levels can be jumped up.
+- A cell of `steps` (stone) or `timber_steps` on the lower side is a **flight of stairs** up to it. Which way they lead is not
+  said: they turn to a neighbor that lies two to four levels higher, the first from the north on clockwise, if somebody can
+  stand on it and on the cell across from it, before their foot. They take exactly that height. Side by side they are one
+  broad flight, one after the other a long one. Where there is nothing to climb they are paving, or boards.
+- Floors, doors, thin walls, water and whatever stands on a cell are **level**, and the ground beside them comes up to them. A
+  house of cells wants all of its cells on one level. A whole house (`homes`) levels its lot by itself, within one level of
+  the cell before its door. Trees, hedges, fences and flowers stand on a slope as it is, and town walls go up it in steps.
+- At the edge of a town the levels should be 0, as high as the land beyond. Where they are not, as around a base, the ground
+  comes back to that over 24 m.
+
+`cell` may carry a `level` too: somebody has dug the ground of that cell down or filled it up.
+
 ## The far country
 
 A place under the sky does not end in a plain: beyond its last houses the land rolls on, rises into hills with woods and
@@ -160,6 +226,15 @@ eight directions from the north on clockwise, the biome nearby, farther away and
 Without it the country is meadows, or desert around a place on sand; `false` leaves it out, to see what it costs. The
 same `seed` gives the same hills and woods. Snow lies on it as `snow` says, fog and night come over it as over the
 town, and nobody gets there: the place's edge is where one leaves. No backdrop around a ship's deck.
+
+## The hour
+
+A `place` or a `land` has its `hour` at once. A `sky` lets the light glide there, always forward and over midnight too, about a second
+and a half behind the app's clock and as evenly as that goes: a night of the road that takes five tiles passes in five tiles, also at a gallop.
+A whole night said at once passes at three hours a second. An hour up to three hours earlier than what is shown only holds the sky until the app's
+clock is past it; an hour still earlier is that of the next day. Nothing jumps on the way: the sun sinks behind the horizon while its light runs out,
+and the moon begins to shine only after that, so shadows fade out and come back instead of turning around. The engine has all of it:
+`DayClock` and `daylightAt` in its pack Places, and `Scene::skyLights` for a sky that a sun below the horizon still lights.
 
 ## Where the camera looks, and how bright the picture is
 

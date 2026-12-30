@@ -250,7 +250,7 @@ describe('where a tile can go', () => {
         });
         const grid = buildMapGrid(buildBaseMap(walled.step.base).instance,
             new Map(buildBaseMap(walled.step.base).rooms.map(room => [room.id, room])));
-        expect(grid.cellAt(SPOT)).toEqual({ type: 'masonry', walkable: false });
+        expect(grid.cellAt(SPOT)).toMatchObject({ type: 'masonry', walkable: false, properties: { under: 'path' } });
     });
 });
 
@@ -314,6 +314,7 @@ describe('The build log', () => {
         expect(aChoice('Stone wall')).toBe('a stone wall');
         expect(aChoice('Iron door')).toBe('an iron door');
         expect(aChoice('Pennants')).toBe('some pennants');
+        expect(aChoice('Timber stairs')).toBe('some timber stairs');
         expect(aChoice('Kegs')).toBe('some kegs');
         expect(aChoice('Midwinter lights')).toBe('some midwinter lights');
         expect(aChoice('Glassworks')).toBe('a glassworks');

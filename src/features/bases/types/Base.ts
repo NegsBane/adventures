@@ -98,6 +98,12 @@ export interface BaseChunk {
     discovered: boolean;
     /** Tiles that differ from what was generated, by `"x,y"` within the chunk (0 to 15). */
     tiles?: Record<string, BaseTile>;
+    /**
+     * Tiles whose ground somebody has dug down or filled up, by `"x,y"` within the chunk: the level
+     * they have now (`utils/Levels.ts`). Apart from `tiles`, because it stays whatever is built there
+     * or taken away.
+     */
+    levels?: Record<string, number>;
 }
 
 /** One layer of a base: the surface, or a level underground. */
@@ -231,6 +237,11 @@ export interface Base {
      * its own biome all the way out.
      */
     worldSeed?: number;
+    /**
+     * Whether its ground rises and falls, and by which rule (`data/BaseRelief.ts`). Absent on a base
+     * founded before that: its ground is level, and stays so.
+     */
+    relief?: number;
     /**
      * Surface chunks, as `"cx,cy"`, drawn before the base knew its world (`Overland.adoptWorld`):
      * kept as they were drawn, the founding tile's ground all the way, rather than redrawn as the

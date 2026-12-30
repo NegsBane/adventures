@@ -24,7 +24,8 @@ import { PROFESSIONS } from '../../character-builder/data/Professions';
 import { BACKGROUNDS } from '../../character-builder/data/Backgrounds';
 import { MapInstance, MapEntity, cellKey } from '../../world/types/World';
 import { Rng } from '../../../shared/utils/Rng';
-import { personName } from '../data/Names';
+import { personName, sexOfName } from '../data/Names';
+import { fitFor, hasWater, livesOnLand } from '../../world/utils/Habitat';
 
 export interface PlacementMarker {
     placement: PlacementType;
@@ -142,6 +143,9 @@ export const createCompanion = (rng: Rng, level = 1): Character => {
         background.id,
         'companion_default'
     );
+
+    /* What their name says, and not what falls out of an id that is made anew each time (`figureSexOf`). */
+    companion.sex = sexOfName(companion.name);
 
     /* Levelled properly, not labelled — see `advanceToLevel`. */
     advanceToLevel(companion, level);
@@ -347,6 +351,28 @@ export const buildMonster = (rng: Rng, difficulty: number, race: Race): Characte
     return monster;
 };
 
+/** How much health the foe has that a new character meets first. */
+export const FIRST_FOE_HEALTH = 5;
+
+/**
+ * The first foe of a run: one of a weak kind, by itself, who has learned nothing.
+ *
+ * A run begins alone and at level 1, with any of the twelve classes, over a cellar whose monster was
+ * drawn like any other. A playtest met three imps, four jackalopes and a swarm there in three visits,
+ * and died in the first minute. This one is for learning to strike and to block, and it has nothing in
+ * its hands: blow for blow, without a spell or a step back, even a monk or a sorcerer wins nine times
+ * in ten in turns, and always in the live world.
+ */
+export const firstFoe = (rng: Rng, race: Race): Character => {
+    const foe = buildMonster(rng, 1, race);
+    foe.name = race.name;
+    foe.knownSpells = [];
+    foe.equipment = {};
+    foe.maxHealth = Math.min(foe.maxHealth, FIRST_FOE_HEALTH);
+    foe.currentHealth = foe.maxHealth;
+    return foe;
+};
+
 export interface SpawnResult {
     entities: MapEntity[];
     monsters: Character[];
@@ -387,6 +413,8 @@ export const spawnHostiles = (options: {
     const spawnPoints = findPlacements(instance, templates)
         .filter(marker => marker.placement === 'spawn_point' && !already.has(marker.id));
 
+    /* What needs water is not on a floor without any (`world/utils/Habitat.ts`). */
+    const wet = hasWater(instance, templates);
     const entities: MapEntity[] = [];
     const monsters: Character[] = [];
     const consumed: string[] = [];
@@ -407,9 +435,11 @@ export const spawnHostiles = (options: {
                 (id): id is string => typeof id === 'string')
             : [];
 
-        const roster = named
+        const roster = fitFor(named
             .map(id => monsterRoster().find(race => race.id === id))
-            .filter((race): race is Race => race !== undefined);
+            .filter((race): race is Race => race !== undefined), wet);
+        /* The one a new character meets first, and nobody with it: see `firstFoe`. */
+        const first = marker.properties?.firstFoe === true && roster.length > 0;
 
         /*
          * The master of a lair, where the boss is not standing on it.
@@ -429,9 +459,9 @@ export const spawnHostiles = (options: {
          * else — every draw by threat leaves them out — so they are asked for here by name,
          * and built at the floor's own difficulty like everything else on it.
          */
-        const giants = master ? gargantuanRoster() : [];
+        const giants = master ? gargantuanRoster().filter(race => wet || livesOnLand(race)) : [];
         const stream = rng.derive(`spawn:${marker.id}`);
-        const monster = giants.length > 0
+        const monster = first ? firstFoe(stream, roster[0]) : giants.length > 0
             ? buildMonster(stream, difficulty + LAIR_MASTER_LEVELS, stream.derive('gargantuan').pick(giants))
             : createMonster(stream, difficulty + (master ? LAIR_MASTER_LEVELS : 0), roster);
         if (master) {
@@ -445,6 +475,8 @@ export const spawnHostiles = (options: {
             position: marker.position,
             roomInstanceId: marker.roomInstanceId,
             faction: 'hostile',
+            /* Counted as a pack of one already, so the live world calls no others (`Packs.ts`). */
+            ...(first ? { pack: 1, gentle: true } : {}),
             ...(isGargantuan(monster.race) ? { span: GARGANTUAN_SPAN } : {})
         });
         consumed.push(marker.id);

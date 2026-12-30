@@ -39,15 +39,17 @@ export interface WorkCardState {
         name: string;
         mode: PlacingMode;
         summary?: { cost: Array<{ text: string; short: boolean }>; enough: number | null; work: string };
-        /** Whether it can go where the leader looks, and why not. */
-        aim: { fits: boolean; why?: string | null } | null;
+        /** Whether it can go where the leader looks, and why not; `far`: too far off to build now, so it is planned. */
+        aim: { fits: boolean; why?: string | null; far?: boolean } | null;
+        /** What else to know where the leader looks: what a roof takes, while walls and floors go down. */
+        hint?: string | null;
         /** Taking down: what stands where the leader looks. */
         built?: Site | null;
     } | null;
     /** A job under way: a clear, a tile being built. */
     job: { what: string; kind: 'clear' | 'build' | 'plan' | 'use'; site: Site | null } | null;
-    /** What the leader looks at, when something can be done with it. */
-    site: { kind: 'clear' | 'planned' | 'broken'; site: Site } | null;
+    /** What the leader looks at, when something can be done with it; `far`: not from here. */
+    site: { kind: 'clear' | 'planned' | 'broken'; site: Site; far?: boolean } | null;
     /** What is wrong with that tile, as far as the party can tell: a hazard's hint. */
     warning?: string;
     /** Whether that tile is marked to be cleared. */
@@ -97,9 +99,11 @@ const placingCard = (state: WorkCardState): WorkCardView => {
         }
         lines.push({ text: summary.work });
     }
+    if (placing.hint) lines.push({ text: placing.hint });
     if (placing.aim && !placing.aim.fits) lines.push(refused(placing.aim.why ?? 'It cannot go here.'));
 
-    const act = placing.mode === 'build' ? 'Build here' : placing.mode === 'plan' ? 'Plan here' : 'Stamp here';
+    const act = placing.mode === 'stamp' ? 'Stamp here' : placing.mode === 'plan' ? 'Plan here'
+        : placing.aim?.far ? 'Plan here: built as you come near' : 'Build here';
     if (placing.aim?.fits) keys.push({ key: 'E', does: act });
     if (state.row > 1) keys.push({ key: 'G', does: `A row of ${state.row} from the last one` });
     if (state.canBuild) keys.push({ key: 'B', does: 'Choose something else' });
@@ -133,12 +137,14 @@ export const workCard = (state: WorkCardState): WorkCardView | null => {
 
     const found = state.site;
     if (found) {
-        const { site, kind } = found;
+        const { site, kind, far } = found;
         const keys: CardKey[] = [];
-        if (!site.refusal) keys.push({ key: 'E', does: site.doing });
+        if (!site.refusal && !far) keys.push({ key: 'E', does: site.doing });
+        else if (!site.refusal && kind === 'clear' && !state.marked) keys.push({ key: 'E', does: 'Mark it: cleared as you come near' });
+        else if (!site.refusal && kind !== 'clear' && !state.following) keys.push({ key: 'E', does: `${site.doing} as you come near` });
         if (kind === 'clear') {
             if (state.marked) keys.push({ key: 'G', does: 'Take the mark off' });
-            else if (!site.refusal) keys.push({ key: 'G', does: 'Mark it: cleared as you pass' });
+            else if (!site.refusal && !far) keys.push({ key: 'G', does: 'Mark it: cleared as you pass' });
             if (state.like > 1 && !site.refusal) keys.push({ key: 'Shift G', does: `${state.marked ? 'Unmark' : 'Mark'} all ${state.like} like it close by` });
         }
         if (kind === 'planned') keys.push({ key: 'X', does: 'Cancel the plan' });

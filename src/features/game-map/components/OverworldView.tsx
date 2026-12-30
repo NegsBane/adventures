@@ -51,10 +51,8 @@ interface OverworldViewProps {
     travellingAs?: { id?: string; kind: 'boat' | 'mount'; name: string } | null;
     currentTile: OverworldTile | null;
     locationHere: WorldLocation | null;
-    residentChunks: number;
     conditions: string;
     weatherDescription: string;
-    visibility: number;
     onTravel: (position: Position) => void;
     onTravelBy: (dx: number, dy: number) => void;
     onEnterLocation: (location: WorldLocation) => void;
@@ -132,10 +130,8 @@ world,
     travellingAs,
     currentTile,
     locationHere,
-    residentChunks,
     conditions,
     weatherDescription,
-    visibility,
     onTravel,
     onTravelBy,
     onEnterLocation,
@@ -269,9 +265,7 @@ world,
      */
     const readout = (
         <div className="overworld-readout">
-            <span>{world.discoveredLocationIds.length} discovered</span>
-            <span>{residentChunks} chunks resident</span>
-            <span>sight {visibility}</span>
+            <span>{world.discoveredLocationIds.length} {world.discoveredLocationIds.length === 1 ? 'place' : 'places'} known</span>
         </div>
     );
 

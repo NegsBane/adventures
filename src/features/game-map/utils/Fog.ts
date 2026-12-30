@@ -59,11 +59,8 @@ export const DARK_REACH = 2;
 /**
  * Whether this map is fogged at all.
  *
- * Deliberately **not** `isUnderground`, which the light uses. That one asks a coarser
- * question and answers it off the location id, which cannot tell the starter town from
- * the undercroft beneath it — the two share `loc_starter_town` and differ only in their
- * `level`. It also reads the open country as underground, so fogging by it would have
- * put the party in the dark in a field.
+ * Not simply `isUnderground`, which the light uses: a gaol is dark, and it is no place to get
+ * lost in, so it is lit by what one carries and shown whole.
  *
  * A dungeon, or anything below the entry level of anywhere else. Those are the two ways
  * a map in this game is somewhere you have to walk to find out about.
@@ -73,7 +70,7 @@ export const DARK_REACH = 2;
  * a dungeon's floors (`CityGeneration.buildCityInstance`). So every quarter but the first was
  * read as a lower floor and fogged — reported with a screenshot of a South Quarter mostly
  * black. A quarter is under the same sky as the square, and `isUnderground` is what tells
- * the two apart: a city's maps are `loc_city_*`, and anything else at a level is below ground.
+ * the two apart.
  */
 export const fogApplies = (map: MapInstance, kind?: string): boolean =>
     kind === 'dungeon' || (map.level > 0 && isUnderground(map));

@@ -8,6 +8,7 @@
  * from the start so a resumed run continues its seeded stream rather than restarting it.
  */
 
+import type { PlayLogEntry } from '../hooks/usePlaySession';
 import { SettlementTraits } from '../../world/utils/SettlementTraits';
 import { StoredEntity } from '../../../shared/utils/EntityStore';
 import { Position } from '../../room-editor/types/Room';
@@ -97,6 +98,11 @@ export interface GameSession extends StoredEntity {
      * session built a moment earlier from standing the party back up.
      */
     ended?: boolean;
+    /**
+     * The last lines of the log (`utils/LogLines.LOG_KEPT` of them), so that a reload does not begin
+     * on an empty one. Written with whatever else is saved; absent in saves from before.
+     */
+    log?: PlayLogEntry[];
     /**
      * Every enemy the party has put down, by character id.
      *
@@ -206,6 +212,11 @@ export interface GameSession extends StoredEntity {
      * absent reads as nought, which is morning.
      */
     townClock?: number;
+    /**
+     * How far the road's own day is turned, in days of the calendar, so that the sun goes on from
+     * where it stood when the party came out onto it — see `utils/RoadClock.ts`. Absent: not at all.
+     */
+    roadTurn?: number;
 
     /**
      * Dungeons this party has finished, by location id.

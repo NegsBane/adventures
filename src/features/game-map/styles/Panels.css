@@ -318,6 +318,21 @@
   color: var(--color-text-muted);
 }
 
+/* A list to choose from is as wide as its longest line, and would push the name out of the row: the name has a line of its own. */
+.base-row:has(select) {
+  flex-wrap: wrap;
+}
+
+.base-row:has(select) .shop-name {
+  flex: 1 0 100%;
+}
+
+.base-row select {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+}
+
 /* And the price stays against the right edge however short the sentence is. */
 .conveyance-row button,
 .lesson-row button,
@@ -329,6 +344,24 @@
 /* Two buttons of a base's row sit together at the right, not one at each end. */
 .base-row button + button {
   margin-left: 0.35rem;
+}
+
+/* Before a base is founded: its name in one line, and the two answers beside each other. */
+.base-founding-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.base-founding-name input {
+  flex: 1;
+  min-width: 0;
+}
+
+.base-founding-buttons {
+  display: flex;
+  gap: 0.5rem;
 }
 
 /* The build window's search: a field as wide as there is room, and one switch beside it. */
@@ -431,10 +464,34 @@
   border-bottom: 1px solid var(--color-border);
 }
 
-.member-avatar.large {
+/* Said for the head: its rule for the first `div` stretches the picture over the row otherwise. */
+.npc-head > .member-avatar.large {
   width: 56px;
   height: 56px;
   flex: none;
+}
+
+/* Whose sheet it is: head and shoulders, as at the side of the map, and large enough to know them by. */
+.sheet-portrait {
+  display: block;
+  flex: none;
+  width: 88px;
+  height: 88px;
+  overflow: hidden;
+  border: 2px solid var(--color-border-light);
+  border-radius: 10px;
+  background: #e9dcc0;
+}
+
+.sheet-portrait svg,
+.sheet-portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 30rem) {
+  .sheet-portrait { width: 64px; height: 64px; }
 }
 
 .member-sheet-body {
@@ -1366,7 +1423,7 @@
  * Only while there is no work in hand: once the party has taken something, the panel is
  * answering the question itself and a standing instruction would be one voice too many.
  */
-.quest-standing {
+.quest-now {
   margin: 0 0 0.6rem;
   padding: 0.5rem 0.6rem;
   border-left: 2px solid #e8c874;
@@ -1374,6 +1431,32 @@
   font-size: 0.85rem;
   line-height: 1.45;
 }
+
+/* The light that leads there: a switch, lit like the light itself while it is on. */
+.quest-lead {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--color-border-light);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
+}
+
+.quest-lead::before {
+  content: '';
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  background: var(--color-border-light);
+}
+
+.quest-lead:hover { border-color: #c9a86a; color: var(--color-text); }
+.quest-lead.on { border-color: #c9a86a; color: var(--color-text); background: rgba(232, 200, 116, 0.14); }
+.quest-lead.on::before { background: #e8c874; box-shadow: 0 0 6px 1px rgba(232, 200, 116, 0.8); }
+
+.quest-now + .quest-lead { margin-bottom: 0.75rem; }
 
 /*
  * A spell on offer at a level-up, which is a paragraph rather than a row.

@@ -269,6 +269,21 @@ export const discover = (base: Base): { base: Base; changed: boolean } => {
  * Change one tile, or put it back as generated with `null`, and discover whatever that brings
  * into view. Returns the new base; the caller saves it.
  */
+/** The base with the ground of one tile dug down or filled up to a level (`BaseChunk.levels`). */
+export const setLevel = (base: Base, depth: number, position: Position, level: number): Base => {
+    const layers = layersOf(base);
+    const { cx, cy } = chunkOf(position);
+    const key = chunkKey(cx, cy);
+    return {
+        ...base,
+        layers: layers.map(layer => {
+            if (layer.depth !== depth) return layer;
+            const chunk: BaseChunk = layer.chunks[key] ?? { generatorVersion: BASE_GENERATOR_VERSION, discovered: false };
+            return { ...layer, chunks: { ...layer.chunks, [key]: { ...chunk, levels: { ...(chunk.levels ?? {}), [tileKey(localOf(position))]: level } } } };
+        })
+    };
+};
+
 export const setTile = (base: Base, depth: number, position: Position, tile: BaseTile | null): Base => {
     const layers = layersOf(base);
     const target = layers.find(layer => layer.depth === depth);

@@ -199,7 +199,7 @@ export const SERVICE_BY_ROLE: Record<string, TownService> = {
     smith: shop(
         'Look over the stock',
         ['Weapon', 'Armor'],
-        'Edges and plate. He will take your old gear off your hands, at his price.',
+        'Edges and plate. {They} will take your old gear off your hands, at {their} price.',
         'mundane'
     ),
 
@@ -272,7 +272,7 @@ export const SERVICE_BY_ROLE: Record<string, TownService> = {
         deals: ['Trade Goods', 'Crafting Tools'],
         days: 0,
         copperEach: 0,
-        note: 'Somebody else\'s goods, counted twice. He will deal on his own account too.',
+        note: 'Somebody else\'s goods, counted twice. {They} will deal on {their} own account too.',
         /*
          * Hulls, because a factor is the person who knows whose they are.
          *
@@ -326,7 +326,7 @@ export const SERVICE_BY_ROLE: Record<string, TownService> = {
     cutler: shop(
         'Ask to see the blades',
         ['Weapon'],
-        'Edges, and nothing but edges. He will grind yours while you wait.',
+        'Edges, and nothing but edges. {They} will grind yours while you wait.',
         'edged'
     ),
 
@@ -347,7 +347,7 @@ export const SERVICE_BY_ROLE: Record<string, TownService> = {
     fletcher: shop(
         'Ask after shafts',
         ['Weapon'],
-        'Everything that leaves the hand and keeps going. He buys broken shafts by weight.',
+        'Everything that leaves the hand and keeps going. {They} [buys|buy] broken shafts by weight.',
         'ranged'
     ),
 
@@ -362,7 +362,7 @@ export const SERVICE_BY_ROLE: Record<string, TownService> = {
     ironmonger: shop(
         'Ask across the counter',
         ['Worker Tools', 'Crafting Tools', 'Intrusion Tools'],
-        'Iron, in every shape iron comes in. He does not ask what it is for.',
+        'Iron, in every shape iron comes in. {They} [does|do] not ask what it is for.',
         'mundane'
     ),
 
@@ -394,9 +394,9 @@ export const SERVICE_BY_ROLE: Record<string, TownService> = {
      * She teaches as well, because that is what the village witch is *for*.
      */
     hedgewitch: arcane(
-        'Ask what she keeps',
+        'Ask what {they} [keeps|keep]',
         ['General Gear', 'Medical Supplies'],
-        'Charms, draughts and one or two things she will not name. She will teach, for a price.'
+        'Charms, draughts and one or two things {they} will not name. {They} will teach, for a price.'
     ),
 
     scholar: arcane(
@@ -484,7 +484,7 @@ export const SERVICE_BY_ROLE: Record<string, TownService> = {
     /* ---- Food, which is most of a town ------------------------------------ */
 
     baker: shop('Buy bread', ['Food'], 'Bread, and what keeps for a week on the road.', 'mundane'),
-    butcher: shop('Ask for a cut', ['Food'], 'Meat, salted and fresh. He buys game.', 'mundane'),
+    butcher: shop('Ask for a cut', ['Food'], 'Meat, salted and fresh. {They} [buys|buy] game.', 'mundane'),
     brewer: shop('Ask at the tun', ['Food', 'Social Items'], 'Ale by the skin, and the flasks to carry it.', 'mundane'),
     vintner: shop('Taste something', ['Food', 'Social Items'], 'Wine, and the vessels that flatter it.', 'mundane'),
     cheesemaker: shop('Ask what is ready', ['Food'], 'Rounds and truckles. It travels better than it smells.', 'mundane'),
@@ -494,12 +494,12 @@ export const SERVICE_BY_ROLE: Record<string, TownService> = {
         stocks: CROP_IDS.map(id => CROPS[id].seed)
     },
     fishmonger: shop('Ask what came in', ['Food'], 'The catch, and the salt to keep it.', 'mundane'),
-    fisher: shop('Ask after the catch', ['Food', 'Survival Gear'], 'Fish, line and hooks. He will sell you either end of the trade.', 'mundane'),
+    fisher: shop('Ask after the catch', ['Food', 'Survival Gear'], 'Fish, line and hooks. {They} will sell you either end of the trade.', 'mundane'),
     spicer: shop('Ask to smell them', ['Food', 'Trade Goods'], 'Small quantities of expensive dust, weighed carefully.', 'mundane'),
     salter: shop('Ask after the barrels', ['Food', 'Trade Goods'], 'Salt, and everything salt has been put into.', 'mundane'),
     beekeeper: shop('Ask about the hives', ['Food', 'Medical Supplies'], 'Honey, wax and a remedy or two that start with both.', 'mundane'),
     shepherd: { ...shop('Ask at the fold', ['Food', 'Trade Goods'], 'Wool, milk and mutton, in that order of profit.', 'mundane'), livestock: ['sheep'] },
-    hunter: shop('Ask what he brought in', ['Survival Gear', 'Food'], 'Skins, meat and the gear for getting both. He knows the country.', 'mundane'),
+    hunter: shop('Ask what {they} brought in', ['Survival Gear', 'Food'], 'Skins, meat and the gear for getting both. {They} [knows|know] the country.', 'mundane'),
 
     /* ---- Cloth, leather and the things you wear --------------------------- */
 
@@ -512,18 +512,18 @@ export const SERVICE_BY_ROLE: Record<string, TownService> = {
     clothier: shop('Look at the bolts', ['Armor', 'Trade Goods'], 'Cloth by the bolt and by the garment.', 'mundane'),
     haberdasher: shop('Ask across the counter', ['Social Items', 'Crafting Tools'], 'Buttons, thread, pins and ribbon. Everything small.', 'mundane'),
     hatter: shop('Try something on', ['Armor', 'Social Items'], 'Hoods, caps and brims, against sun and rain alike.', 'mundane'),
-    glover: shop('Ask for a pair', ['Armor'], 'Gloves, lined and unlined. He will ask to see your hands.', 'mundane'),
+    glover: shop('Ask for a pair', ['Armor'], 'Gloves, lined and unlined. {They} will ask to see your hands.', 'mundane'),
     furrier: shop('Feel the pelts', ['Armor', 'Trade Goods'], 'Fur, which is the difference between a cold night and a bad one.', 'mundane'),
     weaver: shop('Watch the loom a while', ['Armor', 'Trade Goods'], 'Cloth off the loom, and the loom still going.', 'mundane'),
     dyer: shop('Mind the vats', ['Armor', 'Crafting Tools'], 'Colour, and the alum and woad that make it. Do not lean on anything.', 'mundane'),
     fuller: shop('Ask at the trough', ['Armor', 'Crafting Tools'], 'Cloth beaten into something that will keep the rain out.', 'mundane'),
-    cobbler: shop('Ask about boots', ['Armor', 'Crafting Tools'], 'Boots, and the mending of boots. He will look at yours unasked.', 'mundane'),
+    cobbler: shop('Ask about boots', ['Armor', 'Crafting Tools'], 'Boots, and the mending of boots. {They} will look at yours unasked.', 'mundane'),
     leatherworker: shop('Look over the work', ['Armor', 'Crafting Tools'], 'Belts, straps, jerkins and the awls that made them.', 'mundane'),
     saddler: shop('Ask in the workshop', ['Trade Goods', 'Crafting Tools'], 'Saddles, packs and harness. Everything a beast wears.', 'mundane'),
 
     /* ---- Wood, stone, clay, glass and metal -------------------------------- */
 
-    carpenter: shop('Ask what is in the yard', ['Worker Tools', 'Crafting Tools'], 'Timber and the tools for it. He will make a thing if you can draw it.', 'mundane'),
+    carpenter: shop('Ask what is in the yard', ['Worker Tools', 'Crafting Tools'], 'Timber and the tools for it. {They} will make a thing if you can draw it.', 'mundane'),
     sawyer: shop('Ask at the pit', ['Worker Tools', 'Trade Goods'], 'Planks, beams and sawdust in everything.', 'mundane'),
     cooper: shop('Ask after barrels', ['General Gear', 'Trade Goods'], 'Barrels, casks and buckets. Watertight, mostly.', 'mundane'),
     basketmaker: shop('Look at the weave', ['General Gear', 'Survival Gear'], 'Baskets, creels and packs. Light, and they hold more than they look.', 'mundane'),
@@ -535,9 +535,9 @@ export const SERVICE_BY_ROLE: Record<string, TownService> = {
     limeburner: shop('Ask at the kiln', ['Worker Tools', 'Trade Goods'], 'Quicklime and mortar. Keep it dry and keep it off you.', 'mundane'),
     thatcher: shop('Ask about reed', ['Worker Tools', 'Crafting Tools'], 'Reed, spars and the long needles for stitching a roof on.', 'mundane'),
     wheelwright: shop('Look over the rims', ['Trade Goods', 'Worker Tools'], 'Wheels, axles and the iron that hoops them.', 'mundane'),
-    tinker: shop('See what is on the cart', ['General Gear', 'Crafting Tools', 'Intrusion Tools'], 'Everything and nothing, mended twice. He asks no questions either.', 'mundane'),
+    tinker: shop('See what is on the cart', ['General Gear', 'Crafting Tools', 'Intrusion Tools'], 'Everything and nothing, mended twice. {They} [asks|ask] no questions either.', 'mundane'),
     goldsmith: shop('Ask to see the case', ['Social Items', 'Trade Goods'], 'Worked gold, and the scales to prove it.', 'mundane'),
-    jeweller: shop('Ask to see the stones', ['Social Items', 'Trade Goods'], 'Stones, set and loose. He buys, and he knows what he is looking at.', 'mundane'),
+    jeweller: shop('Ask to see the stones', ['Social Items', 'Trade Goods'], 'Stones, set and loose. {They} [buys|buy], and {they} [knows|know] what {they} [is|are] looking at.', 'mundane'),
     engraver: shop('Ask about a seal', ['Social Items', 'Crafting Tools'], 'Seals, signets and the gravers that cut them.', 'mundane'),
 
     /* ---- And the people who deal in whatever is put in front of them -------- */
@@ -556,7 +556,7 @@ export const SERVICE_BY_ROLE: Record<string, TownService> = {
         'See what is in the window',
         ['Weapon', 'Armor', 'General Gear', 'Social Items', 'Intrusion Tools',
             'Exploration Tools', 'Survival Gear', 'Crafting Tools', 'Worker Tools'],
-        'Other people’s things, at other people’s prices. He will take anything.'
+        'Other people’s things, at other people’s prices. {They} will take anything.'
     ),
 
     auctioneer: shop(
@@ -573,7 +573,7 @@ export const SERVICE_BY_ROLE: Record<string, TownService> = {
     ),
 
     merchant: shop(
-        'Talk to him',
+        'Talk to {them}',
         ['Trade Goods', 'General Gear', 'Social Items', 'Exploration Tools'],
         'Goods with a long way behind them, priced accordingly.',
         'mundane'
@@ -582,7 +582,7 @@ export const SERVICE_BY_ROLE: Record<string, TownService> = {
     pedlar: shop(
         'Look in the pack',
         ['General Gear', 'Survival Gear', 'Intrusion Tools', 'Social Items'],
-        'Whatever fitted in the pack. He has been to the last town and the next one.',
+        'Whatever fitted in the pack. {They} [has|have] been to the last town and the next one.',
         'mundane'
     ),
 
@@ -615,7 +615,7 @@ export const SERVICE_BY_ROLE: Record<string, TownService> = {
         ...shop(
             'Ask about the herd',
             ['Trade Goods', 'Food'],
-            'Beasts, and the gear that goes on them. He walks them here himself.',
+            'Beasts, and the gear that goes on them. {They} [walks|walk] them here in person.',
             'mundane'
         ),
         sells: 'mount',
@@ -623,9 +623,9 @@ export const SERVICE_BY_ROLE: Record<string, TownService> = {
     },
 
     carter: shop(
-        'Ask what he is hauling',
+        'Ask what {they} [is|are] hauling',
         ['Trade Goods', 'General Gear'],
-        'Whatever was on the cart when he stopped. He will haul yours, for a price.',
+        'Whatever was on the cart when {they} stopped. {They} will haul yours, for a price.',
         'mundane'
     )
 };

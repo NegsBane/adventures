@@ -24,7 +24,8 @@ using platform::Key;
 
 namespace {
 enum Button : u32 { Attack, Heavy, Block, Dodge, Jump, Crouch, Sprint, Cast, Use, Next, Before, Whistle, Sail, Thrust };
-enum Side : u32 { Party, Foes, Others };
+constexpr f32 kHolds = 11.0f; // m from their post: so far those who defend a place go for a foe
+enum Side : u32 { Party, Foes, Others, Allies }; // Allies: others who stand with the party, `defends`
 
 f32 number(const JsonValue& m, const char* key, f32 usual) { return static_cast<f32>(m[key].asNumber(static_cast<f64>(usual))); }
 i32 whole(const JsonValue& m, const char* key, i32 usual = 0) { return static_cast<i32>(m[key].asInt(usual)); }
@@ -75,8 +76,8 @@ bool Stage::onStart(Engine& engine) {
     m_blood = makeHit(), m_clash = makeClash(), m_glitter = makeGlitter(), m_heal = makeSparkle();
     m_swing = makeWhoosh(0.24f, 3), m_thud = makeThud(5), m_clang = makeClang(1.0f, 7), m_twang = makeTwang(1.0f, 9), m_cast = makeWhoosh(0.5f, 8);
     m_fray.create(engine, *this, 11);
-    m_fray.befriend(Party, Others), m_fray.befriend(Foes, Others);
-    m_leader.create(engine, m_fray);
+    m_fray.befriend(Party, Others), m_fray.befriend(Foes, Others), m_fray.befriend(Party, Allies), m_fray.befriend(Others, Allies);
+    m_leader.create(engine, m_fray), m_guide.create(engine);
     engine.unseenLayers |= places::Place::kBarrierLayer;
 
     input::InputContext& c = engine.input().addContext("stage");
@@ -148,7 +149,7 @@ void Stage::clearStage() {
     while (!m_spots.empty()) unspot(String(m_spots.back().id).view());
     m_wildlife.clear(), m_cover.clear();
     m_backdrop.clear(), m_place.clear(), m_land.clear();
-    m_engine->overlay().clear(), forgetFloats();
+    m_engine->overlay().clear(), forgetFloats(), forgetWays();
     if (!m_lamp.isNull()) m_engine->world().destroy(m_lamp), m_lamp = {};
     if (!m_falling.isNull()) m_engine->world().destroy(m_falling), m_falling = {};
     m_focus = {}, m_crouches = false, m_ready = false, m_curtain = true, m_arriving = 0.0f;
@@ -163,7 +164,10 @@ void Stage::onStop(Engine&) {
 }
 
 void Stage::onEvent(Engine&, const platform::Event& event) {
-    if (event.type == platform::EventType::MouseButtonDown && !m_captured && m_wantsMouse && !m_paused && !m_portrait) return capture(true); // browsers want a click
+    if (event.type == platform::EventType::MouseButtonDown && !m_captured && m_wantsMouse && !m_paused && !m_portrait) { // browsers want a click
+        m_buttons[Attack]->waitForRelease(), m_buttons[Block]->waitForRelease(), m_buttons[Heavy]->waitForRelease(); // it is no blow
+        return capture(true);
+    }
     if (event.type == platform::EventType::CursorLockLost || event.type == platform::EventType::FocusLost) capture(false); // a dialog has the keyboard: the mouse has to go along
 }
 
@@ -201,7 +205,10 @@ void Stage::obey(StringView text) {
         const f32 left = number(m, "health", who->health);
         if (left > who->health && !who->down && left > 0.0f) m_engine->effects().play(m_heal, who->middle());
         if (left <= 0.0f) m_fray.wound(who->id, 0.0f, -who->facing());
-        else if (who->down) m_fray.heal(who->id, left), a->gone = 0.0f;
+        else if (who->down) {
+            m_fray.heal(who->id, left), a->gone = 0.0f;
+            if (who->side == Allies) bar(*a, false); // helped up
+        }
         else if (left < who->health) m_fray.wound(who->id, left);
         else m_fray.heal(who->id, left);
         if (m["note"].isString()) m_engine->overlay().note(who->feet() + Vec3{0, who->tall() + 0.2f, 0}, m["note"].asString(), {.color = ui::Color::hex(colorOf(m["color"], 0xFFFFFF)), .size = number(m, "size", 34.0f)});
@@ -229,8 +236,9 @@ void Stage::obey(StringView text) {
         m_spots.push(move(spot));
     } else if (what == "unspot") unspot(m["id"].asString());
     else if (what == "cell" && m_where == Where::Place) {
-        m_place.change(static_cast<u32>(whole(m, "x")), static_cast<u32>(whole(m, "y")), places::placeCell(m["kind"].asString()));
-        m_cover.renew(m_place.at(whole(m, "x"), whole(m, "y")), 2.5f); // other plants grow there now, or none
+        if (m["level"].isNumber()) m_place.raise(static_cast<u32>(whole(m, "x")), static_cast<u32>(whole(m, "y")), whole(m, "level"));
+        m_place.change(static_cast<u32>(whole(m, "x")), static_cast<u32>(whole(m, "y")), places::placeCell(m["kind"].asString()), m["under"].asString().empty() ? 0u : places::placeCell(m["under"].asString()));
+        m_cover.renew(m_place.at(whole(m, "x"), whole(m, "y")), 3.6f); // other plants grow there now, or none
     }
     else if (what == "cell" && m_where == Where::Land) m_land.put(whole(m, "x"), whole(m, "y"), m["kind"].asString().empty() ? 0u : places::placeCell(m["kind"].asString()));
     else if (what == "marks") {
@@ -244,10 +252,12 @@ void Stage::obey(StringView text) {
     else if (what == "move") {
         Actor* const a = find(m["id"].asString());
         if (!a || a->away) return;
+        errand(*a, m); // walks somewhere by themselves, and works there
+        if (!m["at"].isArray() && !m["near"].isNumber()) return;
         const Vec3 at = spotFor(m, static_cast<u32>(whole(m, "crowd")));
         if (a->human()) a->fighter.person.teleport(at, a->fighter.person.yaw);
         if (FrayMember* const who = m_fray.find(a->member)) {
-            who->post = at;
+            if (!who->goes) who->post = at;
             if (who->led) m_leader.camera.jump(at);
         }
     } else if (what == "lead") {
@@ -270,6 +280,10 @@ void Stage::obey(StringView text) {
     }
     else if (what == "options") {
         m_sensitivity = number(m, "sensitivity", m_sensitivity), m_inverted = m["inverted"].asBool(m_inverted);
+        if (const JsonValue& free = m["free"]; free.isArray()) {
+            const auto part = [&](u32 i, f32 low, f32 high) { return clamp(static_cast<f32>(free[i].asNumber()), low, high); };
+            m_free = {{part(0, 0.02f, 0.45f), part(1, 0.02f, 0.45f)}, {part(2, 0.55f, 0.98f), part(3, 0.5f, 0.98f)}};
+        }
         if (m["volume"].isNumber()) m_engine->audio().setBusVolume(audio::kMasterBus, number(m, "volume", 1.0f));
         if (const StringView quality = m["quality"].asString(); !quality.empty()) {
             const f32 exposure = m_engine->renderer().settings.exposureCompensation, ev = m_engine->renderer().settings.manualEv100;
@@ -307,6 +321,8 @@ void Stage::obey(StringView text) {
     }
     else if (what == "work") work(m); // Work.cpp: whoever is led swings at what is before them: a tree, a rock, a wall that is built
     else if (what == "float") floatText(m); // Floats.cpp: words that rise where the party has gained something
+    else if (what == "guide") guide(m); // Ways.cpp: lights that lead somewhere
+    else if (what == "walkalong") walkAlong(m); // Company.cpp: some of the party walk beside the leader for a while
     else if (what == "motion") { // for looking at a clip of recorded motion: somebody does it, over whatever else they do
         Actor* const a = find(m["id"].asString());
         if (!a || !a->human()) return;
@@ -355,7 +371,7 @@ void Stage::sky(const JsonValue& m) {
     const StringView weather = m["weather"].asString("clear");
     const f32 snow = m_where == Where::Place && m_place.plan().inside ? 0.0f : number(m, "snow", 0);
     m_whiteTo = snow, m_frostTo = number(m, "frost", snow);
-    if (!(m["do"].asString() == "sky")) m_white = m_whiteTo, m_frost = m_frostTo; // a new place is as it is: only later does snow come and go slowly
+    if (!(m["do"].asString() == "sky")) m_white = m_whiteTo, m_frost = m_frostTo, m_knowsRoof = false; // a new place is as it is: only later does snow come and go slowly
     m_placeKit.frost(m_frost), m_land.snow(m_white), m_backdrop.snow(m_white);
     if (m_where == Where::Place && m_place.plan().inside) {
         // A little light from everywhere, that has found its way around many corners
@@ -363,47 +379,55 @@ void Stage::sky(const JsonValue& m) {
         m_build.dimSky(Vec3{11, 11, 13} * light, Vec3{7.6f, 7.2f, 7.0f} * light);
         m_engine->world().getMut<SunLight>(m_sun)->sun.illuminance = 0.0f;
         settings.autoExposure = false, settings.manualEv100 = 4.6f, settings.exposureCompensation = 0.0f;
-        scene.fog.enabled = false, scene.environmentIntensity = 1.0f, m_roofed = 0.0f;
+        scene.fog.enabled = false, scene.environmentIntensity = 1.0f, m_roofed = 0.0f, scene.skyLights.own = false, scene.skybox.intensity = 1.0f;
         return;
     }
     if (!m_falling.isNull()) m_engine->world().destroy(m_falling), m_falling = {};
     if (const places::Falling falling = weather == "snow" ? places::Falling::Snow : weather == "rain" || weather == "storm" ? places::Falling::Rain : places::Falling::Nothing; falling != places::Falling::Nothing) {
         ParticleEmitter emitter;
         emitter.emitter = places::weatherOf(falling, weather == "storm" ? 2.0f : 1.0f);
-        m_falling = m_engine->world().create(LocalTransform{Transform::fromTranslation(m_start + Vec3{0, 8, 0})}, emitter);
+        m_falling = m_engine->world().create(LocalTransform{Transform::fromTranslation(m_start - Vec3{0, 500, 0})}, emitter); // out of sight until follow() knows who it falls on
     }
-    scene.clearSkybox();
-    settings.autoExposure = true, settings.exposureCompensation = 0.5f;
-    const f32 hour = number(m, "hour", 10.0f), day = sin((hour - 6.0f) / 12.0f * kPi); // 1 at noon
-    m_wildlife.hour = hour, m_wildlife.rain = weather == "storm" ? 1.0f : weather == "rain" ? 0.8f : weather == "snow" ? 0.6f : weather == "fog" ? 0.3f : 0.0f;
-    const bool night = day < 0.05f, dull = weather != "clear";
-    const f32 high = night ? 0.6f : max(asin(clamp(day, 0.12f, 0.96f)), 0.14f);
-    m_engine->world().getMut<LocalTransform>(m_sun)->value.rotation = Quat::fromAxisAngle({0, 1, 0}, (hour - 12.0f) / 12.0f * kPi + 0.6f) * Quat::fromAxisAngle({1, 0, 0}, -high);
-    render::SunDesc& sun = m_engine->world().getMut<SunLight>(m_sun)->sun;
-    sun.illuminance = (night ? 900.0f : lerp(30000.0f, 90000.0f, saturate(day))) * (dull ? 0.35f : 1.0f);
-    const LinearColor low = colorFromHex(0xFFB27A), noon = colorFromHex(0xFFF0DC), moon = colorFromHex(0x9DB4E8);
-    const f32 t = saturate(day * 1.6f);
-    sun.color = night ? moon : LinearColor{lerp(low.r, noon.r, t), lerp(low.g, noon.g, t), lerp(low.b, noon.b, t), 1};
+    settings.autoExposure = true;
+    // A new place has its hour at once. Later the sky glides there, forward and without a jump: a road goes through a night in a few steps
+    const bool later = m["do"].asString() == "sky";
+    const f32 hour = number(m, "hour", later ? m_clock.hour() : 10.0f);
+    if (later) m_clock.set(hour);
+    else m_clock.jump(hour);
+    m_wildlife.rain = weather == "storm" ? 1.0f : weather == "rain" ? 0.8f : weather == "snow" ? 0.6f : weather == "fog" ? 0.3f : 0.0f;
+    m_dull = weather == "clear" ? 0.0f : 1.0f;
     scene.fog.enabled = true, scene.fog.heightFalloff = 0.012f, scene.fog.maxOpacity = 1.0f;
     m_haze = weather == "fog" ? 0.009f : weather == "storm" || weather == "snow" ? 0.006f : weather == "rain" ? 0.005f : 0.0014f;
-    m_night = night;
-    // What auto exposure finds under this sun on open ground, about. See shelter()
-    m_dayEv = log2(sun.illuminance * 0.36f);
-    // Windows: daylight falls in from outside, and at night the lamps within are seen
-    const f32 bright = night ? 0.004f : lerp(0.25f, 1.0f, saturate(day)) * (dull ? 0.5f : 1.0f);
-    m_placeKit.library.shine("Works_PaneDay", bright), m_placeKit.library.shine("Works_Pane", night ? 1.0f : 0.2f);
-    const f32 glow = night ? 0.02f : lerp(0.45f, 1.0f, saturate(day)) * (dull ? 0.6f : 1.0f);
-    // Warm like the horizon while the sun is low
-    scene.fog.color = {lerp(15500.0f, 13000.0f, t) * glow, lerp(14500.0f, 16000.0f, t) * glow, lerp(13500.0f, 19500.0f, t) * glow, 1};
     scene.atmosphere.groundVisible = false;
-    // Clouds are not drawn one by one: a grey roof hides the blue
-    if (dull) settings.exposureCompensation = 0.9f, m_build.dimSky(Vec3{0.62f, 0.68f, 0.78f} * (10500.0f * glow), Vec3{scene.fog.color.r, scene.fog.color.g, scene.fog.color.b} * 0.95f);
+    if (m_dull <= 0.0f) scene.clearSkybox();
+    m_cloudsWarm = -1.0f;
+    daylight();
     shelter(0.0f);
+}
+
+// The light of the hour (the engine's Daylight): of the sun or the moon, of the sky and its haze, and of windows. How the eye
+// sees it is in shelter()
+void Stage::daylight() {
+    render::Scene& scene = m_engine->scene();
+    const places::Daylight& light = m_daylight = places::daylightAt(m_clock.hour(), m_dull);
+    m_wildlife.hour = m_clock.hour();
+    ecs::World& world = m_engine->world();
+    world.getMut<LocalTransform>(m_sun)->value.rotation = light.rotation, world.getMut<SunLight>(m_sun)->sun = light.sun;
+    scene.skyLights = light.sky, scene.fog.color = light.haze;
+    // Windows: daylight falls in from outside, and at night the lamps within are seen
+    m_placeKit.library.shine("Works_PaneDay", light.panes), m_placeKit.library.shine("Works_Pane", light.lamps);
+    // Clouds are not drawn one by one: a grey roof hides the blue, painted for a noon and as bright as the hour
+    if (m_dull > 0.0f && (m_cloudsWarm < 0.0f || abs(light.warm - m_cloudsWarm) > 0.08f)) {
+        m_cloudsWarm = light.warm;
+        m_build.dimSky(Vec3{0.62f, 0.68f, 0.78f} * 10500.0f, Vec3{light.haze.r, light.haze.g, light.haze.b} * (0.95f / light.glow));
+    }
+    scene.skybox.intensity = m_dull > 0.0f ? light.glow : 1.0f;
 }
 
 // In a house there is no haze and no rain, and little light comes in from the sky
 void Stage::shelter(f32 dt) {
     if (m_where == Where::Place && m_place.plan().inside) return;
+    if (m_clock.update(dt)) daylight();
     // Snow comes and goes over two seconds: evenly on what grows, and on the ground in four steps, each of them chunk by chunk
     if (m_white != m_whiteTo || m_frost != m_frostTo) {
         const f32 step = dt / 2.0f;
@@ -417,17 +441,20 @@ void Stage::shelter(f32 dt) {
     if (m_voyage.sails()) m_leader.room = below ? 2.6f : 8.0f; // for the camera
     // Under the roof of a house of the town plan it is dry, but its light is that of the day
     const bool dry = !roofed && leading() && m_where == Where::Place && m_place.roofed(leading()->feet());
-    m_roofed += ((roofed ? 1.0f : dry ? 0.6f : 0.0f) - m_roofed) * (1.0f - exp(-3.0f * dt));
+    const f32 cover = roofed ? 1.0f : dry ? 0.6f : 0.0f;
+    m_roofed = m_knowsRoof ? m_roofed + (cover - m_roofed) * (1.0f - exp(-3.0f * dt)) : cover; // who just came is used to it
+    m_knowsRoof = leading() != nullptr;
     render::Scene& scene = m_engine->scene();
     scene.fog.density = m_haze * max(0.0f, 1.0f - 1.7f * m_roofed);
-    scene.environmentIntensity = lerp(1.0f, m_night ? 0.5f : 0.06f, m_roofed);
+    scene.environmentIntensity = lerp(1.0f, lerp(0.06f, 0.5f, m_daylight.night), m_roofed);
     // The eye gets used to the dark, but a night should still look like one: at once for whoever steps out of a lit room,
     // where the light of the room goes slowly
-    if (m_night) m_engine->renderer().settings.exposureCompensation = lerp(-1.1f, 0.5f, roofed ? m_roofed : m_roofed * m_roofed * m_roofed);
+    render::RenderSettings& settings = m_engine->renderer().settings;
+    settings.exposureCompensation = lerp(m_daylight.compensation, max(m_daylight.compensation, 0.5f), (roofed ? m_roofed : m_roofed * m_roofed * m_roofed));
     // By day the eye does not get used to the dark all the way: a room with windows is as bright as ever, but a cellar
     // stays dark, and the step out of any door is no more than so many stops. At night there is nothing bright to step into
-    m_engine->renderer().settings.exposureLowest = m_night ? -6.0f : m_dayEv - kOpens;
-    m_engine->renderer().settings.exposureHighlights = 0.5f; // the day seen through a door makes the room darker before anybody steps out
+    settings.exposureLowest = lerp(m_daylight.ev - kOpens, -6.0f, m_daylight.night);
+    settings.exposureHighlights = 0.5f; // the day seen through a door makes the room darker before anybody steps out
     if (render::Renderer::Exposure seen; m_metered && m_engine->renderer().exposure(seen)) NT_LOG_INFO("Light", "%u ev %.2f over %.2f contrast %.2f roofed %.2f", m_frame, static_cast<f64>(seen.ev100), static_cast<f64>(seen.over), static_cast<f64>(seen.contrast), static_cast<f64>(m_roofed));
 }
 
@@ -465,6 +492,22 @@ void Stage::place(const JsonValue& m) {
         const u32 often = cell.isArray() ? static_cast<u32>(cell[1u].asInt(1)) : 1u, kind = static_cast<u32>(cell.isArray() ? cell[0u].asInt() : cell.asInt()) & 255u;
         for (u32 i = 0; i < often && at < plan.cells.size(); ++i) plan.cells[at++] = cells[kind];
     }
+    at = 0;
+    for (const JsonValue& cell : m["under"].items()) { // the floor under what stands on a cell, coded alike. 0: what is around it
+        const u32 often = cell.isArray() ? static_cast<u32>(cell[1u].asInt(1)) : 1u, kind = static_cast<u32>(cell.isArray() ? cell[0u].asInt() : cell.asInt()) & 255u;
+        for (u32 i = 0; i < often && at < plan.cells.size(); ++i, ++at) {
+            if (kind) plan.lay(at % plan.width, at / plan.width, cells[kind]);
+        }
+    }
+    if (m["heights"].isArray()) { // how high each cell lies, in half meters: row after row, a number or [number, how often]
+        plan.heights.resize(plan.cells.size());
+        u32 to = 0;
+        for (const JsonValue& level : m["heights"].items()) {
+            const u32 often = level.isArray() ? static_cast<u32>(level[1u].asInt(1)) : 1u;
+            for (u32 i = 0; i < often && to < plan.heights.size(); ++i) plan.heights[to++] = static_cast<i8>(level.isArray() ? level[0u].asInt() : level.asInt());
+        }
+    }
+    plan.crags = m["faces"].asString() == "rock";
     for (const JsonValue& h : m["homes"].items()) { // whole houses: [kind, x, y, w, h, door, luck]
         const auto n = [&](u32 i) { return static_cast<i32>(h[i].asInt()); };
         plan.homes.push({.kind = models::findKind(h[0u].asString()), .x = n(1), .y = n(2), .w = n(3), .h = n(4), .door = static_cast<u32>(n(5)), .luck = static_cast<u32>(n(6))});
@@ -472,6 +515,7 @@ void Stage::place(const JsonValue& m) {
     // Under the sky the country goes on around it, from where the place's own ground ends
     const bool country = !plan.inside && plan.around < places::Ground::Water && m["country"].asBool(true); // (false: for scenes, to see what it costs)
     if (country) plan.beyond = places::BackdropPlan{}.apron;
+    if (const JsonValue& here = m["country"]["here"]; here.isString()) plan.wood = places::woodOf(places::biomeNamed(here.asString())); // what stands in the mist
     m_place.build(*m_engine, m_placeKit, m_things, plan);
     if (country) m_backdrop.build(*m_engine, m_placeKit, countryOf(m, plan));
     if (!plan.inside) m_wildlife.create(*m_engine, m_placeKit.library, &m_wardrobe), m_cover.create(*m_engine, m_placeKit.library);
@@ -493,6 +537,7 @@ void Stage::land(const JsonValue& m) {
     m_land.create(*m_engine, m_placeKit);
     m_wildlife.create(*m_engine, m_placeKit.library, &m_wardrobe);
     m_start = {(number(m, "x", 0) + 0.5f) * places::kTile, 0, (number(m, "y", 0) + 0.5f) * places::kTile};
+    if (m_landYawKnown = m["yaw"].isNumber(); m_landYawKnown) m_landYaw = m_startYaw = number(m, "yaw", 0);
     sky(m);
 }
 
@@ -558,7 +603,8 @@ bool Stage::siteOf(f32 x, f32 z, places::Site& s) const {
     s = {};
     s.biome = ground == places::Ground::Sand ? places::Biome::Desert : ground == places::Ground::Snow ? places::Biome::Tundra : places::Biome::Grass;
     s.snow = ground == places::Ground::Snow ? 1.0f : 0.0f;
-    s.height = m_place.floorAt({x, 0, z}), s.road = soil ? 3.0f : 0.0f; // streets are never far
+    s.height = m_place.relief().at(x, z), s.slope = m_place.relief().slope(x, z), s.road = soil ? 3.0f : 0.0f; // streets are never far
+    s.floor = m_place.toFloor(x, z);
     s.free = soil && (places::whatIs(plan.at(cx, cy)) == places::What::Nothing || (m_place.open(cx, cy) && places::whatIs(plan.at(cx, cy)) == places::What::Floor));
     if (m_backdrop.built() && !m_backdrop.level(x, z)) s.free = false; // there the far country begins: nothing of the town grows on it
     for (i32 b = cy - 1; b <= cy + 1; ++b) { // a pond or a moat next to it
@@ -598,7 +644,7 @@ Vec3 Stage::aroundLeader(u32 index, f32 far) {
     for (u32 i = 0; i < 12; ++i) {
         const Vec3 way = Quat::fromAxisAngle({0, 1, 0}, yaw + (i % 2 ? 1.0f : -1.0f) * 0.5f * static_cast<f32>(i)).rotate({0, 0, -1}), at = from + way * far + Vec3{sin(a) * r, 0, cos(a) * r};
         if (m_where == Where::Land && !m_land.deep(at) && m_land.ready(at)) return groundAt(at);
-        if (m_where == Where::Place && m_place.sees(from + Vec3{0, 1, 0}, at + Vec3{0, 1, 0})) return at;
+        if (m_where == Where::Place && m_place.sees(from + Vec3{0, 1, 0}, groundAt(at) + Vec3{0, 1, 0})) return groundAt(at);
     }
     return from;
 }
@@ -616,6 +662,8 @@ void Stage::stats(Actor& actor, const JsonValue& m) {
     who->skill = number(m, "skill", who->skill), who->sight = number(m, "sight", who->sight), who->keeps = number(m, "keeps", who->keeps);
     who->swift = number(m, "swift", who->swift), who->pace = number(m, "pace", who->pace), who->roams = number(m, "roams", who->roams);
     who->peaceful = m["peaceful"].asBool(who->peaceful);
+    who->hunts = m["hunts"].asBool(who->hunts); // comes for the party from anywhere
+    if (m["defends"].isBool() && who->side >= Others) who->side = m["defends"].asBool() ? Allies : Others, who->peaceful = who->side == Others, who->holds = who->side == Allies ? kHolds : 0.0f;
     if (who->fighter && m["swift"].isNumber()) {
         const f32 share = who->swift / 3.2f;
         Fighter::Speeds usual;
@@ -639,7 +687,6 @@ bool Stage::bring(const JsonValue& m, bool ofParty, Vec3 at, f32 yaw) {
     actor.id = String(m["id"].asString()), actor.look = &look;
     const f32 size = number(m, "size", 1.0f);
     const u32 side = ofParty ? u32(Party) : static_cast<u32>(whole(m, "side", Foes));
-    ecs::World& world = m_engine->world();
     if (m["ride"].asBool()) { // an animal with a saddle: it waits
         actor.creature.create(*m_engine, look.creature, at + Vec3{0, 0.1f, 0}, yaw, size);
         actor.mount.create(actor.creature);
@@ -663,13 +710,24 @@ bool Stage::bring(const JsonValue& m, bool ofParty, Vec3 at, f32 yaw) {
     stats(actor, m);
     who.health = saturate(number(m, "health", 1.0f));
     if (who.fighter) who.fighter->health = 100.0f * who.health;
-    if (side == Foes) {
-        world.add(who.entity(), HealthBar{.offset = {0, 0.55f * who.tall() + 0.3f, 0}, .width = clamp(0.7f * size, 0.6f, 2.0f), .name = actor.name, .whenHurt = !m["boss"].asBool(), .farthest = 24.0f});
-        world.add(who.entity(), Health{who.health, 1.0f});
-    }
+    if (who.side == Foes || who.side == Allies) bar(actor, m["boss"].asBool());
     if (m["asleep"].asBool() && who.fighter) who.sight = 4.0f;
+    if (!ofParty) { // what they hold, for when they have worked with something else; and where they go
+        JsonWriter words(actor.words = {});
+        writeJson(words, m);
+        errand(actor, m);
+    }
     if (who.health <= 0.0f) who.health = 0.01f, m_fray.wound(who.id, 0.0f);
     return true;
+}
+
+void Stage::bar(const Actor& actor, bool always) {
+    const FrayMember* const who = m_fray.find(actor.member);
+    ecs::World& world = m_engine->world();
+    if (!who || world.get<HealthBar>(who->entity())) return;
+    const f32 size = who->fighter ? who->fighter->person.size() : who->creature->size();
+    world.add(who->entity(), HealthBar{.offset = {0, 0.55f * who->tall() + 0.3f, 0}, .width = clamp(0.7f * size, 0.6f, 2.0f), .name = actor.name, .whenHurt = !always, .farthest = 24.0f});
+    if (!world.get<Health>(who->entity())) world.add(who->entity(), Health{who->health, 1.0f});
 }
 
 void Stage::remove(StringView id) {
@@ -715,7 +773,7 @@ void Stage::party(const JsonValue& m) {
     const bool all = m_fray.fighting(Party);
     u32 index = 0;
     u32 lead = 0;
-    if (m_where == Where::Land) m_land.before(m_start, m_start, m_startYaw), m_start = groundAt(m_start); // out of the camp or town that stands there
+    if (m_where == Where::Land) arrive(); // out of the camp or town that stands there
     for (const JsonValue& one : m["members"].items()) {
         const StringView id = one["id"].asString();
         Actor* actor = find(id);
@@ -899,7 +957,7 @@ void Stage::ends(const Shot& shot, Vec3 at) {
 }
 
 bool Stage::sees(Vec3 from, Vec3 to) const { return m_where == Where::Place ? m_place.sees(from, to) : FrayRules::sees(from, to); }
-Vec3 Stage::way(const FrayMember& who, Vec3 from, Vec3 to) { return m_where == Where::Place ? m_place.way(who.id, from, to, min(who.radius(), 0.6f)) : m_where == Where::Land && !m_voyage.sails() ? m_land.way(from, to) : to; }
+Vec3 Stage::way(const FrayMember& who, Vec3 from, Vec3 to) { return m_where == Where::Place ? m_place.way(who.id, from, to, min(who.radius(), 0.6f), who.hunts) : m_where == Where::Land && !m_voyage.sails() ? m_land.way(from, to) : to; }
 
 // --- Each frame ----------------------------------------------------------------------------------------------------------------------
 
@@ -978,8 +1036,8 @@ void Stage::focus() {
         for (const UniquePtr<Actor>& a : m_actors) {
             const FrayMember* const who = m_fray.find(a->member);
             if (!who || who == lead) continue;
-            if (who->side == Party && who->down) offer("who", a->id, String::format("Help %s up", a->name.cStr()), who->feet() + Vec3{0, 0.8f, 0}, 2.0f);
-            else if (who->side == Others && a->talks && !who->down) offer("who", a->id, a->name, who->feet() + Vec3{0, who->tall() + 0.35f, 0}, 2.7f);
+            if ((who->side == Party || who->side == Allies) && who->down) offer("who", a->id, String::format("Help %s up", a->name.cStr()), who->feet() + Vec3{0, 0.8f, 0}, 2.0f);
+            else if (who->side >= Others && a->talks) offer("who", a->id, a->name, who->feet() + Vec3{0, who->down ? 0.8f : who->tall() + 0.35f, 0}, 2.7f);
         }
     }
     if (best == m_focus) return;
@@ -1011,7 +1069,7 @@ void Stage::report(f32 dt) {
     if (const FrayMember* const lead = leading(); lead && lead->fighter) {
         const Vec3 at = lead->feet();
         const f32 cell = m_where == Where::Land ? places::kTile : places::kCell;
-        say("{\"say\":\"pose\",\"x\":%.2f,\"y\":%.2f,\"yaw\":%.2f,\"wind\":%.2f,\"fight\":%s,\"rides\":%s,\"wet\":%u}", static_cast<f64>(at.x / cell), static_cast<f64>(at.z / cell), static_cast<f64>(m_leader.camera.angles.yaw), static_cast<f64>(lead->fighter->stamina), m_fray.fighting(Party) ? "true" : "false", m_leader.mount() ? "true" : "false", m_voyage.overboard());
+        say("{\"say\":\"pose\",\"x\":%.2f,\"y\":%.2f,\"yaw\":%.2f,\"pitch\":%.2f,\"wind\":%.2f,\"fight\":%s,\"rides\":%s,\"wet\":%u}", static_cast<f64>(at.x / cell), static_cast<f64>(at.z / cell), static_cast<f64>(m_leader.camera.angles.yaw), static_cast<f64>(m_leader.camera.angles.pitch), static_cast<f64>(lead->fighter->stamina), m_fray.fighting(Party) ? "true" : "false", m_leader.mount() ? "true" : "false", m_voyage.overboard());
     }
 }
 
@@ -1066,7 +1124,7 @@ void Stage::onUpdate(Engine& engine, f64 delta) {
         for (u32 i = 0; m_curtain && i < kHaste && m_land.coming() + m_land.cover().growing() > 0; ++i) m_land.update(at, 0.0f, walkers.span());
         for (i32 x, y; m_land.asks(x, y);) say("{\"say\":\"chunk\",\"x\":%d,\"y\":%d}", x, y);
         const bool all = arrived(dt); // in every frame: the app hears how much is on its way before there is ground
-        if (m_land.ready(m_start) && all && !m_ready) m_ready = true, m_land.before(m_start, m_start, m_startYaw), m_start = groundAt(m_start), say("{\"say\":\"stands\"}"); // now the party can come
+        if (m_land.ready(m_start) && all && !m_ready) m_ready = true, arrive(), say("{\"say\":\"stands\"}"); // now the party can come
     } else if (m_where == Where::Place) {
         m_place.update(dt, walkers, leading() ? leading()->feet() : m_start);
         m_backdrop.update();
@@ -1085,6 +1143,7 @@ void Stage::onUpdate(Engine& engine, f64 delta) {
     m_voyage.update(dt);
     company(dt), tools(); // who of the party is there, and what they hold: Company.cpp, Work.cpp
     floats(dt);           // words that rise, and a chest that somebody has smashed: Floats.cpp
+    ways(dt);             // where the leader looks, is led, and can go no further: Ways.cpp
     if (m_embarks && m_shipKit->update()) sail(true, m_shipLuck);
     const Vec3 at = leading()->feet();
     Array<String> gone;
@@ -1097,13 +1156,14 @@ void Stage::onUpdate(Engine& engine, f64 delta) {
         FrayMember* const who = m_fray.find(a->member);
         if (!who) continue;
         if (who->down && who->side != Party) {
+            if (who->side == Allies || a->talks) continue; // lies there until somebody helps them up, or they have mended
             if ((a->gone += dt) > 8.0f) gone.push(a->id);
             continue;
         }
         // Nobody of the party is left behind
         if (who->side == Party && !who->led && !who->down && !m_voyage.sails() && distance(who->feet(), at) > (m_where == Where::Land ? 38.0f : 45.0f)) {
             const Vec3 back = Quat::fromAxisAngle({0, 1, 0}, m_leader.camera.angles.yaw).rotate({who->place % 2 ? 1.0f : -1.0f, 0, 5.0f});
-            const Vec3 to = m_where == Where::Land ? groundAt(at + back) : m_place.sees(at + Vec3{0, 1, 0}, at + back + Vec3{0, 1, 0}) ? at + back : at;
+            const Vec3 to = m_where == Where::Land ? groundAt(at + back) : m_place.sees(at + Vec3{0, 1, 0}, groundAt(at + back) + Vec3{0, 1, 0}) ? groundAt(at + back) : at;
             who->fighter->person.teleport(to + Vec3{0, 0.1f, 0}, m_leader.camera.angles.yaw);
         }
     }
@@ -1191,6 +1251,7 @@ void Stage::onUi(Engine& engine, ui::Context& ui) {
     // Where a shot would go
     if (const FrayMember& lead = *leading(); lead.fighter && lead.fighter->arms().bow) ui::drawLabel(ui.background(), *ui.fontFamily(), screen * 0.5f, 22.0f * screen.y / 1080.0f, "+", ui::Color::hex(0xFFFFFF, 170), ui::TextAlign::Center);
     drawFloats(engine, ui, screen); // Floats.cpp
+    drawGuide(engine, ui, screen);  // Ways.cpp
 }
 
 } // namespace adventures

@@ -28,6 +28,7 @@ import {
 } from '../utils/Workshop';
 import { PREPARE_MS } from '../utils/Kitchen';
 import { FocusToggle, IngredientSource, RecipeNav } from './RecipeNav';
+import { useWorkInHand } from '../hooks/useWorkInHand';
 import './Kitchen.css';
 
 interface WorkshopProps {
@@ -37,6 +38,8 @@ interface WorkshopProps {
     items: Item[];
     onCharacterChange: (character: Character) => void;
     inCombat?: boolean;
+    /** Says how it went where it can be read after the sheet is closed: the log. */
+    onSay?: (text: string, succeeded: boolean) => void;
     roll?: () => number;
     selector?: React.ReactNode;
     /** What the party owns that is not in a pack — carts are made into this. */
@@ -54,23 +57,18 @@ const LABELS: Record<Discipline, string> = {
 const percent = (chance: number): string => `${Math.round(chance * 100)}%`;
 
 export const Workshop: React.FC<WorkshopProps> = ({
-    discipline, crafter, party, items, onCharacterChange, inCombat = false, roll, selector,
+    discipline, crafter, party, items, onCharacterChange, inCombat = false, onSay, roll, selector,
     conveyances = [], onConveyance, nav
 }) => {
     const [onlyReady, setOnlyReady] = useState(false);
     const [search, setSearch] = useState('');
     const chosen = nav.chosen;
-    const [working, setWorking] = useState<Blueprint | null>(null);
+    const { inHand: working, begin } = useWorkInHand<Blueprint>(PREPARE_MS);
     const [result, setResult] = useState<{ text: string; succeeded: boolean } | null>(null);
 
     /* Read when the timer fires, so the packs cooked from are the packs as they are then. */
-    const latest = useRef({ crafter, party, items, onCharacterChange, roll, onConveyance });
-    latest.current = { crafter, party, items, onCharacterChange, roll, onConveyance };
-
-    const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-    useEffect(() => () => {
-        if (timer.current) clearTimeout(timer.current);
-    }, []);
+    const latest = useRef({ crafter, party, items, onCharacterChange, onSay, roll, onConveyance });
+    latest.current = { crafter, party, items, onCharacterChange, onSay, roll, onConveyance };
 
     /* A new discipline is a new list; the last one's result means nothing here. */
     useEffect(() => {
@@ -146,10 +144,8 @@ export const Workshop: React.FC<WorkshopProps> = ({
     const start = (one: Blueprint): void => {
         if (refusal(one)) return;
         setResult(null);
-        setWorking(one);
 
-        timer.current = setTimeout(() => {
-            timer.current = null;
+        begin(one, seen => {
             const now = latest.current;
             const done = make({
                 crafter: now.crafter, party: now.party, blueprint: one, items: now.items, roll: now.roll
@@ -157,9 +153,10 @@ export const Workshop: React.FC<WorkshopProps> = ({
             /* The crafter last, so the open sheet lands on their record — see `Kitchen`. */
             done.changed.forEach(character => now.onCharacterChange(character));
             if (done.conveyance) now.onConveyance?.(done.conveyance);
-            setWorking(null);
-            setResult({ text: [done.entry, ...done.progress].join(' '), succeeded: done.succeeded });
-        }, PREPARE_MS);
+            const text = [done.entry, ...done.progress].join(' ');
+            now.onSay?.(text, done.succeeded);
+            if (seen) setResult({ text, succeeded: done.succeeded });
+        });
     };
 
     const label = LABELS[discipline];

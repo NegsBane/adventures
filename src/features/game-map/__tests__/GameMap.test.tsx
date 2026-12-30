@@ -250,11 +250,13 @@ describe('GameMap', () => {
             expect(screen.getByRole('button', { name: "Open Aldric's sheet" })).toBeInTheDocument();
         });
 
-        it('reports resident chunks, showing generation is on demand', async () => {
+        /* How many chunks are kept, and how far they reach, was for whoever built it. */
+        it('says how many places are known, and nothing of how the land is made', async () => {
             render(<GameMap />);
             await screen.findByLabelText('Overworld map');
 
-            expect(screen.getByText(/chunks resident/)).toBeInTheDocument();
+            expect(screen.getByText(/places? known/)).toBeInTheDocument();
+            expect(screen.queryByText(/chunks/)).not.toBeInTheDocument();
         });
 
         /*
@@ -468,7 +470,7 @@ describe('GameMap', () => {
             const { container } = render(<GameMap />);
             await screen.findByLabelText('Overworld map');
 
-            expect(container.querySelector('.hud-bottom-right')).toHaveTextContent(/chunks resident/);
+            expect(container.querySelector('.hud-bottom-right')).toHaveTextContent(/places? known/);
         });
 
         it('puts the actions in the lower-left corner of the map', async () => {

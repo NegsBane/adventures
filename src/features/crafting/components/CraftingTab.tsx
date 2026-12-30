@@ -31,6 +31,8 @@ interface CraftingTabProps {
     items: Item[];
     onCharacterChange: (character: Character) => void;
     inCombat?: boolean;
+    /** Says how it went where it can be read after the sheet is closed: the log. */
+    onSay?: (text: string, succeeded: boolean) => void;
     roll?: () => number;
     /** What the party owns that is not in a pack, and how a built cart joins it — see `Workshop`. */
     conveyances?: string[];
@@ -129,6 +131,7 @@ export const CraftingTab: React.FC<CraftingTabProps> = props => {
             items={props.items}
             onCharacterChange={props.onCharacterChange}
             inCombat={props.inCombat}
+            onSay={props.onSay}
             roll={props.roll}
             selector={selector}
             nav={nav}
@@ -141,6 +144,7 @@ export const CraftingTab: React.FC<CraftingTabProps> = props => {
             items={props.items}
             onCharacterChange={props.onCharacterChange}
             inCombat={props.inCombat}
+            onSay={props.onSay}
             roll={props.roll}
             selector={selector}
             conveyances={props.conveyances}

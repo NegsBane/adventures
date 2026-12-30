@@ -283,7 +283,25 @@ export const raidEntrances = (options: {
     const open = (at: Position) => grid.isEnterable(at) && clearOfParty(at);
 
     const edge = cleared.filter(at => open(at) && EIGHT.some(([dx, dy]) => !known.has(tileKey({ x: at.x + dx, y: at.y + dy }))));
-    const pool = edge.length > 0 ? edge : cleared.filter(open);
+    /* Where the ground breaks off they come from a side that leads to the heart, whatever is built on the way. */
+    const leads = new Set([tileKey(core)]);
+    if (grid.climbs) {
+        const walk = [core];
+        while (walk.length > 0) {
+            const here = walk.pop()!;
+            EIGHT.forEach(([dx, dy]) => {
+                const next = { x: here.x + dx, y: here.y + dy };
+                if (leads.has(tileKey(next)) || !known.has(tileKey(next)) || !grid.climbs!(here, next)) return;
+                leads.add(tileKey(next));
+                walk.push(next);
+            });
+        }
+    }
+    const reaching = (cells: Position[]) => {
+        const found = grid.climbs ? cells.filter(at => leads.has(tileKey(at))) : cells;
+        return found.length > 0 ? found : cells;
+    };
+    const pool = reaching(edge.length > 0 ? edge : cleared.filter(open));
     if (pool.length === 0) return [];
 
     /* The side they come from, and the place on it furthest out from the heart. */
@@ -302,7 +320,7 @@ export const raidEntrances = (options: {
         EIGHT.forEach(([dx, dy]) => {
             const next = { x: here.x + dx, y: here.y + dy };
             const key = tileKey(next);
-            if (seen.has(key) || !grid.isWalkable(next) || !known.has(key)) return;
+            if (seen.has(key) || !grid.isWalkable(next) || !known.has(key) || grid.climbs?.(here, next) === false) return;
             seen.add(key);
             queue.push(next);
         });

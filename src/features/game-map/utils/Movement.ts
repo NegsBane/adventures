@@ -7,8 +7,11 @@
  * Movement is 8-directional at a cost of 1 per cell, or less onto a base's road (`MapGrid.stepCost`). Diagonals were originally
  * excluded because uniform cost makes diagonal travel cheaper per unit distance, but
  * keyboard play needs all eight directions and the tactical layer reads far better with
- * them. Corner-cutting is prevented instead (see `canStepDiagonally`), which is the rule
+ * them. Corner-cutting is prevented instead (see `canTakeStep`), which is the rule
  * players expect.
+ *
+ * A ledge is not walked over either: where the ground has heights (`Relief.ts`) a step goes up a
+ * slope or by stairs, on this map as on the stage.
  */
 
 import { Position } from '../../room-editor/types/Room';
@@ -47,22 +50,24 @@ export const DIAGONAL_STEPS: Position[] = [
 const STEPS: Position[] = [...CARDINAL_STEPS, ...DIAGONAL_STEPS];
 
 /**
- * Diagonal movement is allowed, but not *through* a corner.
+ * Diagonal movement is allowed, but not *through* a corner, and no step over a ledge.
  *
  * Squeezing between two walls that touch only at their corner would let a character pass
  * through solid geometry, so a diagonal step requires at least one of its two adjoining
  * cardinal cells to be open. This is the usual roguelike rule and keeps walls meaningful.
  */
-const canStepDiagonally = (
+const canTakeStep = (
     grid: MapGrid,
     from: Position,
     step: Position,
     moverEntityId?: string
 ): boolean => {
-    if (step.x === 0 || step.y === 0) return true;
-    const horizontal = { x: from.x + step.x, y: from.y };
-    const vertical = { x: from.x, y: from.y + step.y };
-    return grid.isEnterable(horizontal, moverEntityId) || grid.isEnterable(vertical, moverEntityId);
+    const to = { x: from.x + step.x, y: from.y + step.y };
+    if (step.x === 0 || step.y === 0) return grid.climbs?.(from, to) ?? true;
+    /* Around the corner: over a cell that is open, and up and down as somebody walks. */
+    return [{ x: to.x, y: from.y }, { x: from.x, y: to.y }].some(corner =>
+        grid.isEnterable(corner, moverEntityId)
+        && (!grid.climbs || (grid.climbs(from, corner) && grid.climbs(corner, to))));
 };
 
 /**
@@ -77,7 +82,7 @@ export const canStepTo = (
 ): boolean => {
     if (!isAdjacent(from, to)) return false;
     if (!grid.isEnterable(to, moverEntityId)) return false;
-    return canStepDiagonally(grid, from, { x: to.x - from.x, y: to.y - from.y }, moverEntityId);
+    return canTakeStep(grid, from, { x: to.x - from.x, y: to.y - from.y }, moverEntityId);
 };
 
 const key = (position: Position): string => `${position.x},${position.y}`;
@@ -139,7 +144,7 @@ const costedSearch = (
             if (done.has(candidateKey)) continue;
             if (!grid.isEnterable(candidate, moverEntityId)) continue;
             if (avoid?.(candidate)) continue;
-            if (!canStepDiagonally(grid, current, step, moverEntityId)) continue;
+            if (!canTakeStep(grid, current, step, moverEntityId)) continue;
             const cost = here + stepCostAt(grid, candidate);
             if (cost > budget + EPSILON) continue;
             if (cost >= (costs.get(candidateKey) ?? Infinity) - EPSILON) continue;
@@ -224,7 +229,7 @@ export const getReachableCells = (
                 const candidateKey = key(candidate);
                 if (visited.has(candidateKey)) continue;
                 if (!grid.isEnterable(candidate, moverEntityId)) continue;
-                if (!canStepDiagonally(grid, current, step, moverEntityId)) continue;
+                if (!canTakeStep(grid, current, step, moverEntityId)) continue;
 
                 visited.set(candidateKey, cost);
                 reachable.push({ position: candidate, cost });
@@ -292,7 +297,7 @@ export const findPath = (
             if (cameFrom.has(candidateKey)) continue;
             if (!grid.isEnterable(candidate, moverEntityId)) continue;
             if (avoid?.(candidate)) continue;
-            if (!canStepDiagonally(grid, current, step, moverEntityId)) continue;
+            if (!canTakeStep(grid, current, step, moverEntityId)) continue;
 
             cameFrom.set(candidateKey, current);
             depth.set(candidateKey, currentDepth + 1);

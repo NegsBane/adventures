@@ -1,3 +1,4 @@
+export { useEscape } from './useEscape';
 export { useModal } from './useModal';
 export { useForm } from './useForm';
 export { useElementSize } from './useElementSize';

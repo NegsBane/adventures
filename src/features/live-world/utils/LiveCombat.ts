@@ -29,6 +29,26 @@ const GLANCING = 0.4;
 const HEAVY = 1.8;
 const BEHIND = 1.35;
 
+/** Seconds between what a round of a fight with turns would have done: burning, bleeding, focus coming back. */
+export const ROUND = 3;
+
+/**
+ * The same mercy with spells as with blades: a foe's hurts a little more than half of what its dice
+ * say, and takes at most half of all somebody has. Nobody falls from full health to a single bolt
+ * they never saw.
+ */
+const BOLT = { force: 0.55, most: 0.5 } as const;
+
+/**
+ * How long a foe that has cast something dear waits before the next, as a part of the time in which
+ * its focus comes back: all of it for the weakest, who throw one bolt and then come on with what
+ * they have in their hands; a third for a lich, who is there to be feared.
+ */
+const BETWEEN_SPELLS = [1, 0.8, 0.6, 0.45, 0.35];
+/** In milliseconds. Nothing for what costs nothing: every caster keeps a spell or two for ever. */
+export const castingRest = (who: Character, spell: Spell): number =>
+    spell.focus * ROUND * 1000 * BETWEEN_SPELLS[(who.race ? tierOf(who.race) : 1) - 1];
+
 export interface Blow {
     damage: number;
     downed: boolean;
@@ -46,9 +66,11 @@ export const strikeBlow = (options: {
     heavy: boolean;
     behind: boolean;
     shot: boolean;
+    /** More armor than they wear: a militia's, at its own base. */
+    armour?: number;
     rollFn?: () => number;
 }): Blow => {
-    const { attacker, defender, items, byParty, heavy, behind, shot, rollFn } = options;
+    const { attacker, defender, items, byParty, heavy, behind, shot, armour = 0, rollFn } = options;
     const result = resolveAttack({
         attacker,
         defender,
@@ -58,6 +80,7 @@ export const strikeBlow = (options: {
         flanked: behind,
         distance: shot ? 4 : 1,
         glancing: GLANCING,
+        extraArmour: armour,
         force: (byParty ? PACE.party : PACE.foes) * (heavy ? HEAVY : 1) * (behind ? BEHIND : 1)
     });
     const lines = [result.description];
@@ -71,9 +94,12 @@ export const strikeBlow = (options: {
     };
 };
 
-/** A spell that has reached somebody. Its focus was spent when it was cast. */
-export const spellBlow = (caster: Character, spell: Spell, target: Character, friendly: boolean, items: Item[], self = false): CastResult =>
-    castSpell({ caster, spell: { ...spell, focus: 0 }, targets: [{ character: target, friendly, self }], items });
+/** A spell that has reached somebody. Its focus was spent when it was cast. `byFoe`: with a foe's mercy, see `BOLT`. */
+export const spellBlow = (caster: Character, spell: Spell, target: Character, friendly: boolean, items: Item[], self = false, byFoe = false): CastResult =>
+    castSpell({
+        caster, spell: { ...spell, focus: 0 }, targets: [{ character: target, friendly, self }], items,
+        ...(byFoe ? { force: BOLT.force, most: (who: Character) => Math.ceil(who.maxHealth * BOLT.most) } : {})
+    });
 
 const COLORS: Record<Element, string> = {
     fire: '#ff8a3a', frost: '#9adcff', lightning: '#ffe66a', acid: '#b4e04a', poison: '#7fc96a',
@@ -145,9 +171,9 @@ export const NO_BOLT: Bolt = { key: '', color: '#888888' };
 
 export const affords = (who: Character, spell: Spell): boolean => focusOf(who) >= spell.focus;
 
-/** What somebody casts when nobody has told them what: the strongest thing they throw and can pay for. */
-export const spellToThrow = (who: Character): Spell | null => castableSpellsFor(who)
-    .filter(spell => isThrown(spell) && hurts(spell) && affords(who, spell))
+/** What somebody casts when nobody has told them what: the strongest thing they throw and can pay for. `free`: only what costs nothing. */
+export const spellToThrow = (who: Character, free = false): Spell | null => castableSpellsFor(who)
+    .filter(spell => isThrown(spell) && hurts(spell) && affords(who, spell) && (!free || spell.focus === 0))
     .sort((a, b) => b.focus - a.focus)[0] ?? null;
 
 /** What somebody breathes or lets loose around them, if they have such a thing and can pay for it: the strongest. */

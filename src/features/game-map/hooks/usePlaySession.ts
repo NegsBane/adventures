@@ -52,9 +52,7 @@ import {
     findPlacements,
     hasBeenResolved,
     markPlacementsDeparted,
-    hasDeparted,
     placeQuarry,
-    createCompanion
 } from '../utils/Spawning';
 import {
     rollChestContents, rollFloorItem
@@ -107,10 +105,11 @@ import { describeSpell } from '../../magic/utils/Describe';
 import { resolveShove, isHazard, HAZARD_DAMAGE } from '../utils/Hazards';
 import { availableTechs, techDamage, describeTech, AvailableTech } from '../utils/DualTechs';
 import { fragmentAt } from '../../lore/utils/Archive';
-import { describeNpc, RECRUIT_CHANCE, WILDERNESS_RECRUIT_CHANCE } from '../data/TownNpcs';
+import { personAt } from '../utils/Strangers';
+import { greetingsOf, Moment } from '../utils/Greeting';
+import { counted, withArticle } from '../../../shared/utils/Words';
+import { formatDay } from '../../world/types/Calendar';
 import { townsfolkNames } from '../utils/Townsfolk';
-import { voiceFor, hasOwnVoice } from '../data/TownVoices';
-import { readNoticeBoard } from '../utils/NoticeBoard';
 import { castableSpellsFor, spellOfItem } from '../../magic/utils/Power';
 import { noticeSecrets, noticeUnderfoot, recordFound, foundSecrets, secretsOn } from '../utils/Secrets';
 import { mendWith } from '../utils/Attempts';
@@ -119,7 +118,7 @@ import {
     workCircuit, circuitOf, describeCircuit, isLocked, workedCircuits
 } from '../utils/Mechanisms';
 import {
-    layGlow, dimGlows, lightsOn, lampsOn, isDark, isUnderground, isNightInTown, partyNightSight, morningsBetween
+    layGlow, dimGlows, lightsOn, lampsOn, isDark, isUnderground, keepsHours, isNightInTown, partyNightSight, morningsBetween
 } from '../utils/Light';
 import { inSight, explored as exploredOn, recordSeen, fogApplies } from '../utils/Fog';
 import {
@@ -129,6 +128,7 @@ import { traitsOf } from '../../character-builder/utils/Abilities';
 import {
     SKILL_USES, skillUseById, usesAgainst, targetAt, circuitAt, Offered, SkillTarget
 } from '../utils/SkillUses';
+import { aimSkill, nothingFor, offersAt } from '../utils/SkillAim';
 import {
     modifiersFor, groupAttempt, beginContest, pressOn, contestState, Contest, Surroundings
 } from '../../character-builder/utils/Circumstance';
@@ -251,6 +251,8 @@ export interface PlayLogEntry {
     id: string;
     text: string;
     tone: 'info' | 'combat' | 'danger' | 'success';
+    /** Days that passed on the road: such lines are joined into one that counts on (`utils/LogLines.ts`). */
+    road?: { days: number; date: string };
 }
 
 /**
@@ -274,7 +276,9 @@ export interface Conversation {
      * Who would come with the party if asked: offered here, taken by `acceptRecruit`.
      * Absent for nearly everybody — see the note where it is set.
      */
-    recruit?: { name: string; race: string; className: string };
+    recruit?: { name: string; race: string; className: string; character: Character };
+    /** The cell they stand on: what the way to somebody else is told from. */
+    at?: Position;
 }
 
 export interface PlaySessionState {
@@ -403,7 +407,8 @@ export interface PlaySessionState {
      */
     leverSays: string | null;
     /**
-     * Everybody on this map, by the cell they are standing on.
+     * Everybody on this map, by the cell they are standing on. With the `companion` that somebody
+     * would be in the party, who is drawn as that (`utils/Strangers.ts`).
      *
      * The same answer `personHere` gives, asked of every marker rather than only of
      * the one under the party. The map is the only place a player can find out who is
@@ -414,7 +419,7 @@ export interface PlaySessionState {
      * Built once per map rather than per cell: `findPlacementAt` re-enumerates every
      * placement in the instance on each call, and a city quarter has hundreds.
      */
-    peopleAt: Map<string, { name: string; title: string; role?: string }>;
+    peopleAt: Map<string, { name: string; title: string; role?: string; companion?: Character }>;
     /**
      * True when the party may leave for the overworld from where they stand.
      *
@@ -472,8 +477,15 @@ export interface PlaySessionState {
      * Returns whether there was a board there, so a click on one is not also a step.
      */
     readBoardAt: (position: Position) => boolean;
+    /** The board that is being read, by its cell, or null. Shown by `NoticeBoardDialog`. */
+    board: Position | null;
+    closeBoard: () => void;
     /** One step. Live, `others` is where everybody else has got to meanwhile. */
     moveTo: (position: Position, others?: Map<string, Position>) => void;
+    /** The live world: goes down a stair, or up it. There, stepping onto one is only a step (`moveTo`). */
+    takeWay: (position: Position, others?: Map<string, Position>) => void;
+    /** The live world: raiders have broken through at these cells (`bases/utils/Breaking.ts`). */
+    breach: (cells: Position[]) => void;
     /** The live world: whom the player leads now. */
     lead: (entityId: string) => void;
     /** The live world: somebody hostile went down, by whose hand. Takes the spoils and tells of it. */
@@ -797,6 +809,10 @@ export const usePlaySession = (options: {
      * begun again. See the `log` state below.
      */
     initialLog?: PlayLogEntry[];
+    /** Whether that log is what a save kept: the party was here already when the game was opened. */
+    resumed?: boolean;
+    /** The kind of day it is in the town the party is in: what people say of it (`utils/Greeting.ts`). */
+    moment?: Moment | null;
     /** A camp on the road: the night's odds and who would come — see `makeCampHere`. */
     camp?: CampTerms;
     /**
@@ -815,7 +831,7 @@ export const usePlaySession = (options: {
         onSessionChange, onCharacterChange, onRecruit, onEnemyDefeated, onInventoryChanged,
         onCoinFound, onBossPlaced, onLocationCleared, onItemMinted,
         onCaptainPlaced, onQuarterCleared, arrivalNote,
-        onDescend, onFragmentFound, initialLog, camp, siege, live = false
+        onDescend, onFragmentFound, initialLog, resumed = false, moment = null, camp, siege, live = false
     } = options;
     /** Whom the player leads, in the live world — the first who can stand, until they choose. */
     const [ledId, setLedId] = useState<string | null>(null);
@@ -1010,6 +1026,9 @@ export const usePlaySession = (options: {
     const logNow = useRef(log);
     logNow.current = log;
 
+    /** The log as a save had it, until something is added to it. */
+    const reopenedLog = useRef(resumed ? initialLog : undefined);
+
     /** Maps this run has already been announced for, so re-entry is not re-narrated. */
     const announcedMaps = useRef<Set<string>>(new Set());
 
@@ -1081,7 +1100,14 @@ export const usePlaySession = (options: {
          * said *"You come to Town Square."* twice in the 2026-10-07 playtest after a card was
          * opened. A genuine re-entry always has a *"You leave …"* or a day on the road between.
          */
-        if (logNow.current.slice(-4).some(line => line.text === arrival)) {
+        /*
+         * Nor when a save is opened: the party stands where it stood, and the log that was kept with
+         * the save says that it came here, with no leaving since.
+         */
+        const lines = logNow.current;
+        const reopened = lines === reopenedLog.current
+            && lines.map(line => line.text).lastIndexOf(arrival) > lines.map(line => /^You leave /.test(line.text)).lastIndexOf(true);
+        if (reopened || lines.slice(-4).some(line => line.text === arrival)) {
             sayWaiting();
             return;
         }
@@ -1154,6 +1180,27 @@ export const usePlaySession = (options: {
             : new Map<string, string>()),
         [session, map, templates]
     );
+
+    /*
+     * What everybody on this map has to say today: worked out when somebody is first spoken to, and
+     * again when the day is another kind of day.
+     */
+    const greetingsKey = moment && map && session ? `${map.id}|${JSON.stringify([moment.season, moment.weather, moment.hour, moment.faction, moment.lately])}` : '';
+    const greetingsKept = useRef<{ key: string; lines: Map<string, string[]> }>({ key: '', lines: new Map() });
+    const greetingsHere = useRef<() => Map<string, string[]>>(() => new Map());
+    greetingsHere.current = () => {
+        if (!moment || !map || !session) return new Map();
+        if (greetingsKept.current.key !== greetingsKey) {
+            greetingsKept.current = {
+                key: greetingsKey,
+                lines: greetingsOf(findPlacements(map, templates).filter(one => one.placement === 'npc_location').map(marker => {
+                    const person = personAt({ seed: session.seed, map, marker, name: namesHere.get(marker.id) });
+                    return { id: marker.id, name: person.name, role: person.role, traveler: person.companion !== null };
+                }), moment, session.seed)
+            };
+        }
+        return greetingsKept.current.lines;
+    };
 
     /* Whoever the player leads in the live world is also who acts. */
     useEffect(() => { if (live && ledId) setChosenActorId(ledId); }, [live, ledId]);
@@ -1294,14 +1341,24 @@ export const usePlaySession = (options: {
         if (session.currentLocation?.kind === 'city' && !isUnderground(updated)) {
             const before = session.townClock ?? 0;
             const after = before + (live ? LIVE_TICK : 1);
+            const days = morningsBetween(before, after);
+            const today = Number.isFinite(session.dayNumber) ? session.dayNumber : 0;
 
             if (isNightInTown(after) !== isNightInTown(before)) {
                 append(entry(isNightInTown(after)
                     ? 'Dusk. The lamps are lit along the streets, and the dark comes in between them.'
-                    : 'Dawn. The lamps are put out, and the town wakes up.', 'info'));
+                    : `Dawn. The lamps are put out, and the town wakes up. It is ${formatDay(today + days)}.`, 'info'));
             }
 
-            onSessionChange({ ...updateMapInstance(session, seen), townClock: after });
+            /*
+             * And a morning in a town is a new day, as it is at a base. The calendar stood still
+             * here: several dusks and dawns went by in a market and it was the same date still.
+             */
+            onSessionChange({
+                ...updateMapInstance(session, seen),
+                townClock: after,
+                ...(days > 0 ? { dayNumber: today + days } : {})
+            });
             return;
         }
 
@@ -2814,7 +2871,7 @@ export const usePlaySession = (options: {
         if (joining.length > 0) setTurnState(joinEncounter(turnState, joining, charactersById));
     }, [map, turnState, charactersById]);
 
-    const moveTo = useCallback((target: Position, others?: Map<string, Position>) => {
+    const walkOnto = useCallback((target: Position, others?: Map<string, Position>, byWay = false) => {
         if (!session || !map || !grid || !activeEntity) return;
         if (turnState && activeCombatant(turnState)?.faction !== 'party') return;
 
@@ -2951,14 +3008,23 @@ export const usePlaySession = (options: {
             one.returnOnly === true && one.fromRoomId !== here && !reached(one.fromRoomId);
 
         // Stepping onto a connection cell moves between maps.
-        const connection = findConnectionAt(
+        const found = findConnectionAt(
             map.connections.filter(one => !chained(one)), /* roomId */ here, destination);
+        /*
+         * Live, a stair is asked for with the key that opens gates. There one walks across a room as one
+         * likes, and a few steps back in the first square dropped a new party into the cellar. A street
+         * from one quarter to the next goes on being a street, a ring in the floor takes whoever steps
+         * into it, and warns of itself, and so does a hole: there is no way out of it but down.
+         */
+        const asks = live && !byWay && found?.kind !== 'district' && found?.fromRoomId !== found?.toRoomId
+            && grid.cellAt(destination)?.type !== 'pit_down';
+        const connection = asks ? null : found;
 
         /*
          * And it says so, rather than being a lift that does nothing. The cell is drawn as a
          * way down, and a way down that silently stays put is the greyed-button fault.
          */
-        if (!connection && map.connections.some(one =>
+        if (!found && (!live || byWay) && map.connections.some(one =>
             chained(one) && one.toRoomId === here && samePosition(one.toCell, destination))) {
             append(entry(
                 'The cage hangs on its chain, its winch somewhere far below. It will come up'
@@ -3384,33 +3450,20 @@ export const usePlaySession = (options: {
          */
         if (!turnState && !live) {
             const walked: PlayLogEntry[] = [];
-            const fell = new Set<string>();
 
             updated.entities
                 .filter(e => e.faction === 'party')
                 .forEach(member => {
                     const who = charactersById.get(member.characterId);
-                    if (!who || activeConditions(who).length === 0) return;
+                    if (!who || isDowned(who) || activeConditions(who).length === 0) return;
 
-                    const report = tickConditions(who);
+                    /* The fight is over: what is left of it hurts, and puts nobody down. */
+                    const report = tickConditions(who, undefined, 1);
                     onCharacterChange(who);
                     report.entries.forEach(line => walked.push(entry(
                         line, report.damage > 0 ? 'danger' : 'info'
                     )));
-                    if (isDowned(who)) fell.add(member.id);
                 });
-
-            /*
-             * Down on the map too, not only in the log — otherwise the one who fell is still
-             * the one being steered, and walks on at no health.
-             */
-            if (fell.size > 0) {
-                updated = {
-                    ...updated,
-                    entities: updated.entities.map(e =>
-                        fell.has(e.id) ? { ...e, incapacitated: true } : e)
-                };
-            }
 
             if (walked.length > 0) append(...walked);
 
@@ -3549,6 +3602,9 @@ export const usePlaySession = (options: {
         movementBudget, commitMap, append, charactersById, flashImpacts, items, onBossPlaced,
         onLocationCleared, onCaptainPlaced, onQuarterCleared,
         maybeBeginEncounter, onSessionChange, onCharacterChange, onDescend, templates, rememberMove, live]);
+
+    const moveTo = useCallback((target: Position, others?: Map<string, Position>) => walkOnto(target, others), [walkOnto]);
+    const takeWay = useCallback((target: Position, others?: Map<string, Position>) => walkOnto(target, others, true), [walkOnto]);
 
     /**
      * Combos this party could perform right now.
@@ -4633,14 +4689,13 @@ export const usePlaySession = (options: {
             const turn = spokenTo.current.get(marker.id) ?? 0;
             spokenTo.current.set(marker.id, turn + 1);
 
-            const npc = describeNpc(markerRng, {
-                role,
-                recruitChance: map.locationId.startsWith('loc_city')
-                    ? RECRUIT_CHANCE
-                    : WILDERNESS_RECRUIT_CHANCE,
-                turn,
-                name: namesHere.get(marker.id)
+            /* Who they are, and who they would be in the party: the same one everybody has seen (`utils/Strangers.ts`). */
+            const npc = personAt({
+                seed: session.seed, map, marker, turn, name: namesHere.get(marker.id), fresh: { level: activeCharacter.level }
             });
+            /* What they say today, and not what a neighbor says (`utils/Greeting.ts`). The woman with the basket has her own four. */
+            const greetings = role === 'witness' ? undefined : greetingsHere.current().get(marker.id);
+            if (greetings && greetings.length > 0) npc.line = greetings[turn % greetings.length];
 
             entries.push(entry(`${npc.name}, ${npc.title}: "${npc.line}"`));
 
@@ -4661,9 +4716,7 @@ export const usePlaySession = (options: {
              *   map** with the party, which is saved, rather than until first spoken to.
              */
             const service = serviceFor(role);
-            const offers = npc.recruitable && service === null && !hasDeparted(map, marker.id);
-            const companion = offers ? createCompanion(markerRng, activeCharacter.level) : null;
-            if (companion) companion.name = npc.name;
+            const { companion } = npc;
             recruitOffer.current = companion ? { markerId: marker.id, companion } : null;
 
             /*
@@ -4681,8 +4734,10 @@ export const usePlaySession = (options: {
                 line: npc.line,
                 role,
                 service,
+                at: marker.position,
                 recruit: companion
                     ? {
+                        character: companion,
                         name: companion.name,
                         race: companion.race.name,
                         className: companion.characterClass.name
@@ -4814,17 +4869,19 @@ export const usePlaySession = (options: {
                 : saved;
         };
 
+        /* Written first, so that it stands before what they say as they join (`party/utils/Joining.ts`). */
+        const joins = entry(
+            `${offer.companion.name} the ${offer.companion.race.name} `
+            + `${offer.companion.characterClass.name} joins you.`,
+            'success'
+        );
         /* `recruitCompanion` saves the record itself, as one of the party. */
         if (!onRecruit(offer.companion, leaves)) {
             append(entry(`${offer.companion.name} would come with you, but your party is full.`, 'info'));
             return;
         }
 
-        append(entry(
-            `${offer.companion.name} the ${offer.companion.race.name} `
-            + `${offer.companion.characterClass.name} joins you.`,
-            'success'
-        ));
+        append(joins);
         recruitOffer.current = null;
         setConversation(null);
     }, [map, onRecruit, append]);
@@ -4836,6 +4893,8 @@ export const usePlaySession = (options: {
      * Beside it, or it is too far off to read; either way the click is answered, because a
      * board that ignored being clicked is exactly what it was before.
      */
+    const [board, setBoard] = useState<Position | null>(null);
+    const closeBoard = useCallback(() => setBoard(null), []);
     const readBoardAt = useCallback((position: Position): boolean => {
         if (!session || !map || !grid || !activeEntity) return false;
         if (grid.cellAt(position)?.type !== 'sign') return false;
@@ -4845,28 +4904,9 @@ export const usePlaySession = (options: {
             return true;
         }
 
-        const people = findPlacements(map, templates)
-            .filter(marker => marker.placement === 'npc_location'
-                && !hasBeenResolved(map, marker.id))
-            .map(marker => {
-                const role = typeof marker.properties?.role === 'string'
-                    ? marker.properties.role
-                    : undefined;
-                return {
-                    position: marker.position,
-                    role: hasOwnVoice(role) ? role : undefined,
-                    title: voiceFor(role).title
-                };
-            });
-
-        append(...readNoticeBoard({
-            board: position,
-            locationId: session.currentLocationId ?? '',
-            people,
-            offers: session.quests ?? []
-        }).map(line => entry(line)));
+        setBoard(position);
         return true;
-    }, [session, map, grid, activeEntity, templates, append]);
+    }, [session, map, grid, activeEntity, append]);
 
     const markerHere = useMemo(() => {
         if (!map || !activeEntity) return null;
@@ -4896,10 +4936,9 @@ export const usePlaySession = (options: {
      */
     /*
      * Night, which a town and a base's surface have: underground it is always dark, and on
-     * the road the day is the calendar's. See `Light.isNightInTown`. A road camp and an
-     * ambush read as underground (`isUnderground`), so they have none.
+     * the road the day is the calendar's. See `Light.isNightInTown` and `Light.keepsHours`.
      */
-    const night = map ? !isUnderground(map) && isNightInTown(session?.townClock) : false;
+    const night = map ? keepsHours(map) && isNightInTown(session?.townClock) : false;
 
     /* And at night the town's own lamps join what the party carries. */
     const lights = useMemo(
@@ -5079,6 +5118,8 @@ export const usePlaySession = (options: {
 
         /* Out of reach is out of the question: a skill is used on something to hand. */
         if (stride(actorEntity.position, at) > SKILL_REACH) return [];
+        /* Live, a whole party can stand on one cell: see `SkillAim.ts`. */
+        if (live) return offersAt({ map, templates, charactersById, actor: actorCharacter, self: actorEntity }, at);
 
         const target = targetFor(at);
         if (!target) return [];
@@ -5093,7 +5134,7 @@ export const usePlaySession = (options: {
             from: actorEntity.position,
             friendly: entity ? entity.faction === 'party' : undefined
         });
-    }, [map, templates, actorCharacter, actorEntity, targetFor]);
+    }, [map, templates, charactersById, actorCharacter, actorEntity, targetFor, live]);
 
     const circumstancesAt = useCallback((at: Position, skillId: string) => {
         if (!actorCharacter) return [];
@@ -5115,32 +5156,41 @@ export const usePlaySession = (options: {
      * those words is a mechanism the game already has: a trap is spent the way a
      * searched chest is spent, a gate is lifted the way a lever lifts it, a secret is
      * found the way walking past finds it. Nothing here is a second system.
+     *
+     * In the live world `pointed` is only where they look, and what is meant is found from there
+     * (`SkillAim.ts`). Where it cannot be tried, that is said: a button that does nothing and says
+     * nothing looks broken.
      */
-    const attemptSkill = useCallback((useId: string, skillId: string, at: Position) => {
-        if (!session || !map || !actorEntity || !actorCharacter || !grid) return;
-        if (turnState && !turnState.actionAvailable) return;
-
+    const attemptSkill = useCallback((useId: string, skillId: string, pointed: Position) => {
         const use = skillUseById(useId);
-        if (!use) return;
-
-        const target = targetFor(at);
-        if (!target) return;
+        const skill = SKILLS[skillId];
+        if (!session || !map || !actorEntity || !actorCharacter || !grid || !use || !skill) return;
+        if (turnState && !turnState.actionAvailable) {
+            append(entry(`${actorCharacter.name} has already acted this turn.`, 'info'));
+            return;
+        }
 
         const entity = map.entities.find(one =>
-            one.position.x === at.x && one.position.y === at.y);
-
-        const context = {
-            map,
-            templates,
-            actor: actorCharacter,
-            from: actorEntity.position,
-            friendly: entity ? entity.faction === 'party' : undefined
+            one.position.x === pointed.x && one.position.y === pointed.y);
+        const field = { map, templates, charactersById, actor: actorCharacter, self: actorEntity };
+        const clicked = live ? null : targetFor(pointed);
+        const aimed = live ? aimSkill(use, field, pointed) : clicked && {
+            target: clicked,
+            context: {
+                map,
+                templates,
+                actor: actorCharacter,
+                from: actorEntity.position,
+                friendly: entity ? entity.faction === 'party' : undefined
+            }
         };
 
-        if (!use.applies(target, context)) return;
-
-        const skill = SKILLS[skillId];
-        if (!skill) return;
+        if (!aimed || !use.applies(aimed.target, aimed.context)) {
+            append(entry(live ? nothingFor(use, field) : `${use.name}: there is nothing to try that on there.`, 'info'));
+            return;
+        }
+        const { target, context } = aimed;
+        const at = target.at;
 
         /*
          * Who makes the roll.
@@ -5364,7 +5414,7 @@ export const usePlaySession = (options: {
                 byRace.size === 0
                     ? 'Nothing has come this way in a long time.'
                     : `Within four paces: ${[...byRace.entries()]
-                        .map(([race, count]) => count === 1 ? `a ${race}` : `${count} ${race}s`)
+                        .map(([race, count]) => (count === 1 ? withArticle(race) : counted(count, race)))
                         .join(', ')}.`,
                 'success'
             ));
@@ -5386,7 +5436,7 @@ export const usePlaySession = (options: {
         if (turnState) setTurnState(spendAction(turnState));
     }, [showAction, session, map, grid, actorEntity, actorCharacter, turnState, templates, items,
         charactersById, targetFor, surroundingsAt, attempt, append, commitMap,
-        onCharacterChange]);
+        onCharacterChange, live]);
 
     /**
      * Who is standing where, for the map.
@@ -5396,10 +5446,8 @@ export const usePlaySession = (options: {
      * survive a reload (ADR-005). Nothing is stored.
      */
     const peopleAt = useMemo(() => {
-        const found = new Map<string, { name: string; title: string; role?: string }>();
+        const found = new Map<string, { name: string; title: string; role?: string; companion?: Character }>();
         if (!session || !map) return found;
-
-        const stream = createRng(session.seed);
 
         findPlacements(map, templates).forEach(marker => {
             if (marker.placement !== 'npc_location') return;
@@ -5408,10 +5456,9 @@ export const usePlaySession = (options: {
                 ? marker.properties.role
                 : undefined;
 
-            const npc = describeNpc(stream.derive(`marker:${marker.id}`),
-                { role, name: namesHere.get(marker.id) });
+            const npc = personAt({ seed: session.seed, map, marker, name: namesHere.get(marker.id) });
             found.set(`${marker.position.x},${marker.position.y}`,
-                { name: npc.name, title: npc.title, role });
+                { name: npc.name, title: npc.title, role, ...(npc.companion ? { companion: npc.companion } : {}) });
         });
 
         return found;
@@ -5426,17 +5473,11 @@ export const usePlaySession = (options: {
     const personHere = useMemo(() => {
         if (!session || markerHere?.placement !== 'npc_location') return null;
 
-        const role = typeof markerHere.properties?.role === 'string'
-            ? markerHere.properties.role
-            : undefined;
-
-        const npc = describeNpc(
-            createRng(session.seed).derive(`marker:${markerHere.id}`),
-            { role, name: namesHere.get(markerHere.id) }
-        );
+        if (!map) return null;
+        const npc = personAt({ seed: session.seed, map, marker: markerHere, name: namesHere.get(markerHere.id) });
 
         return { name: npc.name, title: npc.title };
-    }, [session, markerHere, namesHere]);
+    }, [session, map, markerHere, namesHere]);
 
     /**
      * Where the party may leave from.
@@ -5570,12 +5611,15 @@ export const usePlaySession = (options: {
         arrivals.forEach(({ monster }) => onCharacterChange(monster));
         ambushing.current = arrivals.map(({ monster }) => monster.id);
         commitMap({ ...map, entities: [...map.entities, ...arrivals.map(({ entity }) => entity)] });
-        append(entry(arrivals.length === 1
+        /* Live, each kind brings as many as it is used to (`reinforce`), so nobody is counted here. */
+        append(entry(live
+            ? `Something has seen the fire: ${[...new Set(arrivals.map(one => one.monster.name))].join(', ')}. They come in out of the dark.`
+            : arrivals.length === 1
             ? `Something has seen the fire. ${arrivals[0].monster.name} comes in out of the dark.`
             : `Something has seen the fire. ${arrivals.length} of them come in out of the dark, from every side.`,
         'danger'));
         return 'ambush';
-    }, [camp, map, byCampfire, templates, onCharacterChange, commitMap, append]);
+    }, [camp, map, byCampfire, templates, onCharacterChange, commitMap, append, live]);
 
     /* And once they are known, the fight. */
     useEffect(() => {
@@ -5603,7 +5647,9 @@ export const usePlaySession = (options: {
 
     const reinforce = useCallback(() => {
         if (!session || !map) return;
-        const alone = map.entities.filter(one => one.faction === 'hostile' && one.pack === undefined);
+        /* Raiders are as many as the watch counted, whatever their kind is used to (`Raids.raidStrength`). */
+        const alone = map.entities.filter(one => one.faction === 'hostile' && one.pack === undefined
+            && !siegeRef.current?.raiders.includes(one.characterId));
         if (alone.length === 0 || !alone.every(one => charactersById.has(one.characterId))) return;
 
         let room = Math.max(0, PACKED_FLOOR - map.entities.filter(one => one.faction === 'hostile').length);
@@ -5619,6 +5665,11 @@ export const usePlaySession = (options: {
             ...map, entities: map.entities.flatMap(one => packed.get(one.id) ?? [one])
         }));
     }, [session, map, charactersById, onCharacterChange, onSessionChange]);
+
+    const breach = useCallback((cells: Position[]) => {
+        if (!map || cells.length === 0) return;
+        commitMap({ ...map, breached: [...new Set([...(map.breached ?? []), ...cells.map(cell => `${cell.x},${cell.y}`)])] });
+    }, [map, commitMap]);
 
     const setDown = useCallback((down: Set<string>) => {
         if (!map) return;
@@ -6162,7 +6213,11 @@ export const usePlaySession = (options: {
         searchHere,
         breakOpen,
         readBoardAt,
+        board,
+        closeBoard,
         moveTo,
+        takeWay,
+        breach,
         lead: setLedId,
         defeat,
         reinforce,

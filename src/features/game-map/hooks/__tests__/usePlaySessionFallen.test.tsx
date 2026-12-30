@@ -2,7 +2,7 @@
  * A fallen party does not walk.
  *
  * Poison could drop a party member — as they walked, or at the start of their turn — and the
- * log said so, but their token stayed standing. The game went on steering whoever was first on
+ * log said so, but their token stayed standing. (As they walk it no longer does: the last test.) The game went on steering whoever was first on
  * the map that was not marked down, so a party whose last member had fallen walked on, fought a
  * rat, and killed it, at no health.
  */
@@ -79,17 +79,22 @@ const mount = (who: Character, start: GameSession) => {
     return { view, latest: () => current };
 };
 
-it('marks somebody poison drops while walking as down on the map, and steers nobody', () => {
-    const who = hero(1);
+/**
+ * A cleric won his first fight and died of its poison seconds later. Once the fight is over, what
+ * is left of it hurts and puts nobody down, on the flat map as in the live world.
+ */
+it('leaves a poisoned walker at 1 health, on their feet and led', () => {
+    const who = hero(3);
     const { view, latest } = mount(who, session());
 
-    act(() => view.result.current.moveTo({ x: 5, y: 4 }));
-    view.rerender({ session: latest() });
+    for (let step = 0; step < 4; step++) {
+        act(() => view.result.current.moveTo({ x: step % 2 ? 4 : 5, y: 4 }));
+        view.rerender({ session: latest() });
+    }
 
-    expect(who.currentHealth).toBe(0);
-    const token = latest().mapInstances[0].entities.find(e => e.id === 'entity_talonvor');
-    expect(token?.incapacitated).toBe(true);
-    expect(view.result.current.activeEntityId).toBeNull();
+    expect(who.currentHealth).toBe(1);
+    expect(latest().mapInstances[0].entities[0].incapacitated).toBeFalsy();
+    expect(view.result.current.activeEntityId).toBe('entity_talonvor');
 });
 
 /** A save already in that state — the character fallen, the token not — steers nobody too. */

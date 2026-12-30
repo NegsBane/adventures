@@ -13,7 +13,13 @@
  * On **cleared** ground with nothing built on it — not on uncleared or hidden ground, not on a
  * built or broken tile, not on the camp's fire, chest, bedroll or way out, and not where
  * somebody is standing. A tile that needs a **foundation** goes only over one of the floors it
- * names, and is built over it (`MaterialChoice.foundation`).
+ * names, and is built over it (`MaterialChoice.foundation`). Any other goes over a **laid floor**
+ * or road as well, which stays under it — all but what is dug into the earth
+ * (`TileRecipes.standsOnFloor`).
+ *
+ * A floor or a road goes over another kind of either, and replaces it: what the old one gives back
+ * goes into the store, as when it is taken down. It goes under furniture that stands there already,
+ * too, so that a room can be floored without being emptied first (`layingRefusal`).
  *
  * ## Work, and skill without a roll
  *
@@ -36,7 +42,7 @@ import { Character } from '../../character-builder/types/Character';
 import { Item } from '../../items/types/Item';
 import { removeFromInventory } from '../../character-builder/utils/EquipmentManager';
 import { Base, BaseTile } from '../types/Base';
-import { MaterialChoice, TileRecipe, tileRecipe, materialChoice } from '../data/TileRecipes';
+import { MaterialChoice, TileCategory, TileRecipe, isLaid, standsOnFloor, tileRecipe, materialChoice } from '../data/TileRecipes';
 import { isCleared, layerOf, parseKey, setTile, startingLayout, storedTile, tileKey } from './BaseTiles';
 import { hasPurpose, SMITHY_WORK } from './Buildings';
 import { masterSpeed, MASTER_TIER, MASTER_LEVEL } from './Stations';
@@ -46,10 +52,11 @@ import { generatedTileAt } from '../data/BaseMap';
 import { toolShortfall } from '../data/Tools';
 import { digTier, layerName, openLayerBelow, isWayBetween } from './Layers';
 import { goodsOf, storeItems, takeItems } from './Goods';
-import { WORK, WORK_PER_ACTION, putWork } from './Work';
+import { WORK, WORK_PER_ACTION, putWork, workedBy } from './Work';
 import { SKILL_LEVELS_PER_WORK } from './Clearing';
 import { portSite } from './Shipping';
 import { sowingRefusal } from './Farming';
+import { leveled, levelRefusal } from './Levels';
 import { BASE_LEVELS, OUTPOST, levelOf } from './Prestige';
 import { costOf } from './Specializations';
 import { decorDef, BANNER_STANDING } from '../data/Decor';
@@ -135,6 +142,26 @@ const footingWords = (choice: MaterialChoice): string => {
 export const footprintOf = (recipe: TileRecipe | undefined, position: Position): Position[] =>
     Array.from({ length: Math.max(1, recipe?.width ?? 1) }, (_, i) => ({ x: position.x + i, y: position.y }));
 
+/** Not floored under while they stand: a floor laid along a room would run on under its walls, and cost for it. */
+const KEEPS_ITS_GROUND: TileCategory[] = ['walls', 'doors', 'fences'];
+
+/**
+ * Why a floor or a road cannot be laid over what is built on a tile, or `null`: it takes the place
+ * of another kind of floor, and goes under furniture and the like, but not under what is dug into
+ * the ground, a wall, or what needs the foundation it has.
+ */
+const layingRefusal = (stored: BaseTile, recipe: TileRecipe, choice: MaterialChoice | undefined): string | null => {
+    const there = tileRecipe(stored.recipe ?? '');
+    const has = there ? materialChoice(there, stored.variant ?? '') : undefined;
+    const floor = isLaid(there) ? stored : stored.under;
+    if (choice && floor?.recipe === recipe.id && floor.variant === choice.id) return `There is ${aChoice(choice.name)} there already.`;
+    if (isLaid(there)) return null;
+    if (!there || !has || !standsOnFloor(there) || there.digs || KEEPS_ITS_GROUND.includes(there.category)) return 'Something is built there already.';
+    if (stored.state === 'broken') return 'What stands there is broken. Mend it first.';
+    if (has.foundation) return `The ${has.name.toLowerCase()} needs the ground it stands on as it is.`;
+    return null;
+};
+
 /** Why this tile cannot be built here, or `null` if it can. */
 export const buildRefusal = (options: {
     base: Base;
@@ -150,7 +177,7 @@ export const buildRefusal = (options: {
     const tiles = footprintOf(options.recipe, options.position);
     if (tiles.length > 1) {
         for (const at of tiles) {
-            const one = buildRefusal({ ...options, recipe: undefined, position: at });
+            const one = buildRefusal({ ...options, recipe: { ...options.recipe!, width: 1 }, position: at });
             if (one) return `A ${options.recipe!.name.toLowerCase()} takes ${tiles.length} tiles side by side. ${one}`;
         }
         return null;
@@ -194,6 +221,9 @@ export const buildRefusal = (options: {
     if (options.recipe?.ground === 'water' && !besideWater(base, depth, position)) {
         return `A ${options.recipe.name.toLowerCase()} goes beside open water.`;
     }
+    /* A building stands level, and stairs want something to climb (`Levels.ts`). */
+    const uneven = levelRefusal(base, depth, position, options.recipe);
+    if (uneven) return uneven;
     /* A dock is a port, and a port wants a coast or a river (`Shipping.portSite`). */
     if (options.recipe?.id === 'dock' && !portSite(base)) {
         return `A dock wants a coast or a river: ${base.name} stands by neither.`;
@@ -202,11 +232,21 @@ export const buildRefusal = (options: {
     const stored = storedTile(layer, position);
     const footing = choice?.foundation;
     if (stored?.built) {
+        const there = tileRecipe(stored.recipe ?? '');
+        if (options.recipe && isLaid(options.recipe)) return layingRefusal(stored, options.recipe, choice);
         const over = footing && !stored.under && footing.includes(stored.built as never);
-        /* Decor goes over a built floor or road as well, which it keeps under it (`data/Decor.ts`). */
-        const onFloor = options.recipe?.decor && !stored.under
-            && ['floors', 'roads'].includes(tileRecipe(stored.recipe ?? '')?.category ?? '');
-        if (!over && !onFloor) return 'Something is built there already.';
+        if (over) return null;
+        /* A floor is laid there, but not the one it has to stand on: which one it wants is said. */
+        const laid = isLaid(there) && !stored.under;
+        if (footing && choice && laid) return `A ${choice.name.toLowerCase()} has to stand on ${footingWords(choice)}.`;
+        /* Decor goes over any built floor or road, rails and bridges too, and keeps it under it (`data/Decor.ts`). */
+        if (options.recipe?.decor && !stored.under && ['floors', 'roads'].includes(there?.category ?? '')) return null;
+        if (!laid || !options.recipe) return 'Something is built there already.';
+        if (!standsOnFloor(options.recipe)) {
+            const floor = materialChoice(there!, stored.variant ?? '')?.name.toLowerCase() ?? 'floor';
+            return options.recipe.category === 'roads' ? 'Something is built there already.'
+                : `${sentenceCase(aChoice(options.recipe.name))} wants bare ground. Take the ${floor} up first.`;
+        }
         return null;
     }
     if (footing && choice) return `A ${choice.name.toLowerCase()} has to stand on ${footingWords(choice)}.`;
@@ -288,7 +328,7 @@ export const buildWorkPerAction = (who: Character, choice: MaterialChoice, base?
     * (base ? masterSpeed(base, choice) : 1);
 
 /** Choices named in the plural: *some pennants*, not *a pennants* (the 2026-11-13 playtest). */
-const PLURAL_CHOICES = new Set(['kegs', 'pennants', 'midwinter lights']);
+const PLURAL_CHOICES = new Set(['kegs', 'pennants', 'midwinter lights', 'timber stairs', 'stone stairs']);
 
 /** A choice's name with its article, for the log: *a stone wall*, *an iron door*, *some pennants*. */
 export const aChoice = (name: string): string => {
@@ -296,6 +336,8 @@ export const aChoice = (name: string): string => {
     if (PLURAL_CHOICES.has(lower)) return `some ${lower}`;
     return `${/^[aeiou]/.test(lower) ? 'an' : 'a'} ${lower}`;
 };
+
+const sentenceCase = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 export type BuildStep =
     | { status: 'refused'; reason: string }
@@ -309,6 +351,8 @@ export const buildStep = (options: MaterialSource & {
     recipe: TileRecipe;
     choice: MaterialChoice;
     occupied?: Set<string>;
+    /** Who is seen at the work, by name, where only one of the party is (`Work.workedBy`). */
+    seen?: string;
 }): BuildStep => {
     const { recipe, choice, depth, position } = options;
     const refusal = buildRefusal({ ...options, recipe });
@@ -348,12 +392,13 @@ export const buildStep = (options: MaterialSource & {
     }
 
     const finished = finishBuild({ ...options, recipe, choice, depth, position });
+    const by = workedBy(builder.name, options.seen);
     return {
         status: 'built',
         base: finished.base,
         builder,
         changed: finished.changed,
-        entry: `${builder.name} finishes ${aChoice(choice.name)}.`
+        entry: `${by.name} finishes ${aChoice(choice.name)}${by.advice}.${backSaid(finished.back)}`
     };
 };
 
@@ -361,20 +406,40 @@ export const buildStep = (options: MaterialSource & {
  * Finish a tile: its materials used up, from the store and then the packs, and every tile it
  * covers set built, over whatever floor it stood on. The party's last action and a Builder's
  * day (`CatchUp.ts`) both end a job here. Checks nothing: the caller has.
+ *
+ * A floor or a road laid over another takes its place, or goes under what stands there; `back` is
+ * what the old one gave back, in the store already.
  */
 export const finishBuild = (options: MaterialSource & {
     depth: number;
     position: Position;
     recipe: TileRecipe;
     choice: MaterialChoice;
-}): { base: Base; changed: Character[] } => {
+}): { base: Base; changed: Character[]; back: Refund } => {
     const { recipe, choice, depth, position } = options;
+    const back: Refund = [];
     const layer = layerOf(options.base, depth)!;
     const taken = takeMaterials(choice, options);
     const tiles = footprintOf(recipe, position);
     let finishedBase = taken.base;
     tiles.forEach(at => {
         const under = storedTile(layer, at);
+        if (under?.built && isLaid(recipe)) {
+            const stands = !isLaid(tileRecipe(under.recipe ?? ''));
+            const old = stands ? under.under : under;
+            const was = tileRecipe(old?.recipe ?? '');
+            const made = was && old?.variant ? materialChoice(was, old.variant) : undefined;
+            if (was && made) {
+                const given = refundFor(was, made);
+                finishedBase = intoStore(finishedBase, given, options.items);
+                back.push(...given);
+            }
+            const laid = { built: choice.cell, variant: choice.id, recipe: recipe.id };
+            const { plan: _plan, progress: _progress, ...standing } = under;
+            void _plan; void _progress;
+            finishedBase = setTile(finishedBase, depth, at, stands ? { ...standing, under: laid } : { state: 'built', ...laid });
+            return;
+        }
         const finished: BaseTile = {
             state: 'built',
             built: choice.cell,
@@ -396,11 +461,26 @@ export const finishBuild = (options: MaterialSource & {
         const done = storedTile(layerOf(finishedBase, depth)!, position)!;
         finishedBase = setTile(finishedBase, depth, position, { ...done, plan: { ...next }, progress: 0 });
     }
-    return { base: finishedBase, changed: taken.changed };
+    /* And the ground under it dug down or filled up to what it joins (`Levels.ts`). */
+    return { base: leveled(finishedBase, depth, tiles, recipe), changed: taken.changed, back };
 };
 
+/** Materials that come back, by name. */
+export type Refund = Array<{ item: string; count: number }>;
+
+/** Put what came back into the base's store. */
+const intoStore = (base: Base, refund: Refund, items: Item[]): Base => refund.reduce((after, one) => {
+    const item = items.find(candidate => candidate.name === one.item);
+    return item ? storeItems(after, item.id, one.count) : after;
+}, base);
+
+/** What came back, for the end of a log line. Nothing, when nothing did. */
+const backSaid = (refund: Refund): string => (refund.length > 0
+    ? ` ${refund.map(one => `${one.count} ${one.item}`).join(', ')} go${refund.length === 1 && refund[0].count === 1 ? 'es' : ''} back into the store.`
+    : '');
+
 /** What taking a tile down gives back: half of each material, rounded down — all of it for decor. */
-export const refundFor = (recipe: TileRecipe, choice: MaterialChoice): Array<{ item: string; count: number }> => {
+export const refundFor = (recipe: TileRecipe, choice: MaterialChoice): Refund => {
     const share = recipe.decor ? 1 : REFUND_SHARE;
     return choice.consumes
         .map(one => ({ item: one.item, count: Math.floor(one.count * share) }))
@@ -408,7 +488,7 @@ export const refundFor = (recipe: TileRecipe, choice: MaterialChoice): Array<{ i
 };
 
 export type TakeDown =
-    | { ok: true; base: Base; refunded: Array<{ item: string; count: number }>; entry: string }
+    | { ok: true; base: Base; refunded: Refund; entry: string }
     | { ok: false; reason: string };
 
 /** Take a built tile down: part of its materials back into the store, and its floor back. */
@@ -423,11 +503,7 @@ export const takeDownTile = (options: { base: Base; depth: number; position: Pos
     if (!stored?.built || !recipe || !choice) return { ok: false, reason: 'There is nothing built there to take down.' };
 
     const refunded = refundFor(recipe, choice);
-    let after = base;
-    refunded.forEach(one => {
-        const item = items.find(candidate => candidate.name === one.item);
-        if (item) after = storeItems(after, item.id, one.count);
-    });
+    const after = intoStore(base, refunded, items);
 
     /* Every tile of it, for a station two tiles wide. */
     const parts = stored.anchor ? footprintOf(recipe, parseKey(stored.anchor)) : [position];
@@ -437,13 +513,10 @@ export const takeDownTile = (options: { base: Base; depth: number; position: Pos
             ? { state: 'built', built: under.built, variant: under.variant, recipe: under.recipe }
             : { state: 'cleared' };
     };
-    const back = refunded.length > 0
-        ? ` ${refunded.map(one => `${one.count} ${one.item}`).join(', ')} go${refunded.length === 1 && refunded[0].count === 1 ? 'es' : ''} back into the store.`
-        : '';
     return {
         ok: true,
         base: parts.reduce((built, at) => setTile(built, depth, at, leftOf(at)), after),
         refunded,
-        entry: `The ${choice.name.toLowerCase()} is taken down.${back}`
+        entry: `The ${choice.name.toLowerCase()} is taken down.${backSaid(refunded)}`
     };
 };

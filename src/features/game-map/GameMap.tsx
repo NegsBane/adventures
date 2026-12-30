@@ -25,27 +25,29 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useGameSession, ENCOUNTER_LOCATION_ID, CAMP_LOCATION_ID } from './hooks/useGameSession';
-import { useOverworld, DAY_TRAVEL_COST, OVERWORLD_VIEW_WIDTH, OVERWORLD_VIEW_HEIGHT } from './hooks/useOverworld';
+import { useOverworld, OVERWORLD_VIEW_WIDTH, OVERWORLD_VIEW_HEIGHT } from './hooks/useOverworld';
 import { NewGameSetup } from './components/NewGameSetup';
 import { GamesPanel } from './components/GamesPanel';
 import { StoryOverlay } from './components/StoryOverlay';
-import { PROLOGUE_OBJECTIVE } from './data/Prologue';
 import { PartyPanel } from './components/PartyPanel';
 import { PartyStrip } from './components/PartyStrip';
 import { GamesMenu } from './components/GamesMenu';
 import { SettingsDialog } from './components/SettingsDialog';
 import { GameOverDialog } from './components/GameOverDialog';
 import { HallOfFame } from './components/HallOfFame';
+import { TitleGround, TitlePage } from './components/TitlePage';
 import { founderOf, tallyRun, fellAt } from '../party/utils/HallOfFame';
 import { MapHud, MapHudRenderer } from './components/MapHud';
 import { MemberSheet } from './components/MemberSheet';
 import { PlayView, type EnemyPace } from './components/PlayView';
-import { PlayLogEntry } from './hooks/usePlaySession';
+import { usePlayLog } from './hooks/usePlayLog';
+import { useGoal } from './hooks/useGoal';
+import { GoalLine } from './components/GoalLine';
 import { OverworldView } from './components/OverworldView';
 import { RoadSpells } from './components/RoadSpells';
 import { castOnRoad } from './utils/RoadSpells';
 import { Character } from '../character-builder/types/Character';
-import { countryAround, LiveLand, roadHour, showWork, snowLies, useLiveWorld, weatherWord, withHomes } from '../live-world';
+import { MANY_DAYS, PlayedBefore, stageOver, countryAround, LiveLand, showWork, snowLies, useLiveWorld, weatherWord, withHomes } from '../live-world';
 import { packWorth } from '../live-world/utils/Packs';
 import { spoilsOf } from './utils/Spoils';
 import { PanelMenu, ContextTab } from './components/PanelMenu';
@@ -58,10 +60,15 @@ import { Button, useRemembered, useTheme } from '../../shared';
 import { isTypingTarget } from '../../shared/utils/KeyTargets';
 import { formatDate } from '../world/types/Calendar';
 import { seasonEffect, seasonForDay } from '../world/types/Weather';
-import { isNightInTown, isUnderground, TOWN_DAY } from './utils/Light';
+import { isNightInTown, isUnderground } from './utils/Light';
+import { clockAt, hourOnRoad } from './utils/RoadClock';
+import { useTownTalk } from './hooks/useTownTalk';
+import { JoinBanner } from '../party/components/JoinBanner';
+import { useTownWay } from './hooks/useTownWay';
 import { findPlacements, createCompanion } from './utils/Spawning';
 import { createRng } from '../../shared/utils/Rng';
 import { visitorSpots, VISITOR_NAMES } from '../bases/utils/Visitors';
+import { recruitFor } from '../bases/utils/Recruits';
 import { QuestPanel } from '../quests/components/QuestPanel';
 import { FactionPanel } from '../factions/components/FactionPanel';
 import { FactionId } from '../factions/types/Faction';
@@ -72,9 +79,6 @@ import { Biome } from '../world/types/Biome';
 import { campChance, dangerAt } from '../world/utils/Danger';
 import { focusAfterStep } from '../magic/utils/Casting';
 import { Spell } from '../magic/types/Spell';
-import { locationById } from '../world/utils/ChunkGeneration';
-import { tileDistance } from './utils/FastTravel';
-import { bearingFrom } from './utils/Portals';
 import { bestGatherer, gatherChance } from '../gathering/utils/Harvest';
 import { announceGains } from './utils/Gains';
 import { bestTamer, tameChance, tameableKind } from '../bases/utils/Taming';
@@ -90,6 +94,12 @@ import { hazardHints } from '../bases/utils/Hazards';
 import { ProductionPanel } from '../bases/components/ProductionPanel';
 import { BaseMapDialog } from '../bases/components/BaseMapDialog';
 import { BaseOverview } from '../bases/components/BaseOverview';
+import { FoundingDialog } from '../bases/components/FoundingDialog';
+import { VisitorDialog } from '../bases/components/VisitorDialog';
+import { prospectOf, townNear } from '../bases/utils/Prospect';
+import { motionAt } from '../bases/utils/Motions';
+import { roofLine } from '../bases/utils/Roofs';
+import { groundLine } from '../bases/utils/Levels';
 import { planKey, startedBuilds } from '../bases/utils/CatchUp';
 import { brokenTiles, tileCellsAt } from '../bases/utils/Breaking';
 import { isDefender } from '../bases/utils/Defenders';
@@ -114,12 +124,34 @@ interface GameMapProps {
      * button for it is on the map's title bar, which is here.
      */
     onOpenHelp?: () => void;
+    /** Begin on the title page (`TitlePage`), as the app does. Without it, on the game that goes on. */
+    startAtTitle?: boolean;
 }
+
+/** Set once the title page has been left: a page loaded again in the same window is in the game at once. */
+const TITLE_LEFT = 'adventures.title.left';
+
+const titleWasLeft = (): boolean => {
+    try {
+        return Boolean(window.sessionStorage.getItem(TITLE_LEFT));
+    } catch {
+        return false;
+    }
+};
 
 /** Before anybody has chosen a spell for the live world. */
 const NO_SPELLS: Record<string, string> = {};
 
-export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
+export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = false }) => {
+    const [atTitle, setAtTitle] = useState(() => startAtTitle && !titleWasLeft());
+    const leaveTitle = () => {
+        setAtTitle(false);
+        try {
+            window.sessionStorage.setItem(TITLE_LEFT, '1');
+        } catch {
+            /* Then the title page comes again after a reload, and that is all. */
+        }
+    };
     const {
         party, session, world, members, charactersById, availableCharacters, noteNewCharacter,
         items, templates, loading, error, startNewGame, saveSession, saveCharacter,
@@ -147,7 +179,8 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
         planBaseTile, plannedAt, cancelBasePlan, moveBasePlan, saveBlueprint, forgetBlueprint, stampBlueprintAt,
         gatherableAt, gatherAtBase, setBaseKeep, stairsLabelAt, takeBaseStairs, renameBase,
         siegeHere, brokenHere, repairBaseTile, waypointChoicesAt, travelByWaypoint, addCourierRoute, removeCourierRoute, basesByWaypoint,
-        assignBaseVehicle, releaseBaseVehicle, tameNode, buyAnimal, penPartyAnimal, setPartyCrest, dealWithVisitor, deliverContract, newRunId
+        assignBaseVehicle, releaseBaseVehicle, tameNode, buyAnimal, penPartyAnimal, setPartyCrest, dealWithVisitor, deliverContract, newRunId,
+        noteInLog, keptLog, keepLog
     } = useGameSession();
 
     /* The party's colours, for its banners (`utils/TerrainPictures.setCrest`): set as the map is drawn, so the first render is right. */
@@ -192,6 +225,8 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
      * overworld, where the party's leader is the one walking.
      */
     const actingId = useRef<string | null>(null);
+    /* Only the leader is seen in the live world: work is told under their name (`bases/utils/Work.workedBy`). */
+    const seenWorker = (): string | undefined => (live && actingId.current ? charactersById.get(actingId.current)?.name : undefined);
     const onActorChange = useCallback((characterId: string | null) => { actingId.current = characterId; }, []);
     const leaderId = useRef<string | null>(null);
     leaderId.current = members[0]?.id ?? null;
@@ -230,6 +265,8 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
     const [hallOpen, setHallOpen] = useState(false);
     /** The whole-town map, over the play area. Towns only — see `TownMapDialog`. */
     const [townMapOpen, setTownMapOpen] = useState(false);
+    /* Who is marked on it when it opens: on the flat map nobody can be led, and is shown instead. */
+    const [townMapMark, setTownMapMark] = useState<string | null>(null);
     /* The base's store, opened at its chest — see `bases/components/BaseStoragePanel`. */
     const [storeOpen, setStoreOpen] = useState(false);
     /* The build screen, and the tile chosen there while the map is in building. */
@@ -247,6 +284,9 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
     const [bigMapOpen, setBigMapOpen] = useState(false);
     /* Every base, from anywhere — see `bases/components/BaseOverview`. */
     const [overviewOpen, setOverviewOpen] = useState(false);
+    /* The visitor at the base the party speaks to (`bases/components/VisitorDialog`), and the question before a base is founded. */
+    const [speakingTo, setSpeakingTo] = useState<string | null>(null);
+    const [foundingAsked, setFoundingAsked] = useState(false);
     /* A base marked on the overland minimap, from the overview. */
     const [beacon, setBeacon] = useState<{ at: { x: number; y: number }; label: string; baseId: string } | null>(null);
     /* Gone once the party is there. */
@@ -318,23 +358,10 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
     const [theme, setTheme] = useTheme();
 
     /*
-     * The play log, lifted out of the map view so the Log card can show it.
-     *
-     * Held here rather than in `usePlaySession` because that hook lives inside `PlayView`
-     * and the card menu is rendered outside it — see `PlayView.onLog`.
+     * The log, lifted out of the map view so the Log card can show it. It is written from more than
+     * one place — the map, the run, the road — and put in one order here. See `usePlayLog`.
      */
-    const [playLog, setPlayLog] = useState<PlayLogEntry[]>([]);
-
-    /*
-     * Which run the log belongs to, so it is carried from place to place within a game and
-     * never into another one. Read when a map view mounts, which is during render and before
-     * any effect could clear a stale log — hence a check on the way in rather than a reset.
-     */
-    const logOwner = useRef<string | null>(null);
-    const receiveLog = useCallback((lines: PlayLogEntry[]) => {
-        logOwner.current = party?.id ?? null;
-        setPlayLog(lines);
-    }, [party?.id]);
+    const playLog = usePlayLog({ partyId: party?.id ?? null, kept: keptLog, awards, newRunId, keep: keepLog });
 
     /** Whether the map view has a fight on — the member sheet asks. See `PlayView.onCombatChange`. */
     const [inCombat, setInCombat] = useState(false);
@@ -360,10 +387,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
      */
     const roadCast = useRef<((spell: Spell) => string | null) | null>(null);
     const [roadLed, setRoadLed] = useState<string | null>(null);
-    const sayOnRoad = useCallback((text: string, tone: PlayLogEntry['tone'] = 'info') => {
-        logOwner.current = party?.id ?? null;
-        setPlayLog(lines => [...lines, { id: `road_${Date.now()}_${lines.length}`, text, tone }].slice(-200));
-    }, [party?.id]);
+    const sayOnRoad = noteInLog;
     /** Somebody who lay in wait on the road is down: the spoils, and word of it. */
     const defeatOnRoad = useCallback((foe: Character, victor: Character | null) => {
         const taker = members.find(one => one.id === victor?.id) ?? members[0];
@@ -414,6 +438,86 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
         [live, placeHere, landHere]
     );
 
+    /* What people here talk about today, and what they answer when they are asked. */
+    const townTalk = useTownTalk({
+        session, templates, bases, weather: overworld.weather.id,
+        biome: overworld.currentTile?.biome ?? Biome.Grassland, locationsInBounds: overworld.locationsInBounds
+    });
+
+    /* The way to somebody or something in this town, picked on its map or its notice board. */
+    const townWay = useTownWay({
+        locationId: session?.currentLocationId ?? null, mapId: session?.currentMapInstanceId ?? null, maps: session?.mapInstances ?? []
+    });
+
+    /* What to do next, which way it is, and the light that leads there. */
+    const next = useGoal({ world, session, templates, live: live && !partyDefeated, errand: townWay });
+    const [wantedCard, setWantedCard] = useState<{ id: string; at: number } | null>(null);
+
+    /* A run that is over lets go of the mouse for good: the next page has buttons (`Stage.endRun`). */
+    const runIsOver = party === null || foundingGame || session?.ended === true || partyDefeated;
+    useEffect(() => { if (runIsOver) stageOver(); }, [runIsOver]);
+
+    /** The list of games. Another one opened is another game on the screen, so the list goes. */
+    const gamesList = gamesOpen && (
+        <GamesPanel
+            games={games}
+            currentPartyId={party?.id ?? null}
+            onSwitch={partyId => { setGamesOpen(false); leaveTitle(); switchGame(partyId); }}
+            onDelete={removeGame}
+            onRename={renameCurrentGame}
+            onNew={() => { setGamesOpen(false); leaveTitle(); setFoundingGame(true); }}
+            onClose={() => setGamesOpen(false)}
+        />
+    );
+
+    /** The settings: with what belongs to a game while there is one on the screen. */
+    const settingsDialog = (inGame: boolean) => (
+        <SettingsDialog
+            isOpen={settingsOpen}
+            onClose={() => setSettingsOpen(false)}
+            encountersOn={inGame && session ? overworld.encountersOn : undefined}
+            onToggleEncounters={overworld.toggleEncounters}
+            defeatRule={inGame && session ? defeatRule : undefined}
+            onDefeatRule={setDefeatRule}
+            showRange={rangeShown}
+            onShowRange={setRangeShown}
+            enemyPace={enemyPace}
+            onEnemyPace={setEnemyPace}
+            theme={theme}
+            onTheme={setTheme}
+            live={liveAble ? liveSettings : undefined}
+            onLive={setLiveSettings}
+        />
+    );
+
+    /** Games that go on: the one that was played last comes first. */
+    const goingOn = games.filter(game => game.session?.ended !== true);
+
+    if (atTitle) {
+        /* The list of games is read a moment after the game itself: until then nobody knows what there is to go on with. */
+        if (loading || (party !== null && games.length === 0)) {
+            return <TitleGround><div className="title-words"><h1>Adventures</h1><p role="status">One moment…</p></div></TitleGround>;
+        }
+        const current = goingOn.find(game => game.party.id === party?.id) ?? goingOn[0] ?? null;
+        return (
+            <>
+                {error && <div className="game-error" role="alert">{error}</div>}
+                <TitlePage
+                    game={current}
+                    onContinue={() => { leaveTitle(); if (current && current.party.id !== party?.id) switchGame(current.party.id); }}
+                    onNewGame={() => { leaveTitle(); setFoundingGame(true); }}
+                    onOpenGames={games.length > 0 ? () => setGamesOpen(true) : undefined}
+                    onOpenHallOfFame={games.length > 0 ? () => setHallOpen(true) : undefined}
+                    onOpenSettings={() => setSettingsOpen(true)}
+                    onOpenHelp={onOpenHelp}
+                />
+                {hallOpen && <HallOfFame onClose={() => setHallOpen(false)} />}
+                {gamesList}
+                {settingsDialog(false)}
+            </>
+        );
+    }
+
     if (loading) {
         return (
             <div className="game-container">
@@ -447,27 +551,29 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
     );
 
     if (party === null || foundingGame) {
+        /* A run that has ended is nothing to go back to: behind it is only the hall of fame. */
+        const back = party !== null && !session?.ended ? () => setFoundingGame(false) : null;
+        const toTitle = () => { setFoundingGame(false); setAtTitle(true); };
         return (
-            <div className="game-container">
-                {error && <div className="game-error" role="alert">{error}</div>}
+            <TitleGround className="title-page--choosing">
+                <div className="title-choosing">
+                    {error && <div className="game-error" role="alert">{error}</div>}
 
-                {(party !== null || onOpenHelp) && (
                     <div className="game-founding-bar">
-                        {party !== null && (
-                            <Button variant="secondary" size="small" onClick={() => setFoundingGame(false)}>
-                                Back to {party.name}
-                            </Button>
-                        )}
+                        <Button variant="secondary" size="small" onClick={back ?? toTitle}>
+                            {back ? `Back to ${party?.name}` : 'Back to the title page'}
+                        </Button>
                         {helpButton}
                     </div>
-                )}
 
-                <NewGameSetup
-                    characters={availableCharacters}
-                    onBegin={startNewGame}
-                    onCharacterCreated={noteNewCharacter}
-                />
-            </div>
+                    <NewGameSetup
+                        characters={availableCharacters}
+                        onBegin={startNewGame}
+                        onCharacterCreated={noteNewCharacter}
+                        onBack={startAtTitle ? back ?? toTitle : undefined}
+                    />
+                </div>
+            </TitleGround>
         );
     }
 
@@ -488,21 +594,11 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                     <HallOfFame
                         latestId={party.id}
                         onNewGame={() => setFoundingGame(true)}
-                        onOpenGames={games.length > 1 ? () => setGamesOpen(true) : undefined}
+                        onOpenGames={goingOn.length > 0 ? () => setGamesOpen(true) : undefined}
                     />
                 )}
 
-                {gamesOpen && (
-                    <GamesPanel
-                        games={games}
-                        currentPartyId={party.id}
-                        onSwitch={switchGame}
-                        onDelete={removeGame}
-                        onRename={renameCurrentGame}
-                        onNew={() => { setGamesOpen(false); setFoundingGame(true); }}
-                        onClose={() => setGamesOpen(false)}
-                    />
-                )}
+                {gamesList}
             </div>
         );
     }
@@ -538,11 +634,15 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
         const waiting = baseHere?.visitors ?? [];
         if (!baseHere || waiting.length === 0) return [];
         /* Off the tiles anybody on the map stands on. */
-        const spots = visitorSpots(baseHere, waiting.length, new Set((mapHere?.entities ?? []).map(one => `${one.position.x},${one.position.y}`)));
+        const spots = visitorSpots(baseHere, waiting.length, new Set([
+            ...(mapHere?.entities ?? []).map(one => one.position), ...stationedHere.flatMap(one => (one.at ? [one.at] : []))
+        ].map(at => `${at.x},${at.y}`)));
         return waiting.flatMap((visitor, index): Array<[string, StationedFigure]> => {
             const at = spots[index];
             if (!at) return [];
-            const character = createCompanion(createRng(baseHere.seed).derive(visitor.id), 1);
+            /* A recruit is seen as who would join (`bases/utils/Recruits.ts`); anybody else in a likeness of their own. */
+            const character = visitor.kind === 'recruit'
+                ? recruitFor(baseHere, visitor.id) : createCompanion(createRng(baseHere.seed).derive(visitor.id), 1);
             const name = visitor.kind === 'envoy' && visitor.faction
                 ? `Envoy of the ${visitor.faction.charAt(0).toUpperCase()}${visitor.faction.slice(1)}`
                 : VISITOR_NAMES[visitor.kind];
@@ -583,42 +683,6 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
      * state, and the one expensive thing downstream (a shop's stock) is seeded, so
      * recomputing it produces the identical shelf.
      */
-    /*
-     * What now, with somewhere to go.
-     *
-     * The prologue's last line asks the player to find out where they are, and the starting
-     * square has two townspeople and no work. A new game now starts beside a known town (see
-     * `findStart`), so the Work card says which one and which way, until there is work in hand.
-     */
-    const nearestTown = world && session
-        ? world.discoveredLocationIds
-            .map(id => locationById(world.seed, id))
-            .filter((place): place is NonNullable<typeof place> => place?.kind === 'city')
-            .sort((a, b) => tileDistance(session.worldPosition, a.position)
-                - tileDistance(session.worldPosition, b.position))[0]
-        : undefined;
-    const towardTown = nearestTown && session
-        ? bearingFrom(session.worldPosition, nearestTown.position)
-        : null;
-    const standingObjective = nearestTown && towardTown
-        ? `${PROLOGUE_OBJECTIVE} ${nearestTown.name} lies `
-            + `${tileDistance(session!.worldPosition, nearestTown.position)} tiles ${towardTown}; `
-            + 'people there have work.'
-        : PROLOGUE_OBJECTIVE;
-
-    /*
-     * Which way a job's place lies, for the Work card — see `QuestPanel.wayTo`. From the
-     * party's tile on the road, which inside a location is that location's own.
-     */
-    const wayTo = (locationId: string): string | null => {
-        if (!world || !session || locationId === session.currentLocationId) return null;
-        const place = locationById(world.seed, locationId);
-        if (!place) return null;
-        const tiles = tileDistance(session.worldPosition, place.position);
-        return tiles === 0
-            ? null
-            : `${tiles} ${tiles === 1 ? 'tile' : 'tiles'} ${bearingFrom(session.worldPosition, place.position)}`;
-    };
 
     /*
      * Whether this settlement has a guildhall, in any of its quarters. Without one the host
@@ -634,6 +698,8 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
 
     const townContext = session ? {
         guildhallHere,
+        talk: townTalk.talk,
+        isHere: townTalk.isHere,
         members,
         items,
         purse,
@@ -732,24 +798,6 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
      */
     const contextTabs: ContextTab[] = [];
 
-    /*
-     * The log is written from two places, and merged here.
-     *
-     * `usePlaySession` writes what happens on a map; `useGameSession` writes what the
-     * **party** is given — experience for a dungeon finished, a place found, a job handed
-     * in. Neither hook can reach into the other's state, so they share a counter and the
-     * two lists are ordered by it at the point of drawing.
-     *
-     * Derived rather than accumulated, which is the part that matters: nothing here writes
-     * state, so there is no way for merging to feed itself.
-     */
-    const logOrder = (line: PlayLogEntry) => Number(line.id.replace('log_', '')) || 0;
-    const fullLog = [...awards, ...playLog].sort((a, b) => logOrder(a) - logOrder(b));
-
-    /*
-     * Drawn in the corner of the map rather than behind the menu — see `LogCard`. It was the
-     * first card here, the one relevant everywhere, and the one most often pinned open.
-     */
 
     if (session) {
         contextTabs.push({
@@ -769,8 +817,9 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                     dispositions={dispositions}
                     currentLocationId={session.currentLocationId}
                     onAbandon={abandonQuest}
-                    standing={standingObjective}
-                    wayTo={wayTo}
+                    standing={next.standing}
+                    wayTo={next.wayTo}
+                    lead={next.lead}
                     onAttempt={attemptSkill}
                 />
             )
@@ -988,6 +1037,10 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                         </p>
                     )}
 
+                    {next.goal && !partyDefeated && (
+                        <GoalLine text={next.goal.text} way={next.way} onOpen={() => setWantedCard({ id: 'work', at: Date.now() })} />
+                    )}
+
                     {lostMembers > 0 && (
                         <p className="party-lost hud-alert" role="alert">
                             {lostMembers} member(s) of this party could not be read from storage.
@@ -1003,8 +1056,8 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                     />
                 </>
             }
-            topRight={<PanelMenu tabs={contextTabs} />}
-            bottomLeft={<LogCard lines={fullLog} />}
+            topRight={<PanelMenu tabs={contextTabs} wanted={wantedCard} />}
+            bottomLeft={<LogCard lines={playLog.full} />}
             minimap={!miniMapShown ? null : townStreet ? (
                 /*
                  * In a town the minimap is a way into the whole-town map: the corner shows
@@ -1124,9 +1177,9 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                     <Button
                         variant="secondary"
                         size="small"
-                        onClick={() => foundBase(foundingGround)}
+                        onClick={() => (foundingBlocked ? foundBase(foundingGround) : setFoundingAsked(true))}
                         title={foundingBlocked
-                            ?? `Found a base on this tile. ${charterCarrier.name} gives up a ${BASE_CHARTER}.`}
+                            ?? `Look the ground over, and found a base on this tile. It costs a ${BASE_CHARTER}.`}
                     >
                         🏕 Found a base
                     </Button>
@@ -1176,7 +1229,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                     items={items}
                     foes={roadFoes}
                     landAt={overworld.landAt}
-                    hour={roadHour(session.dayNumber, (session.dayProgress ?? 0) / DAY_TRAVEL_COST)}
+                    hour={hourOnRoad(session)}
                     day={session.dayNumber}
                     weather={weatherWord(overworld.weather.id)}
                     snowy={snowLies(seasonForDay(session.dayNumber), undefined)}
@@ -1213,10 +1266,8 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                         tile.position.y === overworld.partyPosition.y) ?? null
             }
             locationHere={overworld.locationHere}
-            residentChunks={overworld.residentChunks}
             conditions={overworld.conditions}
             weatherDescription={overworld.weather.description}
-            visibility={overworld.visibility}
             onTravel={overworld.travelToward}
             onTravelBy={overworld.travelBy}
             onEnterLocation={enterLocation}
@@ -1297,7 +1348,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                 townClock={townStreet || baseYard
                     ? session.townClock
                     /* A camp on the road, or the first square: the hour the road has it, on the town's clock. */
-                    : (roadHour(session.dayNumber, (session.dayProgress ?? 0) / DAY_TRAVEL_COST) + 17) % 24 / 24 * TOWN_DAY}
+                    : clockAt(hourOnRoad(session))}
                 weather={weatherWord(overworld.weather.id)}
                 snowy={snowyHere}
                 country={countryHere}
@@ -1323,8 +1374,12 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                 onCaptainPlaced={recordCaptain}
                 onQuarterCleared={recordQuarterCleared}
                 clearedQuarters={clearedQuarters}
-                onLog={receiveLog}
-                initialLog={logOwner.current === (party?.id ?? null) ? playLog : newRunId !== null && newRunId === party?.id ? undefined : []}
+                onLog={playLog.receive}
+                initialLog={playLog.initial}
+                resumed={playLog.resumed}
+                moment={townTalk.moment}
+                onLeadTo={live ? townWay.leadTo : goal => { setTownMapMark(goal.id); setTownMapOpen(true); }}
+                wayTo={next.wayTo}
                 onCombatChange={setInCombat}
                 onActorChange={onActorChange}
                 showRange={rangeShown}
@@ -1341,7 +1396,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                         canClear: position => clearingRouteHere(position)?.kind.name ?? null,
                         nextTile: position => clearingRouteHere(position)?.route[0] ?? null,
                         work: position => {
-                            const step = workBaseTile(position);
+                            const step = workBaseTile(position, seenWorker());
                             /* What it gave, for a word over whoever did it: the log has the whole sentence. */
                             if (step.status === 'cleared') {
                                 /* What it gave rises over the tile, as every gain does (`utils/Gains.ts`); nothing is said over whoever did it. */
@@ -1358,7 +1413,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                         /* What the party sees of a tile before it clears it, and those like it close by (`bases/utils/Sites.ts`). */
                         ...(baseHere && mapHere ? {
                             site: position => clearingSite({
-                                base: baseHere, depth: mapHere.level, position, members, items, claimed: claimedByOthers(bases, baseHere)
+                                base: baseHere, depth: mapHere.level, position, members, items, seen: seenWorker(), claimed: claimedByOthers(bases, baseHere)
                             }),
                             like: position => likeNearby(baseHere, mapHere.level, position),
                             waits: position => awaitsClearing(baseHere, mapHere.level, position)
@@ -1381,6 +1436,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                             ? `${baseHere.name} is over capacity: production slows`
                             /* Why the Builders have stopped, while they have (`bases/utils/CatchUp.ts`). */
                             : baseHere?.workNote ?? null}
+                motionOf={baseHere && mapHere ? position => motionAt(baseHere, mapHere.level, position, placing?.mode === 'build' ? placing.recipeId : undefined) : undefined}
                 onOpenStore={baseHere && !partyDefeated ? () => setStoreOpen(true) : undefined}
                 onRest={baseHere && !partyDefeated ? () => { restAtBase(); } : undefined}
                 onOpenBuild={baseHere && !partyDefeated ? () => setBuildOpen(true) : undefined}
@@ -1396,12 +1452,12 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                         /* Visitors first: where one stands on a stationed member's tile, the member is drawn. */
                         ...visitorFigures.filter(([key]) => !mapHere.entities.some(one => `${one.position.x},${one.position.y}` === key)),
                         ...stationedHere.filter(({ character }) => !mapHere.entities.some(one => one.characterId === character.id && isDefender(one.id)))
-                            .flatMap(({ character, at }): Array<[string, StationedFigure]> => at
-                            ? [[`${at.x},${at.y}`, { characterId: character.id, name: character.name, title: 'stationed here', character }]]
+                            .flatMap(({ character, at, place, work }): Array<[string, StationedFigure]> => at
+                            ? [[`${at.x},${at.y}`, { characterId: character.id, name: character.name, title: 'stationed here', character, place, work }]]
                             : [])
                     ]),
-                    /* A visitor is seen in the base overview's Visitors & events. */
-                    onSpeak: characterId => characterId.startsWith('visitor_') ? setOverviewOpen(true) : setPeopleOpen({ only: characterId })
+                    /* A visitor has a window of their own; the base overview lists them all. */
+                    onSpeak: characterId => characterId.startsWith('visitor_') ? setSpeakingTo(characterId) : setPeopleOpen({ only: characterId })
                 } : undefined}
                 planned={baseHere && mapHere ? {
                     ghosts: new Map(startedBuilds(baseHere).filter(job => job.depth === mapHere.level && !job.repair).flatMap(job => {
@@ -1423,12 +1479,12 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                     at: position => plannedAt(position)?.name ?? (brokenHere(position) ? `mending the ${brokenHere(position)!.name.toLowerCase()}` : null),
                     work: position => {
                         const plan = plannedAt(position);
-                        if (plan) return workBuildTile(position, plan.recipe, plan.variant).status;
-                        return brokenHere(position) ? repairBaseTile(position) : 'refused';
+                        if (plan) return workBuildTile(position, plan.recipe, plan.variant, seenWorker()).status;
+                        return brokenHere(position) ? repairBaseTile(position, seenWorker()) : 'refused';
                     },
                     /* What it still takes, said before the key is pressed (`bases/utils/Sites.ts`). */
                     site: position => {
-                        const source = { base: baseHere, depth: mapHere.level, position, members, items };
+                        const source = { base: baseHere, depth: mapHere.level, position, members, items, seen: seenWorker() };
                         const plan = plannedSite(source);
                         if (plan) return { kind: 'planned', site: plan };
                         const broken = brokenSite(source);
@@ -1448,8 +1504,8 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                             ? (planBaseTile(position, placing.recipeId, placing.choiceId) === 'planned' ? 'built' : 'refused')
                             : placing.mode === 'stamp'
                                 ? (stampBlueprintAt(placing.blueprintId ?? '', position) === 'placed' ? 'built' : 'refused')
-                                : workBuildTile(position, placing.recipeId, placing.choiceId).status),
-                    aim: position => {
+                                : workBuildTile(position, placing.recipeId, placing.choiceId, seenWorker()).status),
+                    aim: (position, far = false) => {
                         const layer = layerOf(baseHere, mapHere!.level);
                         if (placing.mode === 'remove') {
                             const there = layer ? storedTile(layer, position) : undefined;
@@ -1462,7 +1518,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                             const choice = recipe && materialChoice(recipe, choiceId);
                             if (!recipe || !choice) return 'That can no longer be built.';
                             return placingRefusal({
-                                base: baseHere, depth: mapHere!.level, position: at, recipe, choice, occupied, members, items, plan: placing.mode !== 'build'
+                                base: baseHere, depth: mapHere!.level, position: at, recipe, choice, occupied, members, items, plan: placing.mode !== 'build' || far
                             });
                         };
                         const cellOf = (recipeId: string, choiceId: string): string | undefined => {
@@ -1488,7 +1544,9 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                         const choice = recipe && materialChoice(recipe, placing.choiceId);
                         if (!recipe || !choice || !mapHere || (placing.mode !== 'build' && placing.mode !== 'plan')) return {};
                         return {
-                            summary: placingSummary({ base: baseHere, depth: mapHere.level, members, items, recipe, choice }),
+                            summary: placingSummary({ base: baseHere, depth: mapHere.level, members, items, seen: seenWorker(), recipe, choice }),
+                            /* Walls, doors and floors make a house, and nothing said what it takes to have a roof (`bases/utils/Roofs.ts`). */
+                            ...(['walls', 'doors', 'floors'].includes(recipe.category) ? { hint: (position: Position) => groundLine(baseHere, mapHere.level, position, recipe) ?? roofLine(baseHere, mapHere.level, position) } : {}),
                             plan: (position: Position) => planBaseTile(position, placing.recipeId, placing.choiceId) === 'planned'
                         };
                     })(),
@@ -1508,6 +1566,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
     return (
         <div className="game-container game-container--map">
             {error && <div className="game-error" role="alert">{error}</div>}
+            <JoinBanner />
 
             {/*
               * Why you are here, before anything else.
@@ -1542,20 +1601,12 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
 
             {hallOpen && <HallOfFame onClose={() => setHallOpen(false)} />}
 
-            {gamesOpen && (
-                <GamesPanel
-                    games={games}
-                    currentPartyId={party.id}
-                    onSwitch={switchGame}
-                    onDelete={removeGame}
-                    onRename={renameCurrentGame}
-                    onNew={() => { setGamesOpen(false); setFoundingGame(true); }}
-                    onClose={() => setGamesOpen(false)}
-                />
-            )}
+            {gamesList}
 
             <main className="game-stage" aria-label="Map">
-                {stage}
+                <PlayedBefore.Provider value={bases.length > 0 || (session?.dayNumber ?? 0) >= MANY_DAYS}>
+                    {stage}
+                </PlayedBefore.Provider>
                 {campAction}
             </main>
 
@@ -1569,6 +1620,10 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                     currentMapId={session.currentMapInstanceId}
                     seed={session.seed}
                     onClose={() => setTownMapOpen(false)}
+                    marked={townMapMark}
+                    onLead={live ? townWay.leadTo : undefined}
+                    leadingTo={townWay.goal?.id ?? null}
+                    onStopLeading={townWay.stop}
                 />
             )}
 
@@ -1586,6 +1641,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                     trackedResource={onOverworld ? trackedResource : undefined}
                     onTrackResource={onOverworld ? setTrackedResource : undefined}
                     craftingStore={craftingStore ?? undefined}
+                    onSay={(text, succeeded) => noteInLog(text, succeeded ? 'success' : 'info')}
                     onClose={() => setOpenMemberId(null)}
                 />
             )}
@@ -1630,7 +1686,36 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                     depth={mapHere?.level ?? 0}
                     entities={mapHere?.entities ?? []}
                     people={charactersById}
+                    night={nightInTown}
                     onClose={() => setBaseMapOpen(false)}
+                />
+            )}
+
+            {speakingTo && baseHere && session && (
+                <VisitorDialog
+                    key={speakingTo}
+                    visitorId={speakingTo}
+                    base={baseHere}
+                    people={charactersById}
+                    items={items}
+                    day={session.dayNumber}
+                    knownRecipes={party?.knownRecipes ?? []}
+                    purse={party ? toCopper(party.gold) : 0}
+                    partyFull={(party?.memberIds.length ?? 0) >= PARTY_LIMITS.MAX_ACTIVE_MEMBERS}
+                    onDeal={(visitorId, deal) => dealWithVisitor(baseHere.id, visitorId, deal)}
+                    onClose={() => setSpeakingTo(null)}
+                />
+            )}
+
+            {foundingAsked && charterCarrier && !foundingBlocked && session && world && party && (
+                <FoundingDialog
+                    prospect={prospectOf({ position: session.worldPosition, ground: foundingGround, worldSeed: world.seed, partyId: party.id, bases, day: session.dayNumber })}
+                    holder={charterCarrier.name}
+                    charters={members.reduce((sum, one) => sum + (one.inventory?.items ?? []).filter(entry => items.find(item => item.id === entry.itemId)?.name === BASE_CHARTER)
+                        .reduce((count, entry) => count + entry.quantity, 0), 0)}
+                    town={townNear(world.seed, world.discoveredLocationIds, session.worldPosition)}
+                    onFound={name => { setFoundingAsked(false); foundBase(foundingGround, name); }}
+                    onClose={() => setFoundingAsked(false)}
                 />
             )}
 
@@ -1733,22 +1818,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp }) => {
                 />
             )}
 
-            <SettingsDialog
-                isOpen={settingsOpen}
-                onClose={() => setSettingsOpen(false)}
-                encountersOn={session ? overworld.encountersOn : undefined}
-                onToggleEncounters={overworld.toggleEncounters}
-                defeatRule={session ? defeatRule : undefined}
-                onDefeatRule={setDefeatRule}
-                showRange={rangeShown}
-                onShowRange={setRangeShown}
-                enemyPace={enemyPace}
-                onEnemyPace={setEnemyPace}
-                theme={theme}
-                onTheme={setTheme}
-                live={liveAble ? liveSettings : undefined}
-                onLive={setLiveSettings}
-            />
+            {settingsDialog(true)}
         </div>
     );
 };

@@ -1,0 +1,192 @@
+/*
+ * Before a game: the title, and the page where a character is chosen. In the prologue's own colors
+ * rather than the theme's, for the reason `StoryOverlay.css` gives.
+ */
+.title-page {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  background: #171a22;
+  color: #e6e9ef;
+}
+
+.title-picture {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Whoever stands at the signpost is on the left of the picture, and stays in it on any window. */
+  object-position: 22% 50%;
+}
+
+/* Dark where the words are, and clear where the picture is worth looking at. */
+.title-page::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(to left, rgba(12, 14, 20, 0.94) 0%, rgba(12, 14, 20, 0.86) 34%, rgba(12, 14, 20, 0) 66%);
+}
+
+.title-page > *:not(.title-picture) {
+  position: relative;
+  z-index: 2;
+}
+
+.title-words {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  width: min(25rem, 42vw);
+  margin: 2rem clamp(1.5rem, 6vw, 6rem) 2rem 0;
+}
+
+.title-words h1 {
+  margin: 0;
+  font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+  font-size: clamp(2.6rem, 5vw, 4rem);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: #f3e7c9;
+}
+
+.title-line {
+  margin: 0.9rem 0 0;
+  max-width: 24rem;
+  color: #c3c8d4;
+  line-height: 1.55;
+}
+
+.title-ways {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.title-way {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 0.5rem;
+  background: rgba(23, 26, 34, 0.7);
+  color: inherit;
+  text-align: left;
+}
+
+.title-way strong { font-size: 1.1rem; font-weight: 600; }
+
+.title-way span {
+  overflow: hidden;
+  color: #aab1c0;
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+}
+
+.title-way.first {
+  border-color: #e8c874;
+  background: #e8c874;
+  color: #1c1a14;
+}
+
+.title-way.first span { color: #4b4125; }
+
+.title-way:hover { border-color: #f3e3bd; }
+.title-way.first:hover { background: #f1d78f; }
+
+.title-page button:focus-visible {
+  outline: 2px solid #f3e3bd;
+  outline-offset: 3px;
+}
+
+.title-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin-top: 0.4rem;
+}
+
+.title-more button {
+  padding: 0.3rem 0;
+  border: none;
+  background: none;
+  color: #e6e9ef;
+  font-size: 0.95rem;
+}
+
+.title-more button:hover { color: #f3e3bd; text-decoration: underline; text-underline-offset: 3px; }
+
+.title-words footer {
+  color: #98a0b3;
+  font-size: 0.75rem;
+}
+
+/* A window higher than wide: the picture above, the words below. */
+@media (max-width: 46rem), (orientation: portrait) {
+  .title-page { align-items: flex-end; justify-content: center; }
+  .title-page::before {
+    background: linear-gradient(to top, rgba(12, 14, 20, 0.96) 0%, rgba(12, 14, 20, 0.88) 42%, rgba(12, 14, 20, 0) 78%);
+  }
+  .title-words { width: min(28rem, 100%); margin: 0 auto; padding: 45vh 1.25rem 1.25rem; gap: 1.25rem; }
+  .title-picture { object-position: 18% 50%; }
+}
+
+/* A phone on its side has no height to spare. */
+@media (max-height: 30rem) and (orientation: landscape) {
+  .title-page { align-items: flex-start; justify-content: flex-end; }
+  .title-page::before {
+    background: linear-gradient(to left, rgba(12, 14, 20, 0.94) 0%, rgba(12, 14, 20, 0.86) 45%, rgba(12, 14, 20, 0) 80%);
+  }
+  .title-words { width: min(24rem, 52vw); margin: 1rem 1.25rem; padding: 0; gap: 0.8rem; }
+  .title-line { display: none; }
+}
+
+/* ---- Choosing who sets out, on the same ground -------------------------- */
+
+.title-page--choosing { align-items: flex-start; justify-content: center; }
+
+.title-page--choosing::before { background: rgba(12, 14, 20, 0.72); }
+
+.title-page--choosing > .title-choosing {
+  display: flex;
+  flex-direction: column;
+  width: min(40rem, 100%);
+  padding: 1rem;
+}
+
+/* The app's own tokens, set to the title's colors for what stands on this ground. The creator keeps the player's theme. */
+.title-choosing > .game-founding-bar,
+.title-choosing > .new-game-setup,
+.title-choosing > .game-empty-state {
+  --color-surface: rgba(23, 26, 34, 0.94);
+  --color-hud: rgba(23, 26, 34, 0.94);
+  --color-background-alt: rgba(255, 255, 255, 0.05);
+  --color-background-light: rgba(255, 255, 255, 0.1);
+  --color-border: rgba(255, 255, 255, 0.2);
+  --color-border-light: rgba(255, 255, 255, 0.28);
+  --color-text: #e6e9ef;
+  --color-text-secondary: #aab1c0;
+  --color-primary: #e8c874;
+  --color-primary-hover: #f1d78f;
+  --color-primary-text: #e8c874;
+  --color-primary-bg: rgba(232, 200, 116, 0.12);
+  --color-primary-selected: #e8c874;
+  --color-primary-selected-bg: rgba(232, 200, 116, 0.14);
+  --color-text-on-primary: #1c1a14;
+}
+
+.title-choosing > .game-founding-bar .btn--secondary { background: var(--color-surface); }
+
+.title-choosing > .new-game-setup,
+.title-choosing > .game-empty-state {
+  width: 100%;
+  margin: 1rem auto;
+}
+
+.title-choosing > .new-game-setup > .btn + .btn { margin-left: 0.6rem; }

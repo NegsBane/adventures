@@ -1,0 +1,62 @@
+/*
+ * The skills that can be tried here, over the live world: see `hooks/useTryList.ts`. Dark and
+ * see-through like the card at a base, in the middle, where the eyes are when a key was pressed.
+ */
+.try-list {
+  position: absolute;
+  left: 50%;
+  bottom: 5.5rem;
+  z-index: 3;
+  transform: translateX(-50%);
+  min-width: 15rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.45rem;
+  background: rgba(18, 16, 14, 0.82);
+  color: #f1e6cf;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.try-list ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.try-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.12rem 0;
+}
+
+.try-list img {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.try-list em {
+  margin-left: auto;
+  padding-left: 1rem;
+  font-style: normal;
+  opacity: 0.7;
+}
+
+.try-list kbd {
+  min-width: 1.3rem;
+  padding: 0.05rem 0.3rem;
+  border-radius: 0.25rem;
+  background: rgba(245, 158, 11, 0.9);
+  color: #1a1a1a;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.try-list p {
+  margin: 0.3rem 0 0;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}

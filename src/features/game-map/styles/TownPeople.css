@@ -1,0 +1,225 @@
+/*
+ * People in towns: the names on the town map, the notice board, and what can be asked in a
+ * conversation.
+ */
+
+/* ---- Town map ---- */
+.town-map-building {
+  position: absolute;
+  min-width: 7px;
+  height: 7px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgb(0 0 0 / 70%);
+  border-radius: 50%;
+  background: #f4e3b8;
+  cursor: pointer;
+}
+
+.town-map-building.named {
+  height: auto;
+  padding: 0 0.3rem;
+  border: none;
+  border-radius: 3px;
+  background: rgb(18 18 26 / 62%);
+  color: #f4e3b8;
+  font: inherit;
+  font-size: 0.68rem;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.town-map-building:hover,
+.town-map-building:focus-visible {
+  z-index: 1;
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.town-map-search {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.town-map-picked {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0.6rem 0.4rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-background-alt);
+  font-size: 0.9rem;
+}
+
+/* ---- Somebody for hire ---- */
+.hire-face {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: 0.5rem;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.hire-face svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- The notice board ---- */
+.notice-board {
+  display: flex;
+  flex-direction: column;
+  width: min(46rem, 94vw);
+  max-height: 86vh;
+  overflow: hidden;
+  border: 1px solid var(--color-border-light);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 60%);
+}
+
+.notice-board-body {
+  padding: 0.75rem 1rem 1rem;
+  overflow-y: auto;
+}
+
+.notice-board-body h4 {
+  margin: 0.75rem 0 0.4rem;
+}
+
+.notice-board-body h4:first-child { margin-top: 0; }
+
+.notice-board-jobs,
+.notice-board-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notice-board-jobs li {
+  margin-bottom: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-background-alt);
+}
+
+.notice-board-jobs p {
+  margin: 0.2rem 0;
+  font-size: 0.88rem;
+}
+
+.notice-board-jobs .notice-board-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 1rem;
+}
+
+.notice-board-head > :last-child {
+  flex: none;
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+}
+
+.notice-board-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 0.25rem 0.5rem;
+}
+
+.notice-board-lead {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.88rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notice-board-jobs .notice-board-lead {
+  width: auto;
+  margin-top: 0.35rem;
+  border-color: var(--color-border);
+}
+
+.notice-board-lead:hover,
+.notice-board-lead:focus-visible {
+  background: var(--color-primary-bg);
+}
+
+.notice-board-lead > :last-child {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
+/* ---- What can be asked ---- */
+.npc-talk {
+  margin: 0.5rem 0 0.75rem;
+}
+
+.npc-asked {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.npc-asked li {
+  margin-bottom: 0.6rem;
+}
+
+.npc-asked .npc-question {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+}
+
+.npc-asked .npc-line {
+  margin: 0.15rem 0 0;
+}
+
+.npc-questions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.npc-ask {
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  background: var(--color-background-alt);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.npc-ask:hover,
+.npc-ask:focus-visible {
+  border-color: var(--color-primary);
+  background: var(--color-primary-bg);
+}
+
+.npc-ask.asked { opacity: 0.6; }

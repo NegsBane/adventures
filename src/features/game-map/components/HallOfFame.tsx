@@ -15,7 +15,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Character } from '../../character-builder/types/Character';
 import { CharacterPortrait } from '../../sprites/components/CharacterPortrait';
 import { ScoreEntry, ScoreStorage } from '../../party/utils/HallOfFame';
-import { Button } from '../../../shared';
+import { Button, useEscape } from '../../../shared';
 import './RunEnd.css';
 
 interface HallOfFameProps {
@@ -44,17 +44,8 @@ export const HallOfFame: React.FC<HallOfFameProps> = ({ latestId, onNewGame, onO
         return () => { live = false; };
     }, [latestId]);
 
-    useEffect(() => {
-        panel.current?.focus();
-        if (!onClose) return;
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key !== 'Escape') return;
-            event.preventDefault();
-            onClose();
-        };
-        document.addEventListener('keydown', onKeyDown);
-        return () => document.removeEventListener('keydown', onKeyDown);
-    }, [onClose]);
+    useEffect(() => { panel.current?.focus(); }, []);
+    useEscape(() => onClose?.(), onClose !== undefined);
 
     return (
         <div

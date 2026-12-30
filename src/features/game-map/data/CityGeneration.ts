@@ -74,6 +74,8 @@ import {
 import { TownTheme, themeFor, favour } from './TownThemes';
 import { BUILT_IN_ELEMENTS } from './town/BuiltInElements';
 import { lightStreets } from './town/Lamps';
+import { raiseGround } from './town/Relief';
+import { furnishLodging, LODGING_ROLES } from './town/Furnish';
 
 /**
  * The library used when a caller has none.
@@ -95,6 +97,18 @@ export const BUILT_IN_LIBRARY: ElementLibrary = buildElementLibrary(BUILT_IN_ELE
  */
 export const CITY_WIDTH = MAX_TOWN_WIDTH;
 export const CITY_HEIGHT = MAX_TOWN_HEIGHT;
+
+/**
+ * How towns are laid out now. A town is made again from its seed whenever it is loaded, so a change
+ * to the generator would change a town somebody has been in: whatever a newer version adds is asked
+ * for by its number (`CityOptions.layout`), and a map keeps the number it was first made with
+ * (`MapInstance.layout`).
+ *
+ * - **1**, or none: level ground everywhere, and a few people on the streets.
+ * - **2**: hills and terraces with stairs (`town/Relief.ts`), livelier streets, and beds where
+ *   rooms are let (`town/Furnish.ts`).
+ */
+export const TOWN_LAYOUT = 2;
 
 /** Narrowest open ground between plots. */
 const STREET = 2;
@@ -958,6 +972,12 @@ export interface CityLevel {
     footprint: number;
 }
 
+/** What people look for by its name though it is no building. Nobody asks the way to a horse trough. */
+const SOUGHT_OUTDOORS = new Set(['market_square', 'notice_board', 'fountain', 'graveyard', 'quay', 'pier', 'park', 'festival_ground', 'livestock_market']);
+
+/** So many times the people of the first layout are on the streets since the second: two dozen in a town, and not eight. */
+const LIVELIER = 2.6;
+
 /** The roles that issue a Base Charter (`trade/utils/Services.ts`). */
 export const CHARTER_ROLES = ['reeve', 'clerk', 'elder'];
 
@@ -1005,6 +1025,8 @@ export interface CityOptions {
     river?: 'on' | 'beside';
     /** Where the buildings come from. Defaults to the designs the game ships with. */
     library?: ElementLibrary;
+    /** Which version of the layout to draw: that of the map somebody has been on. Left out, the newest (`TOWN_LAYOUT`). */
+    layout?: number;
 }
 
 /**
@@ -2570,7 +2592,8 @@ export const generateCityLevel = (options: CityOptions): CityLevel => {
      * everyone says something, and very occasionally somebody will come with you.
      */
     const folk = rng.derive('townsfolk');
-    const wanted = Math.round((6 + difficulty) * (size.width / 80));
+    const layoutVersion = options.layout ?? TOWN_LAYOUT;
+    const wanted = Math.round((6 + difficulty) * (size.width / 80) * (layoutVersion >= 2 ? LIVELIER : 1));
 
     for (let attempt = 0, added = 0; attempt < wanted * 40 && added < wanted; attempt++) {
         const at = { x: folk.int(1, size.width - 2), y: folk.int(1, size.height - 2) };
@@ -2636,6 +2659,22 @@ export const generateCityLevel = (options: CityOptions): CityLevel => {
         };
     }
 
+    /* Beds and a fire for those who let rooms (`town/Furnish.ts`): before the lamps, which go where no hearth is. */
+    if (layoutVersion >= 2) placed.forEach(({ rect }, at) => {
+        for (let y = rect.y; y < rect.y + rect.height; y++) {
+            for (let x = rect.x; x < rect.x + rect.width; x++) {
+                const cell = cells[y]?.[x];
+                if (cell?.placementType !== 'npc_location' || !LODGING_ROLES.has(String(cell.properties?.role ?? ''))) continue;
+                furnishLodging({
+                    kindAt: spot => cells[spot.y]?.[spot.x]?.type,
+                    keeps: spot => cells[spot.y]?.[spot.x]?.placementType !== undefined,
+                    put: (spot, kind) => setCell(cells, spot, kind)
+                }, { x, y }, rng.derive(`lodging:${at}`));
+                return;
+            }
+        }
+    });
+
     /*
      * The lamps, for the night (`town/Lamps.ts`). After the nucleus, which stamps over
      * whatever was on its ground, and changing nothing that can be walked on.
@@ -2676,6 +2715,16 @@ export const generateCityLevel = (options: CityOptions): CityLevel => {
         }
     }
 
+    /* The hills, last of all: over a finished town, where nobody is put down any more. */
+    const heights = layoutVersion >= 2
+        ? raiseGround({
+            cells, rng, entry,
+            parts: placed.map(one => one.rect),
+            square: plazaIndex >= 0 && drawn.has(sites[0]) ? plaza : null,
+            walled: build.walledPlaza
+        })
+        : undefined;
+
     const held = faction ? `, and ${FACTIONS[faction].adjective} colours over the gate` : '';
 
     return {
@@ -2702,7 +2751,12 @@ export const generateCityLevel = (options: CityOptions): CityLevel => {
             difficulty,
             biome,
             /* The middle of town, which every quarter shares — see `Room.anchor`. */
-            anchor: { ...layout.nucleus }
+            anchor: { ...layout.nucleus },
+            /* Everything somebody might look for by its name; people know where they live themselves. */
+            landmarks: placed.filter(({ part }) => part.category !== 'housing' && (part.kind === 'building' || SOUGHT_OUTDOORS.has(part.id))).map(({ part, rect }) => ({
+                part: part.id, name: part.name, at: { x: rect.x, y: rect.y }, width: rect.width, height: rect.height
+            })),
+            ...(heights ? { heights } : {})
         },
         entry,
         plaza,
@@ -2756,7 +2810,7 @@ const gateCandidates = (level: CityLevel, taken: Set<string>): Position[] => {
 
     cells.forEach((row, y) => row.forEach((cell, x) => {
         if (!cell.walkable || cell.placementType) return;
-        if (cell.type === 'exit' || cell.type === 'entrance' || cell.type === 'door') return;
+        if (cell.type === 'exit' || cell.type === 'entrance' || cell.type === 'door' || cell.type === 'steps') return;
         if (taken.has(`${x},${y}`)) return;
         if ([open(x + 1, y), open(x - 1, y), open(x, y + 1), open(x, y - 1)].filter(Boolean).length < 3) return;
         if (exits.some(at => Math.max(Math.abs(at.x - x), Math.abs(at.y - y)) <= GATE_CLEAR_OF_EXIT)) return;
@@ -2938,6 +2992,7 @@ export const buildCityInstance = (options: CityOptions & {
             locationId: options.locationId,
             name: quarterName(level.room.name, tiles, index, taken),
             level: index,
+            layout: options.layout ?? TOWN_LAYOUT,
             seed: options.rng.seed,
             rooms: [{
                 instanceId: `${instanceId}_r0`,

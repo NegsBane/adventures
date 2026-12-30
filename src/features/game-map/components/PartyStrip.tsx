@@ -10,6 +10,9 @@
  *     `MemberCard` the roster uses;
  *   - **click** opens the character's sheet.
  *
+ * And what is wrong with them for the moment, as small signs on the face: poison, fire, a wound that
+ * bleeds (`utils/ConditionSigns.ts`). Those can put somebody down, and the log is no place to learn it.
+ *
  * The hover card lives inside the same wrapper as the portrait, so moving the pointer
  * from one onto the other does not close it. That matters because the card carries the
  * marching-order arrows, and a card that vanished on the way to its own buttons would be
@@ -21,6 +24,7 @@ import { Character } from '../../character-builder/types/Character';
 import { Item } from '../../items/types/Item';
 import { MemberCard } from './MemberCard';
 import { healthPercent, healthTone } from '../utils/Health';
+import { conditionSigns } from '../utils/ConditionSigns';
 import { levelUpWaiting } from '../../character-builder/utils/ExperienceSystem';
 import { CharacterPortrait } from '../../sprites/components/CharacterPortrait';
 
@@ -32,6 +36,9 @@ interface PartyStripProps {
     onMove?: (characterId: string, by: -1 | 1) => void;
 }
 
+/** As many signs as fit on a face. With more, the last place says how many. */
+const SIGNS_SHOWN = 3;
+
 export const PartyStrip: React.FC<PartyStripProps> = ({ members, items, onOpenMember, onMove }) => {
     /** Whose card is showing, by id. One at a time: two open cards would cover each other. */
     const [shownId, setShownId] = useState<string | null>(null);
@@ -41,6 +48,8 @@ export const PartyStrip: React.FC<PartyStripProps> = ({ members, items, onOpenMe
             {members.map((member, place) => {
                 const tone = healthTone(member.currentHealth, member.maxHealth);
                 const shown = shownId === member.id;
+                const signs = conditionSigns(member);
+                const seen = signs.length > SIGNS_SHOWN ? SIGNS_SHOWN - 1 : signs.length;
 
                 return (
                     <li
@@ -60,7 +69,8 @@ export const PartyStrip: React.FC<PartyStripProps> = ({ members, items, onOpenMe
                             type="button"
                             className={`party-portrait ${tone}`}
                             aria-label={`Open ${member.name}'s sheet`
-                                + (levelUpWaiting(member) ? ' — a level to spend' : '')}
+                                + (levelUpWaiting(member) ? ' — a level to spend' : '')
+                                + (signs.length > 0 ? ` — ${(member.conditions ?? []).map(one => one.name.toLowerCase()).join(', ')}` : '')}
                             onClick={() => onOpenMember(member)}
                         >
                             <span className="party-portrait-image" aria-hidden="true">
@@ -76,6 +86,20 @@ export const PartyStrip: React.FC<PartyStripProps> = ({ members, items, onOpenMe
                                     title={`${member.name} has a level to spend`}
                                     aria-hidden="true"
                                 />
+                            )}
+                            {signs.length > 0 && (
+                                <span className="party-portrait-signs" aria-hidden="true">
+                                    {signs.slice(0, seen).map(one => (
+                                        <span key={one.id} className={`condition-sign${one.hurts ? ' hurts' : ''}`} title={one.says}>
+                                            <svg viewBox="0 0 16 16"><path d={one.path} fill={one.color} /></svg>
+                                        </span>
+                                    ))}
+                                    {signs.length > seen && (
+                                        <span className="condition-sign more" title={signs.slice(seen).map(one => one.says).join('\n')}>
+                                            +{signs.length - seen}
+                                        </span>
+                                    )}
+                                </span>
                             )}
                             <span className={`party-portrait-health member-health ${tone}`} aria-hidden="true">
                                 <span className="health-bar">

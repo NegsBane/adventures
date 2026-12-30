@@ -156,3 +156,116 @@
 .live-card-hint button:focus-visible {
     background: rgba(201, 168, 106, 0.25);
 }
+
+/* The world holds still: what the mouse is for meanwhile, and the way back. */
+.live-waiting {
+    padding: 0.5rem 1rem;
+    text-align: center;
+}
+
+.live-waiting span {
+    display: block;
+    font-size: 0.8rem;
+    opacity: 0.8;
+}
+
+/* The keys to begin with. Which of the three places is free is measured (`hooks/useFreePlace.ts`). */
+.live-controls {
+    position: absolute;
+    z-index: 2;
+    padding: 0.55rem 2rem 0.55rem 0.75rem;
+    border-radius: 0.45rem;
+    background: rgba(18, 16, 14, 0.72);
+    color: #f1e6cf;
+    font-size: 0.85rem;
+    line-height: 1.3;
+    pointer-events: none;
+}
+
+.live-controls.in-the-corner {
+    right: 0.9rem;
+    bottom: 3rem;
+}
+
+/* One line, low in the middle, over the bar of the breath. */
+.live-controls.along-the-edge {
+    left: 50%;
+    bottom: 2rem;
+    transform: translateX(-50%);
+    width: max-content;
+}
+
+.live-controls.along-the-edge ul {
+    display: flex;
+    gap: 0.3rem 1.1rem;
+    justify-content: center;
+}
+
+.live-controls.along-the-edge li {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    white-space: nowrap;
+}
+
+.live-controls.at-the-side {
+    top: 50%;
+    right: 0.9rem;
+    transform: translateY(-50%);
+}
+
+.live-controls.no-room {
+    visibility: hidden;
+}
+
+.live-controls ul {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0.3rem 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.live-controls li {
+    display: contents;
+}
+
+.live-controls li.done > span {
+    opacity: 0.6;
+}
+
+.live-controls-keys {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.2rem;
+}
+
+.live-controls kbd {
+    min-width: 1.5em;
+    padding: 0 0.35em;
+    border: 1px solid #c9a86a;
+    border-radius: 0.25em;
+    font: inherit;
+    font-size: 0.8rem;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.live-controls-close {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.3rem;
+    padding: 0.1rem 0.4rem;
+    border: none;
+    background: none;
+    color: inherit;
+    font-size: 0.8rem;
+    opacity: 0.6;
+    pointer-events: auto;
+}
+
+.live-controls-close:hover,
+.live-controls-close:focus-visible {
+    opacity: 1;
+}

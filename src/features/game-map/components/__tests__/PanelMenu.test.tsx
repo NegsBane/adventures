@@ -128,3 +128,43 @@ describe('PanelMenu', () => {
         expect(screen.getByText('Camp contents')).toBeInTheDocument();
     });
 });
+
+describe('PanelMenu, from elsewhere and from the keyboard', () => {
+    const tabs = [tab('work', 'Work'), tab('travel', 'Travel')];
+
+    it('opens a card that is asked for from outside, each time it is asked for', () => {
+        const view = render(<PanelMenu tabs={tabs} />);
+        view.rerender(<PanelMenu tabs={tabs} wanted={{ id: 'work', at: 1 }} />);
+        expect(screen.getByText('Work contents')).toBeInTheDocument();
+        fireEvent.mouseDown(document.body);
+        expect(screen.queryByText('Work contents')).not.toBeInTheDocument();
+        view.rerender(<PanelMenu tabs={tabs} wanted={{ id: 'work', at: 2 }} />);
+        expect(screen.getByText('Work contents')).toBeInTheDocument();
+    });
+
+    it('closes the menu with Escape, and a card that is not pinned', () => {
+        render(<PanelMenu tabs={tabs} />);
+        openMenu();
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+        choose(/work/i);
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+        expect(screen.queryByText('Work contents')).not.toBeInTheDocument();
+    });
+
+    it('never has its list over an open card', () => {
+        render(<PanelMenu tabs={tabs} />);
+        choose(/work/i);
+        openMenu();
+        expect(screen.queryByText('Work contents')).not.toBeInTheDocument();
+        expect(screen.getByRole('menu')).toBeInTheDocument();
+    });
+
+    /* The live world keeps a press on it for itself, and the browser makes no `mousedown` of it. */
+    it('closes the menu when the world is pressed', () => {
+        render(<PanelMenu tabs={tabs} />);
+        openMenu();
+        fireEvent.pointerDown(document.body);
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+});

@@ -32,6 +32,8 @@
 import { Position, RoomCell, CellType, CELL_TYPES } from '../../room-editor/types/Room';
 import { MapEntity, MapInstance } from '../../world/types/World';
 import { seasonColourFor } from './TerrainPictures';
+import { atHeight } from './ReliefPictures';
+import { levelIn } from './Relief';
 
 /**
  * How large the minimap may be drawn, in CSS pixels.
@@ -211,6 +213,8 @@ export interface LocalMapSource {
      * Map coordinates, which is the same space `entity.position` is already in here.
      */
     explored?: Set<string> | null;
+    /** How high each cell lies (`Room.heights`), `[y][x]` as `cells`: hills are lighter. */
+    heights?: number[][];
 }
 
 /**
@@ -234,8 +238,9 @@ export const renderLocalMap = (source: LocalMapSource): {
 
     for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
-            const [r, g, b] = rgb(
-                seen(x, y) ? colourAt(source.cells[y]?.[x]) : UNSEEN_COLOUR);
+            const [r, g, b] = seen(x, y)
+                ? atHeight(rgb(colourAt(source.cells[y]?.[x])), levelIn(source.heights, x, y))
+                : rgb(UNSEEN_COLOUR);
             const at = (y * width + x) * 4;
             pixels[at] = r;
             pixels[at + 1] = g;
@@ -280,12 +285,12 @@ export const renderLocalMap = (source: LocalMapSource): {
  */
 export const stitchRooms = (
     instance: MapInstance,
-    templates: Map<string, { cells: RoomCell[][] }>,
+    templates: Map<string, { cells: RoomCell[][]; heights?: number[][] }>,
     view?: { around: Position; width: number; height: number }
-): { cells: RoomCell[][]; origin: Position } => {
+): { cells: RoomCell[][]; heights?: number[][]; origin: Position } => {
     const placed = instance.rooms
-        .map(room => ({ origin: room.origin, cells: templates.get(room.roomTemplateId)?.cells }))
-        .filter((one): one is { origin: Position; cells: RoomCell[][] } => one.cells !== undefined && one.cells.length > 0);
+        .map(room => ({ origin: room.origin, cells: templates.get(room.roomTemplateId)?.cells, heights: templates.get(room.roomTemplateId)?.heights }))
+        .filter((one): one is { origin: Position; cells: RoomCell[][]; heights: number[][] | undefined } => one.cells !== undefined && one.cells.length > 0);
     if (placed.length === 0) return { cells: [], origin: { x: 0, y: 0 } };
 
     let minX = Math.min(...placed.map(one => one.origin.x));
@@ -305,9 +310,12 @@ export const stitchRooms = (
 
     const empty: RoomCell = { type: 'void', walkable: false };
     const cells: RoomCell[][] = Array.from({ length: maxY - minY + 1 }, () => Array.from({ length: maxX - minX + 1 }, () => empty));
-    placed.forEach(({ origin, cells: own }) => own.forEach((row, y) => row.forEach((cell, x) => {
+    const heights = placed.some(one => one.heights) ? cells.map(row => row.map(() => 0)) : undefined;
+    placed.forEach(({ origin, cells: own, heights: levels }) => own.forEach((row, y) => row.forEach((cell, x) => {
         const at = { x: origin.x + x - minX, y: origin.y + y - minY };
-        if (at.y >= 0 && at.y < cells.length && at.x >= 0 && at.x < cells[0].length) cells[at.y][at.x] = cell;
+        if (at.y < 0 || at.y >= cells.length || at.x < 0 || at.x >= cells[0].length) return;
+        cells[at.y][at.x] = cell;
+        if (heights) heights[at.y][at.x] = levelIn(levels, x, y);
     })));
-    return { cells, origin: { x: minX, y: minY } };
+    return { cells, ...(heights ? { heights } : {}), origin: { x: minX, y: minY } };
 };

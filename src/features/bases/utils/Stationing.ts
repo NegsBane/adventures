@@ -13,12 +13,14 @@
  *
  * A stationed member stands on the base's map as a figure, as a townsperson stands in a town:
  * drawn from the base, never a token on the map, so no roster change moves them and no fight
- * counts them. They stand where they were left, or, if that ground is built over since, at the
- * nearest tile free to stand on (`standingSpots`).
+ * counts them. Where they are at an hour of the day is worked out from their role (`Posts.ts`);
+ * where they were left, or the nearest tile free to stand on if that ground is built over since, is
+ * their place when they have none (`standingSpots`).
  *
  * Pure: every change hands back a new party and a new base for the caller to save.
  */
 
+import type { WorkKind } from '../../live-world/types';
 import { Position } from '../../room-editor/types/Room';
 import { Party, addMember, PARTY_LIMITS } from '../../party/types/Party';
 import { Character } from '../../character-builder/types/Character';
@@ -182,8 +184,11 @@ export const standingSpots = (base: Base): Map<string, Position> => {
 export interface StationedHere {
     character: Character;
     station: BaseStation;
-    /** Where they stand, or `null` if nowhere near where they were left is free. */
+    /** Where they stand at this hour (`Posts.ts`), or `null` if nowhere is free. */
     at: Position | null;
+    /** What they are at there, and what they are seen doing in the live world. */
+    place?: Position;
+    work?: WorkKind;
 }
 
 /** How somebody is, in a few words. */

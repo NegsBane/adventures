@@ -25,10 +25,11 @@
 import { Position, Room, RoomCell } from '../../room-editor/types/Room';
 import { MapInstance } from '../../world/types/World';
 import { colourAt, crossingsOn, VOID_COLOUR, PARTY_COLOUR } from './LocalMap';
+import { atHeight } from './ReliefPictures';
+import { levelIn } from './Relief';
 import { findPlacements } from './Spawning';
-import { describeNpc } from '../data/TownNpcs';
+import { personAt } from './Strangers';
 import { townsfolkNames } from './Townsfolk';
-import { createRng } from '../../../shared/utils/Rng';
 
 export interface TownQuarter {
     /** The map this quarter is. */
@@ -139,7 +140,7 @@ const BARE: ReadonlySet<string> = new Set(['grass', 'sand', 'snow', 'rubble', 'd
 const weightOf = (cell: RoomCell, edge: boolean): number => {
     if (edge || cell.type === 'exit' || cell.type === 'entrance') return 0;
     if (BARE.has(cell.type)) return 1;
-    if (cell.type === 'path') return 2;
+    if (cell.type === 'path' || cell.type === 'steps') return 2;
     return 3;
 };
 
@@ -241,9 +242,11 @@ export const drawTownMap = (
     const towns: TownQuarter[] = [];
 
     grounds.forEach(({ cells, middle }, index) => {
-        cells.forEach(({ at, cell }) => {
+        const { room, shift } = placed[index];
+        cells.forEach(({ at, x, y, cell }) => {
             if (owner[at] !== index) return;
-            const [r, g, b] = rgb(colourAt(cell));
+            /* (Its place on its own map again, for how high it lies.) */
+            const [r, g, b] = atHeight(rgb(colourAt(cell)), levelIn(room.heights, x - shift.x + minX, y - shift.y + minY));
             pixels[at * 4] = r;
             pixels[at * 4 + 1] = g;
             pixels[at * 4 + 2] = b;
@@ -332,7 +335,7 @@ const tradeOf = (title: string): string => {
  * Everybody standing about in a town, in every quarter, named as the street names them.
  *
  * The same seeded draw the map makes for each person (`usePlaySession.peopleAt`:
- * `describeNpc` on the run's seed and the marker), so the name in the list is the name on the
+ * `personAt`), so the name in the list is the name on the
  * tooltip and in the conversation. Not anybody who has gone off with the party.
  */
 export const peopleInTown = (
@@ -340,7 +343,6 @@ export const peopleInTown = (
     templates: Map<string, Room>,
     seed: number
 ): TownPerson[] => {
-    const stream = createRng(seed);
     /* The settlement's names, so the list agrees with the street — see `utils/Townsfolk.ts`. */
     const names = townsfolkNames(quarters, templates, seed);
 
@@ -350,11 +352,7 @@ export const peopleInTown = (
         return findPlacements(map, templates)
             .filter(marker => marker.placement === 'npc_location' && !departed.has(marker.id))
             .map(marker => {
-                const role = typeof marker.properties?.role === 'string'
-                    ? marker.properties.role
-                    : undefined;
-                const npc = describeNpc(stream.derive(`marker:${marker.id}`),
-                    { role, name: names.get(marker.id) });
+                const npc = personAt({ seed, map, marker, name: names.get(marker.id) });
                 return {
                     id: marker.id,
                     name: npc.name,
@@ -365,4 +363,75 @@ export const peopleInTown = (
                 };
             });
     });
+};
+
+/* ---- The buildings of the town --------------------------------------------- */
+
+export interface TownBuilding {
+    id: string;
+    /** *Smithy*, *Guildhall*: what the town's own plan calls it. */
+    name: string;
+    /** The kind it is (`town/parts`). */
+    part: string;
+    mapId: string;
+    /** Where to go to be in it: a cell that can be stood on. */
+    at: Position;
+    /** The middle of it, for its label. */
+    middle: Position;
+}
+
+/** What a visitor looks for first: labeled before anything else where there is no room for all. */
+const SOUGHT = [
+    'inn', 'guildhall', 'adventurers_guild', 'smithy', 'tavern', 'chapel', 'temple', 'general_store', 'market_square', 'notice_board',
+    'apothecary', 'armourer', 'guesthouse', 'stable', 'town_hall', 'village_council', 'fletcher', 'bowyer', 'enchanter', 'healers_house'
+];
+
+const soughtAt = (part: string): number => {
+    const at = SOUGHT.indexOf(part);
+    return at < 0 ? SOUGHT.length : at;
+};
+
+/** Every building of a town that has a name, in every quarter of it. Those a visitor looks for come first. */
+export const buildingsInTown = (quarters: MapInstance[], templates: Map<string, Room>): TownBuilding[] =>
+    quarters.flatMap(map => map.rooms.flatMap(instance => {
+        const room = templates.get(instance.roomTemplateId);
+        return (room?.landmarks ?? []).map((one, index): TownBuilding => {
+            const middle = { x: one.at.x + Math.floor(one.width / 2), y: one.at.y + Math.floor(one.height / 2) };
+            let at = middle;
+            let nearest = Infinity;
+            for (let y = one.at.y; y < one.at.y + one.height; y++) {
+                for (let x = one.at.x; x < one.at.x + one.width; x++) {
+                    const away = Math.hypot(x - middle.x, y - middle.y);
+                    if (away >= nearest || !room!.cells[y]?.[x]?.walkable) continue;
+                    nearest = away;
+                    at = { x, y };
+                }
+            }
+            const shift = ({ x, y }: Position): Position => ({ x: x + instance.origin.x, y: y + instance.origin.y });
+            return { id: `building:${map.id}:${index}`, name: one.name, part: one.part, mapId: map.id, at: shift(at), middle: shift(middle) };
+        });
+    })).sort((a, b) => soughtAt(a.part) - soughtAt(b.part) || a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1));
+
+/**
+ * The buildings whose name there is room for on the map: in their order, each only where it does
+ * not lie on one that is there already. The others are a dot, and say their name when pointed at.
+ *
+ * @param at where a building lies on the drawing, in pixels.
+ */
+export const labelsThatFit = (
+    buildings: TownBuilding[],
+    at: (building: TownBuilding) => Position,
+    size: { width: number; height: number }
+): Set<string> => {
+    const taken: Array<{ x: number; y: number; w: number }> = [];
+    const shown = new Set<string>();
+    buildings.forEach(building => {
+        const { x, y } = at(building);
+        const w = building.name.length * 6 + 10;
+        if (x - w / 2 < 0 || x + w / 2 > size.width || y < 8 || y > size.height - 8) return;
+        if (taken.some(one => Math.abs(one.x - x) < (one.w + w) / 2 && Math.abs(one.y - y) < 16)) return;
+        taken.push({ x, y, w });
+        shown.add(building.id);
+    });
+    return shown;
 };

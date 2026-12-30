@@ -47,15 +47,15 @@ describe('things you try', () => {
 
     /**
      * The same attempt is offered once per skill that could make it, so without the corner
-     * letter the Try row is a line of identical squares. It is the skill's initial, not the
-     * use's — telling `Search it · Perception` from `Search it · Investigation` is the whole
+     * the Try row is a line of identical squares. It is the skill's beginning, not the use's,
+     * and three letters of it: one alone looked like a key — telling `Search it · Perception` from `Search it · Investigation` is the whole
      * job.
      */
-    it('puts the skill\'s initial in the corner, not the use\'s', () => {
+    it('puts the skill\'s first letters in the corner, not the use\'s', () => {
         const search = SKILL_USES.find(one => one.id === 'search')!;
 
-        expect(iconForUse(search, 'Perception').corner).toBe('P');
-        expect(iconForUse(search, 'Investigation').corner).toBe('I');
+        expect(iconForUse(search, 'Perception').corner).toBe('Per');
+        expect(iconForUse(search, 'Investigation').corner).toBe('Inv');
     });
 
     it('works from an id alone, because that is what the caller often has', () => {

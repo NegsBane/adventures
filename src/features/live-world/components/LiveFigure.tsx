@@ -56,7 +56,7 @@ export const LiveFigure: React.FC<LiveFigureProps> = ({ character, children }) =
             if (report.say === 'stands') setStands(true);
             if (report.say === 'loading') setThere(report.left === 0);
         });
-        const leave = stage.show(box);
+        const leave = stage.show(box, true);
         stage.tell(showPlace(), showCamera(still() ? 0 : TURN, FIRST));
         return () => {
             forget();

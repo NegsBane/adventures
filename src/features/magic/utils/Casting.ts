@@ -256,6 +256,9 @@ export interface CastOptions {
     items: Item[];
     rollFn?: () => number;
     checkRollFn?: () => number;
+    /** How hard it hurts beside what its dice say, and the most it takes from one of them: the live world's (`LiveCombat.ts`). */
+    force?: number;
+    most?: (target: Character) => number;
 }
 
 const refuse = (reason: string): CastResult =>
@@ -303,7 +306,9 @@ export const castSpell = ({
     targets,
     items,
     rollFn = Math.random,
-    checkRollFn
+    checkRollFn,
+    force = 1,
+    most
 }: CastOptions): CastResult => {
     const refusal = refusalFor(caster, spell);
     if (refusal) return refuse(refusal);
@@ -351,7 +356,7 @@ export const castSpell = ({
             if (self && !catchesCaster(kindness, spell.shape.kind)) return;
 
             outcomes.push(resolvePayload({
-                caster, spell, payload, target: character, items, rollFn, checkRollFn
+                caster, spell, payload, target: character, items, rollFn, checkRollFn, force, most
             }));
         });
     });
@@ -399,7 +404,7 @@ export const castSpell = ({
 };
 
 const resolvePayload = ({
-    caster, spell, payload, target, items, rollFn, checkRollFn
+    caster, spell, payload, target, items, rollFn, checkRollFn, force, most
 }: {
     caster: Character;
     spell: Spell;
@@ -408,6 +413,8 @@ const resolvePayload = ({
     items: Item[];
     rollFn: () => number;
     checkRollFn?: () => number;
+    force: number;
+    most?: (target: Character) => number;
 }): PayloadOutcome => {
     const save = isKindness(payload) ? null : saveFor(payload, spell);
 
@@ -541,7 +548,8 @@ const resolvePayload = ({
              * a flat floor of 1 made that turn worth 1.11 damage on average: close enough
              * to not having a turn at all.
              */
-            const applied = Math.max(damageFloor(raw), raw - armour);
+            const full = Math.max(damageFloor(raw), raw - armour) * force;
+            const applied = Math.max(1, Math.round(Math.min(full, most?.(target) ?? full)));
 
             target.currentHealth = Math.max(0, target.currentHealth - applied);
 
@@ -566,6 +574,12 @@ const resolvePayload = ({
             const before = target.currentHealth;
             target.currentHealth = Math.min(target.maxHealth, target.currentHealth + rolled);
             const healed = target.currentHealth - before;
+            /*
+             * Any healing closes a wound that bleeds, as the condition itself says. And whoever is
+             * brought to their feet by it leaves behind what put them there, as with `reviveCharacter`:
+             * else a poison takes the few points back within seconds.
+             */
+            if (healed > 0) cleanse(target, before <= 0 ? undefined : ['bleeding']);
 
             return {
                 ...base,

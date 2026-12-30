@@ -8,7 +8,10 @@
  * - looks at a tree and is told what it is, what it gives and how to fell it;
  * - marks all the trees close by, and they are felled while it stands beside them, with a bar on
  *   the tile, a swing for each few strokes, and a word of what each gave;
- * - plans a road where it looks, sees it shown there, and cancels it where it lies.
+ * - plans a road where it looks, sees it shown there, and cancels it where it lies;
+ * - looks further off: what is out of reach is planned with the same key, and built once it comes
+ *   near; and the card, the frame and the key agree that nothing is built under its own feet;
+ * - finds its lumberjack at the lumber yard, at work.
  */
 
 import { shelf } from './Storage';
@@ -47,6 +50,7 @@ jest.mock('../../features/live-world/utils/Stage', () => {
     (globalThis as unknown as { stageBoard: typeof board }).stageBoard = board;
     return {
         liveWorldSupported: () => Promise.resolve(true),
+        stageOver: () => undefined,
         stage: {
             state: 'ready',
             show: () => () => undefined,
@@ -73,7 +77,8 @@ jest.mock('../../features/live-world/hooks/useLiveWorld', () => {
     };
 });
 
-import { act } from '@testing-library/react';
+import { turnFor } from '../../features/live-world/utils/Lands';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { sitDown } from './Harness';
 import { CharacterStorage } from '../../features/character-builder/utils/CharacterStorage';
 import { createParty } from '../../features/party/types/Party';
@@ -115,13 +120,16 @@ const card = (): string => (document.querySelector('.work-card')?.textContent ??
 /** Three trees in a row just east of the cleared start, beside (15, 5). */
 const TREES: Position[] = [{ x: 16, y: 4 }, { x: 16, y: 5 }, { x: 16, y: 6 }];
 const BESIDE: Position = { x: 15, y: 5 };
+/** Where the lumberjack works. */
+const YARD: Position = { x: 12, y: 9 };
 
 it('fells marked trees in passing, and plans and cancels where the leader looks', async () => {
     const made: { base?: Base } = {};
     const hero = { ...CharacterStorage.createBaseCharacter('Wren', 'user', 'human', 'fighter', 'soldier', 'local_hero', 'human_warrior'), id: 'hero' };
     hero.inventory = { ...hero.inventory, items: [{ itemId: idOf('Hatchet'), quantity: 1 }] };
+    const finn = { ...CharacterStorage.createBaseCharacter('Finn', 'user', 'human', 'fighter', 'soldier', 'local_hero', 'human_warrior'), id: 'finn' };
     const table = await sitDown({
-        characters: [hero],
+        characters: [hero, finn],
         prepare: () => {
             const tile = foundingTile();
             const party = createParty({ name: "Wren's Journey", memberIds: ['hero'] });
@@ -129,11 +137,13 @@ it('fells marked trees in passing, and plans and cancels where the leader looks'
             const start = buildStarterSession({ partyId: party.id, seed: 11, memberIds: party.memberIds, worldId: world.id, worldPosition: tile });
             shelf.parties.set(party.id, party);
             shelf.worlds.set(world.id, world);
-            shelf.sessions.set(start.id, { ...start, encountersOff: true, prologueRead: true, currentLocationId: null, currentLocation: null });
+            shelf.sessions.set(start.id, { ...start, encountersOff: true, prologueRead: true, currentLocationId: null, currentLocation: null, roadTurn: turnFor(10, start.dayNumber, 0) });
             let base = createBase({
                 partyId: party.id, position: tile, biome: createChunkManager(WORLD_SEED).biomeAt(tile), worldSeed: WORLD_SEED, day: 0, bases: []
             });
             TREES.forEach(at => { base = setTile(base, 0, at, { refill: { kind: 'tree' } }); });
+            base = setTile(base, 0, YARD, { state: 'built', built: 'lumber_yard', recipe: 'lumber_yard', variant: 'wood' });
+            base = { ...base, stationed: [{ characterId: 'finn', since: 0, at: { x: 1, y: 1 }, role: 'lumberjack' }] };
             made.base = base;
             shelf.bases.set(base.id, base);
         }
@@ -171,6 +181,8 @@ it('fells marked trees in passing, and plans and cancels where the leader looks'
     /* Arrived: the first cell said is where the party was put. */
     await say({ say: 'cell', id: me().id, x: startX, y: startY, led: true });
 
+    const everybody = board().orders.filter(one => one.do === 'spawn');
+
     /* Beside the trees, looking at the middle one. */
     await stand(BESIDE, true);
     expect(me().position).toEqual(BESIDE);
@@ -193,7 +205,10 @@ it('fells marked trees in passing, and plans and cancels where the leader looks'
     await stand(BESIDE, true);
     const bars = board().orders.filter(one => one.do === 'marks').flatMap(one => one.cells as unknown[][]).filter(cell => typeof cell[4] === 'number');
     expect(bars.length).toBeGreaterThan(0);
-    expect(board().orders.some(one => one.do === 'work')).toBe(true);
+    /* With an axe at a tree, turned to it, and not with whatever the leader fights with. */
+    const work = board().orders.find(one => one.do === 'work')!;
+    expect(work.kind).toBe('chop');
+    expect(TREES.some(at => (work.at as number[]).join(',') === `${at.x - min.x},${at.y - min.y}`)).toBe(true);
 
     /* Three trees of fifteen strokes: all down, the stage told each, and a word of what each gave. */
     for (let i = 0; i < 240 && !TREES.every(clearedNow); i++) await pause(250);
@@ -245,4 +260,40 @@ it('fells marked trees in passing, and plans and cancels where the leader looks'
     await press('x');
     await pause(200);
     expect(tileNow(road)?.plan).toBeUndefined();
+
+    /* The lumberjack is not where the party left him but at the yard, felling. */
+    const spawned = everybody.find(one => one.id === 'folk:finn')!;
+    expect(spawned).toMatchObject({ do: 'spawn', goes: [YARD.x - min.x, YARD.y - min.y], work: 'chop' });
+
+    /* A floor of earth, which takes nothing, placed where the leader looks: four tiles off. */
+    const lastSpot = () => [...board().orders].reverse().find(one => (one.do === 'spot' || one.do === 'unspot') && String(one.id).startsWith('offer:'))!;
+    const looksAt = (at: Position) => say({ say: 'aim', x: at.x - min.x, y: at.y - min.y });
+    await press('b');
+    await table.settle(/Build queue/, 5_000);
+    await act(async () => { fireEvent.click(screen.getByTitle('Build a dirt floor.')); await Promise.resolve(); });
+    await pause(200);
+    const far: Position = { x: BESIDE.x - 4, y: BESIDE.y };
+    await stand(BESIDE, true);
+    await looksAt(far);
+    await pause(100);
+    expect(card()).toMatch(/Plan here: built as you come near/);
+    expect(card()).toMatch(/For a roof: walls all around/);
+    expect(lastSpot()).toMatchObject({ do: 'spot', id: `offer:${far.x},${far.y}`, label: 'Plan here: dirt floor' });
+    await say({ say: 'use', what: `spot:${lastSpot().id}` });
+    await pause(400);
+    expect(tileNow(far)).toMatchObject({ plan: { recipe: 'floor', variant: 'dirt' } });
+    expect(tileNow(far)?.built).toBeUndefined();
+    /* Two tiles from it, the party builds it without another key. */
+    await stand({ x: far.x + 2, y: far.y }, true);
+    for (let i = 0; i < 40 && !tileNow(far)?.built; i++) await pause(100);
+    expect(tileNow(far)).toMatchObject({ state: 'built', built: 'dirt' });
+
+    /* On the tile itself: the frame is red, the card says why, and there is no key to press. */
+    await looksAt(me().position);
+    await pause(100);
+    expect(card()).toMatch(/You are standing on the ground it would take\. Step back first\./);
+    expect(card()).not.toMatch(/Build here/);
+    expect(lastSpot().do).toBe('unspot');
+    const here = [me().position.x - min.x, me().position.y - min.y];
+    expect([...board().orders].reverse().find(one => one.do === 'marks')!.cells).toContainEqual([...here, '#FF4A3D']);
 });

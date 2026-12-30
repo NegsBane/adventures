@@ -31,6 +31,7 @@ import { Race } from '../../character-builder/types/Character';
 import { Item } from '../../items/types/Item';
 import { createRng, deriveSeed } from '../../../shared/utils/Rng';
 import { racesUpTo, tierForDifficulty } from './Threat';
+import { livesOnLand } from './Habitat';
 import { personName } from '../../game-map/data/Names';
 
 export type GoalKind = 'slay' | 'relic' | 'cleanse' | 'seal';
@@ -149,7 +150,14 @@ export const goalFor = (location: GoalSubject, roster: Race[]): DungeonGoal | nu
      */
     const tier = tierForDifficulty(Math.max(1, location.difficulty));
     const candidates = racesUpTo(tier, roster);
-    const race = candidates.length > 0 ? rng.pick(candidates) : null;
+    const drawn = candidates.length > 0 ? rng.pick(candidates) : null;
+    /*
+     * Nothing that needs water holds the bottom of a dry hole. Drawn again only where the first draw
+     * was one: the goal is worked out anew each time it is asked, and every other dungeon of an old
+     * save keeps the boss it had.
+     */
+    const ashore = candidates.filter(livesOnLand);
+    const race = drawn && !livesOnLand(drawn) && ashore.length > 0 ? rng.derive('ashore').pick(ashore) : drawn;
 
     if (!race) {
         /* No roster to draw from: fall back to the one goal that needs nobody in particular. */

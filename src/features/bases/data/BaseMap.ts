@@ -18,6 +18,11 @@
  * - **Uncleared** ground that can be seen is drawn as what it is, and blocks.
  * - **Hidden** ground is `void`: black, and nobody walks on it.
  *
+ * A cell also carries what only the live world shows (`RoomCell.properties`, read by
+ * `live-world/utils/Places.ts`): `under`, the floor a built thing stands on; `look`, what
+ * uncleared ground looks like there (`TileKind.look`); and on hidden ground close to the known,
+ * `glimpse`, what stands there (`glimpsedTiles`). No rule asks for any of them.
+ *
  * A room's id carries a fingerprint of its cells, so when one tile changes only that chunk
  * (and any neighbour whose frontier moved) gets a new room; the rest keep theirs
  * (`compileBaseLayer`). Chunks with nothing visible are generated ahead but never compiled, so
@@ -37,6 +42,7 @@ import { setPieceIn, setPieceKind } from './SetPieces';
 import { DenSite, DEN_TYPES, denSiteIn } from './Dens';
 import { TileCategory, tileRecipe } from './TileRecipes';
 import { stepCostsOf } from '../utils/Haulage';
+import { HIGHEST_LEDGE, wildLevel } from './BaseRelief';
 
 /** Broken, these are rubble and can be walked through: `utils/Breaking.BARRIERS`, kept here to spare an import cycle. */
 const BROKEN_THROUGH: TileCategory[] = ['walls', 'doors', 'fences'];
@@ -259,6 +265,74 @@ export const baseDenSite = (base: Base, depth: number, cx: number, cy: number): 
 /** Whether a chunk has been generated and is being kept. For tests. */
 export const isGenerated = (options: Parameters<typeof generateBaseChunk>[0]): boolean => GENERATED.has(cacheKey(options));
 
+/** What the ground comes down to, and stays level at: the sea, a river, their shore, and the wall of a town. */
+const AT_THE_WATER = new Set(['open_water', 'river_water', 'shingle', 'town_wall']);
+/** How far off water still brings the ground down to it, in steps. */
+const SHORE = 3;
+/** Levels worked out before: asked for on every step of everybody, and the same each time. */
+const LEVELS = new Map<string, Map<string, number>>();
+
+/**
+ * How high a tile of a base lies, in steps of half a meter (`game-map/utils/Relief.ts`): as somebody
+ * has leveled it, or as it was made (`BaseRelief.ts`). Always 0 below ground, and on a base founded
+ * before there were heights.
+ */
+export const baseLevelAt = (base: Base, depth: number, position: Position): number => {
+    if (!base.relief || depth !== 0) return 0;
+    const { cx, cy } = chunkOf(position);
+    const leveled = layerOf(base, 0)?.chunks[chunkKey(cx, cy)]?.levels?.[tileKey(localOf(position))];
+    if (leveled !== undefined) return leveled;
+
+    const wild = `${base.seed}|${base.biome}|${base.worldSeed ?? ''}@${base.position.x},${base.position.y}`;
+    let known = LEVELS.get(wild);
+    if (!known) {
+        if (LEVELS.size > 8) LEVELS.clear();
+        LEVELS.set(wild, known = new Map());
+    }
+    const memory = known;
+    /* Open water, not a spring or a pool somebody can clear: that lies where the ground is. */
+    const isWater = (at: Position): boolean => {
+        const key = `w${tileKey(at)}`;
+        const kept = memory.get(key);
+        if (kept !== undefined) return kept === 1;
+        const wet = AT_THE_WATER.has(generatedTileAt(base, 0, at).kind);
+        memory.set(key, wet ? 1 : 0);
+        return wet;
+    };
+    /** As the land would have it. */
+    const rough = (tile: Position): number => {
+        const key = `~${tileKey(tile)}`;
+        const kept = memory.get(key);
+        if (kept !== undefined) return kept;
+        let toWater = Infinity;
+        for (let dy = -SHORE; dy <= SHORE; dy++) {
+            for (let dx = -SHORE; dx <= SHORE; dx++) {
+                const off = Math.max(Math.abs(dx), Math.abs(dy));
+                if (off < toWater && isWater({ x: tile.x + dx, y: tile.y + dy })) toWater = off;
+            }
+        }
+        const level = wildLevel({ seed: base.seed, biome: base.biome, at: tile, toWater });
+        memory.set(key, level);
+        return level;
+    };
+    const key = tileKey(position);
+    let level = memory.get(key);
+    if (level === undefined) {
+        /*
+         * And nowhere a ledge higher than `HIGHEST_LEDGE`: whoever jumps down one without a plank for
+         * stairs has to be able to jump up again.
+         */
+        level = Infinity;
+        for (let dy = -3; dy <= 3; dy++) {
+            for (let dx = -3; dx <= 3; dx++) {
+                level = Math.min(level, rough({ x: position.x + dx, y: position.y + dy }) + HIGHEST_LEDGE * Math.max(Math.abs(dx), Math.abs(dy)));
+            }
+        }
+        memory.set(key, level);
+    }
+    return level;
+};
+
 // ---------------------------------------------------------------------------
 // Compiling
 // ---------------------------------------------------------------------------
@@ -266,13 +340,21 @@ export const isGenerated = (options: Parameters<typeof generateBaseChunk>[0]): b
 export const baseMapId = (baseId: string, depth = 0): string =>
     depth === 0 ? `basemap_${baseId}` : `basemap_${baseId}_d${depth}`;
 
+/** A short name for a text: the same for the same one. */
+const hashOf = (text: string): string => {
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
+    return (hash >>> 0).toString(36);
+};
+
 /** A short fingerprint of a chunk's cells, so a changed chunk gets a new room id. */
 const fingerprint = (cells: RoomCell[][]): string => {
     let hash = 0x811c9dc5;
     for (const row of cells) {
         for (const cell of row) {
             /* With its uncleared mark: open ground cleared can come out the same type, and walkable. */
-            const text = `${cell.type}${cell.walkable ? '+' : '-'}${typeof cell.properties?.uncleared === 'string' ? cell.properties.uncleared : ''}`;
+            const { uncleared, under, look, glimpse } = cell.properties ?? {};
+            const text = `${cell.type}${cell.walkable ? '+' : '-'}${[uncleared, under, look, glimpse].filter(one => typeof one === 'string').join('/')}`;
             for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
         }
     }
@@ -298,6 +380,12 @@ const campAt = (depth: number): Map<string, CellType> => {
  */
 export type Uncleared = 'open' | 'blocked';
 
+/**
+ * Cleared ground as the live world has it. In the mountains and the swamp the flat map's is loose
+ * rubble: among real heaps of stones, ground that was cleared looked as if it still had to be.
+ */
+export const clearedLook = (ground: CellType): CellType => (ground === 'rubble' ? 'grass' : ground);
+
 /** One chunk, as a room. */
 export const compileChunk = (options: {
     base: Base;
@@ -305,8 +393,10 @@ export const compileChunk = (options: {
     cx: number;
     cy: number;
     visible: Set<string>;
+    /** Hidden tiles whose look the live world is told (`glimpsedTiles`). */
+    glimpsed?: Set<string>;
 }): Room => {
-    const { base, layer, cx, cy, visible } = options;
+    const { base, layer, cx, cy, visible, glimpsed } = options;
     const generated = generatedChunk({
         seed: base.seed, biome: base.biome, depth: layer.depth, cx, cy, base,
         generatorVersion: layer.chunks[chunkKey(cx, cy)]?.generatorVersion
@@ -332,11 +422,16 @@ export const compileChunk = (options: {
             }
             const standing = (stored?.built as CellType | undefined) ?? camp.get(tileKey(at));
             /* Walked on as the cell is: a floor is, a wall and the camp's fire are not. */
-            if (standing) return { type: standing, walkable: standing === 'exit' || CELL_TYPES[standing]?.walkable === true };
+            if (standing) {
+                return {
+                    type: standing, walkable: standing === 'exit' || CELL_TYPES[standing]?.walkable === true,
+                    ...(stored?.under ? { properties: { under: stored.under.built } } : {})
+                };
+            }
             if (held?.has(tileKey(at)) && denFloor) return { type: denFloor, walkable: true };
             /* A set piece's floor stays its own floor once it is cleared. */
             if (wild.kind === 'set_piece_floor') return { type: wild.cell, walkable: true };
-            return { type: wild.ground, walkable: true };
+            return { type: wild.ground, walkable: true, ...(clearedLook(wild.ground) !== wild.ground ? { properties: { look: clearedLook(wild.ground) } } : {}) };
         }
         /* Ground a hazard has filled is drawn as what it is now: rubble, water, lava. */
         const refill = storedTile(layer, at)?.refill;
@@ -344,9 +439,14 @@ export const compileChunk = (options: {
          * Named as the log names it: *Scrub*, not the picture's *Hedge* (the Phase 1 playtest).
          * `DungeonView` shows a cell's own title before its picture's name.
          */
-        const named = (kind: string) => { const name = tileKind(kind)?.name; return name ? { properties: { title: name } } : {}; };
+        const named = (kind: string): { properties?: Record<string, unknown> } => {
+            const { name, look } = tileKind(kind) ?? {};
+            return name ? { properties: { title: name, ...(look ? { look } : {}) } } : {};
+        };
         if (refill && visible.has(tileKey(at))) return { type: tileKind(refill.kind)?.cell ?? wild.cell, walkable: false, ...named(refill.kind) };
-        if (!visible.has(tileKey(at))) return { type: 'void', walkable: false };
+        if (!visible.has(tileKey(at))) {
+            return { type: 'void', walkable: false, ...(glimpsed && (glimpsed.has(tileKey(at)) || wild.kind === 'open_water') ? { properties: { glimpse: tileLook(refill?.kind ?? wild.kind, wild.cell) } } : {}) };
+        }
         /* Open ground is walked on before it is cleared (`TileKind.open`). */
         const open = tileKind(wild.kind)?.open === true;
         /*
@@ -356,16 +456,22 @@ export const compileChunk = (options: {
          */
         const uncleared: Uncleared | null = open ? 'open' : CELL_TYPES[wild.cell]?.walkable ? 'blocked' : null;
         if (!uncleared) return { type: wild.cell, walkable: open, ...named(wild.kind) };
-        const name = tileKind(wild.kind)?.name;
-        return { type: wild.cell, walkable: open, properties: { ...(name ? { title: name } : {}), uncleared } };
+        return { type: wild.cell, walkable: open, properties: { ...named(wild.kind).properties, uncleared } };
     }));
 
+    /* How high it all lies, on a base with hills: of its hidden tiles as well, for what the fog stands on. */
+    const heights = base.relief && layer.depth === 0
+        ? cells.map((row, y) => row.map((_, x) => baseLevelAt(base, 0, { x: cx * BASE_CHUNK_SIZE + x, y: cy * BASE_CHUNK_SIZE + y })))
+        : undefined;
+    const levels = heights ? `_${hashOf(heights.map(row => row.join()).join(';'))}` : '';
+
     return {
-        id: `basechunk_${base.id}_${layer.depth}_${cx}_${cy}_${fingerprint(cells)}`,
+        id: `basechunk_${base.id}_${layer.depth}_${cx}_${cy}_${fingerprint(cells)}${levels}`,
         name: base.name,
         description: 'Your own ground.',
         dimensions: { width: BASE_CHUNK_SIZE, height: BASE_CHUNK_SIZE },
         cells,
+        ...(heights ? { heights } : {}),
         createdAt: new Date(0),
         updatedAt: new Date(0),
         tags: ['base', base.biome],
@@ -394,11 +500,12 @@ export const compileBaseLayer = (
 ): CompiledLayer => {
     const layer = layerOf(base, depth) ?? layersOf(base)[0];
     const visible = seenTiles(base, layer);
+    const glimpsed = glimpsedTiles(base, layer, visible);
     const drawn = [...visibleChunks(visible)].map(parseKey)
         .sort((a, b) => (Math.abs(a.x) + Math.abs(a.y)) - (Math.abs(b.x) + Math.abs(b.y)) || a.y - b.y || a.x - b.x);
 
     const rooms = drawn.map(({ x: cx, y: cy }) => {
-        const room = compileChunk({ base, layer, cx, cy, visible });
+        const room = compileChunk({ base, layer, cx, cy, visible, glimpsed });
         return { cx, cy, room: previous?.get(room.id) ?? room };
     });
 
@@ -440,6 +547,56 @@ export const seenTiles = (base: Base, layer: BaseLayer): Set<string> => {
         frontier = next;
     }
     return seen;
+};
+
+/** What a kind of tile is on the live world's stage. */
+const tileLook = (kind: string, cell: CellType): string => tileKind(kind)?.look ?? tileKind(kind)?.cell ?? cell;
+/**
+ * Whether the stage lets somebody onto a tile that looks so. Between trees too: a trunk is all that
+ * stops anybody there.
+ */
+const lookLetsBy = (look: string): boolean => ['meadow', 'tree', 'pine'].includes(look) || CELL_TYPES[look as CellType]?.walkable === true;
+
+/** How far past what can be seen the live world knows what stands there, in tiles. */
+export const GLIMPSE = 3;
+
+/**
+ * Hidden tiles whose look the live world is told all the same, a few steps past what can be seen.
+ *
+ * On the flat map a cleared tile uncovers its neighbors out of the black, and that is how it
+ * should be. From where the party stands it looked wrong: a tree came down, and trees and boulders
+ * appeared in the open land behind it. So what stands behind the edge stands there already, and
+ * what comes into being with a clear is three tiles further on, in the fog.
+ *
+ * The open sea is known as far as the map goes: there is nothing to explore on it.
+ *
+ * Still out of reach: ground that one could walk on, and wood, stay in the fog until they are seen.
+ * The fog has trees of its own at its edge, the same that stand there when it goes.
+ */
+export const glimpsedTiles = (base: Base, layer: BaseLayer, visible: Set<string>): Set<string> => {
+    const letsBy = (at: Position): boolean => {
+        const wild = generatedTileAt(base, layer.depth, at);
+        return lookLetsBy(tileLook(storedTile(layer, at)?.refill?.kind ?? wild.kind, wild.cell));
+    };
+    const glimpsed = new Set<string>();
+    const reached = new Set(visible);
+    let frontier = [...visible];
+    for (let step = 0; step < GLIMPSE; step++) {
+        const next: string[] = [];
+        frontier.forEach(key => {
+            const from = parseKey(key);
+            EIGHT_WAYS.forEach(way => {
+                const at = { x: from.x + way.x, y: from.y + way.y };
+                const beside = tileKey(at);
+                if (reached.has(beside)) return;
+                reached.add(beside);
+                next.push(beside);
+                if (!letsBy(at)) glimpsed.add(beside);
+            });
+        });
+        frontier = next;
+    }
+    return glimpsed;
 };
 
 /**

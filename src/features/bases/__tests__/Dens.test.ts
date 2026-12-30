@@ -155,9 +155,10 @@ describe('hidden, then reached', () => {
         site.tiles.forEach(at => {
             expect(isCleared(layerOf(base, 0)!, at)).toBe(false);
             /* Drawn, and named, as the ground it hides in: a hover gives nothing away. */
+            const ground = tileKind(generatedTileAt(base, 0, at).kind)!;
             expect(cell(at)).toEqual({
                 type: generatedTileAt(base, 0, at).cell, walkable: false,
-                properties: { title: tileKind(generatedTileAt(base, 0, at).kind)!.name }
+                properties: { title: ground.name, ...(ground.look ? { look: ground.look } : {}) }
             });
         });
         expect(denSiteAt(base, 0, site.centre)?.id).toBe(site.id);

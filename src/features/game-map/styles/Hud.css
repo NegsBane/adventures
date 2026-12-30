@@ -460,6 +460,42 @@
   color: var(--color-text);
 }
 
+/*
+ * The next goal: one quiet line under the date, on the date's own kind of plate. It wraps rather
+ * than running under the minimap, and folds to a single word.
+ */
+.goal-line {
+  display: flex;
+  align-items: flex-start;
+  max-width: min(21rem, 46vw);
+  border-radius: 6px;
+  background: var(--color-hud);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  color: var(--color-text);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.goal-line button {
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.goal-line-fold {
+  flex: none;
+  padding: 0.3rem 0.1rem 0.3rem 0.45rem;
+  opacity: 0.6;
+}
+
+.goal-line-text { padding: 0.3rem 0.6rem 0.3rem 0.25rem; }
+.goal-line-text:hover { text-decoration: underline; text-underline-offset: 2px; }
+.goal-line-fold:hover { opacity: 1; }
+.goal-line-way { color: var(--color-text-secondary); white-space: nowrap; }
+.goal-line-word { padding: 0.3rem 0.6rem 0.3rem 0.25rem; color: var(--color-text-secondary); }
+
 .hud-alert {
   max-width: 220px;
   margin: 0;
@@ -521,6 +557,47 @@
   border: 2px solid var(--color-surface);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 0 6px rgba(245, 197, 66, 0.8);
   pointer-events: none;
+}
+
+/* What is wrong with them, in a row at the foot of the face, over the health it eats. */
+.party-portrait-signs {
+  position: absolute;
+  left: 3px;
+  bottom: 12px;
+  display: flex;
+  gap: 1px;
+}
+
+.condition-sign {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: rgba(12, 14, 20, 0.82);
+  color: #f1e6cf;
+  font-size: 0.55rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.condition-sign svg {
+  width: 11px;
+  height: 11px;
+}
+
+/* It takes health at this moment. */
+.condition-sign.hurts {
+  box-shadow: 0 0 0 1px rgba(255, 90, 74, 0.9);
+  animation: condition-beat 1.4s ease-in-out infinite;
+}
+
+@keyframes condition-beat {
+  50% { box-shadow: 0 0 0 2px rgba(255, 90, 74, 0.35); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .condition-sign.hurts { animation: none; }
 }
 
 .party-portrait:hover,

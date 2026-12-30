@@ -20,7 +20,8 @@
  *
  * Some tiles need something under them: a stone, brick or iron-banded wall stands on a gravel,
  * flagstone or cobbled floor. A tile that needs one is built *over* that floor, and the floor
- * comes back if the tile is taken down.
+ * comes back if the tile is taken down. Most others need none and can stand on any laid floor as
+ * well (`standsOnFloor`), which stays under them the same way.
  *
  * ## Stations
  *
@@ -99,9 +100,10 @@ export interface TileRecipe {
     width?: number;
     /**
      * Ground it has to go on (`Construction.buildRefusal`): `ore`, where an ore vein was cleared;
-     * `water`, beside open water. A mine and a fishing pier (`Producers.ts`).
+     * `water`, beside open water. A mine and a fishing pier (`Producers.ts`). `rise`: at the foot of
+     * a ledge, which it climbs (`utils/Levels.ts`).
      */
-    ground?: 'ore' | 'water' | 'river' | 'sea';
+    ground?: 'ore' | 'water' | 'river' | 'sea' | 'rise';
     /**
      * A way down to the next layer (`Layers.ts`): digging it takes a pickaxe that gets better
      * with depth, and finishing it opens the layer below.
@@ -226,6 +228,18 @@ export const TILE_RECIPES: TileRecipe[] = [
      * cart hauling at the base (`utils/Vehicles.ts`); a rail wants a minecart on it, and a winch
      * over a mine shaft lifts what the rails bring to it.
      */
+    /*
+     * Up a ledge, where the ground breaks off (`data/BaseRelief.ts`): it turns to what there is to
+     * climb and is as high as that. Of timber it wants no station, so that nobody is ever kept from
+     * the ground above for want of a workbench.
+     */
+    {
+        id: 'stairs', name: 'Stairs', category: 'roads', work: 'medium', ground: 'rise',
+        materials: [
+            choice('timber', 'Timber stairs', 'timber_steps', [['Timber', 3]], 'crafting'),
+            choice('stone', 'Stone stairs', 'steps', [['Stone', 5]], 'mining', { station: 'workbench' })
+        ]
+    },
     /* Built out over a river's water, which nothing clears (`utils/Overland.riverAtBase`): the way across. */
     {
         id: 'bridge', name: 'Bridge', category: 'roads', work: 'medium', ground: 'river',
@@ -449,7 +463,7 @@ export const TILE_RECIPES: TileRecipe[] = [
         id: 'watchtower', name: 'Watchtower', category: 'defense', work: 'long',
         materials: [
             choice('timber', 'Timber watchtower', 'watchtower', [['Timber', 8], ['Stone', 2]], 'crafting', { station: 'workbench' }),
-            choice('stone', 'Stone watchtower', 'watchtower', [['Stone', 10], ['Timber', 2]], 'mining', { station: 'workbench' })
+            choice('stone', 'Stone watchtower', 'stone_watchtower', [['Stone', 10], ['Timber', 2]], 'mining', { station: 'workbench' })
         ]
     },
     {
@@ -560,6 +574,22 @@ export const materialChoice = (recipe: TileRecipe, id: string): MaterialChoice |
 /** The station tier a choice needs: tier 1 for Rough to Forged materials, tier 2 for Fine and Rare. */
 export const stationTierFor = (choice: MaterialChoice): number =>
     choice.consumes.reduce((most, one) => Math.max(most, materialTier(one.item) >= 4 ? 2 : 1), 1);
+
+/**
+ * Floors and roads: laid on the ground. What is built over one keeps it under itself
+ * (`BaseTile.under`), and laying another kind over one replaces it (`Construction.buildRefusal`).
+ */
+export const isLaid = (recipe: TileRecipe | undefined): boolean => recipe?.id === 'floor' || recipe?.id === 'road';
+
+/** What is dug into the ground or grows out of it: it wants the bare earth, and no floor goes under it. */
+const IN_THE_GROUND = new Set([
+    'quarry', 'clay_pit', 'tilled_soil', 'garden_plot', 'irrigation_channel', 'drainage_channel', 'spike_pit', 'ventilation_shaft',
+    'flower_bed', 'ornamental_tree', 'ornamental_pond', ...CROP_IDS.map(fieldRecipeId)
+]);
+
+/** Whether a recipe is built on a laid floor as well as on bare ground: furniture, stations, walls and most else. */
+export const standsOnFloor = (recipe: TileRecipe): boolean =>
+    recipe.category !== 'floors' && recipe.category !== 'roads' && !recipe.ground && !IN_THE_GROUND.has(recipe.id);
 
 /** Whether a recipe builds a station. */
 export const isStation = (recipe: TileRecipe): boolean => recipe.category === 'stations';

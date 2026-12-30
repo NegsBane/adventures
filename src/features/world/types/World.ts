@@ -224,6 +224,8 @@ export interface MapEntity {
     span?: number;
     /** How many came with it, itself included, once the live world has said (`live-world/utils/Packs.ts`). */
     pack?: number;
+    /** The first foe of a run (`game-map/utils/Spawning.firstFoe`): the live world lets it strike seldom. */
+    gentle?: boolean;
 }
 
 /**
@@ -300,6 +302,12 @@ export interface MapInstance {
     name: string;
     /** Depth within the location. 0 is the entry level. */
     level: number;
+    /**
+     * For a town: which version of the layout it was first made with (`CityGeneration.TOWN_LAYOUT`).
+     * It is made again from its seed with the same one, so a town somebody has been in stays as it
+     * was. Absent on every map saved before there was more than the first.
+     */
+    layout?: number;
     seed: number;
     rooms: MapInstanceRoom[];
     connections: Connection[];

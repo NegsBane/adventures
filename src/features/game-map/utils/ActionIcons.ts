@@ -32,7 +32,7 @@ export interface ActionIcon {
     image?: string;
     /** A character, for anything with no picture to give. */
     glyph: string;
-    /** A letter for the corner — which skill, for a Try button. */
+    /** The first letters of a word for the corner — which skill, for a Try button. */
     corner?: string;
 }
 
@@ -214,7 +214,8 @@ export const iconForUse = (
     return {
         image: drawn,
         glyph: '?',
-        corner: skillName?.charAt(0).toUpperCase()
+        /* Three letters of the skill. One alone, on a button, says that there is a key for it. */
+        corner: skillName?.slice(0, 3)
     };
 };
 

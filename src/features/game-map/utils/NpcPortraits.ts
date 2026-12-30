@@ -19,6 +19,7 @@
  */
 
 import { createRng, hashSeed } from '../../../shared/utils/Rng';
+import { sexOfName } from '../data/Names';
 
 type Headgear = 'none' | 'helmet' | 'hood' | 'cap' | 'hat' | 'straw' | 'scarf';
 
@@ -173,7 +174,8 @@ export const npcLooks = (name: string, role?: string): NpcLooks => {
     const body = rng.pick(garb.body);
     const hair = garb.grey || rng.bool(0.12) ? GREY : rng.pick(HAIR);
     const style = rng.pick(['short', 'short', 'long', 'bun', 'bald'] as const);
-    const beard = style !== 'long' && style !== 'bun' && rng.bool(0.4);
+    /* Drawn for everybody, so that nobody's other features move, and worn by men. */
+    const beard = style !== 'long' && style !== 'bun' && rng.bool(0.4) && (name === '' || sexOfName(name) === 'male');
     return { group, garb, skin, body, hair, style, beard };
 };
 

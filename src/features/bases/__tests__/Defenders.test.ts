@@ -17,7 +17,7 @@ import { buildBaseMap } from '../data/BaseMap';
 import { tileRecipe, materialChoice } from '../data/TileRecipes';
 import { Base, BaseStation, BaseTile } from '../types/Base';
 import { Biome } from '../../world/types/Biome';
-import { Position } from '../../room-editor/types/Room';
+import { CELL_TYPES, Position } from '../../room-editor/types/Room';
 import { Character } from '../../character-builder/types/Character';
 import { buildMapGrid } from '../../game-map/utils/MapGrid';
 import { lampsOn, isDark } from '../../game-map/utils/Light';
@@ -120,6 +120,20 @@ describe('the stationed, to arms', () => {
         expect(one).toMatchObject({ post: 'station', position: { x: 4, y: 4 } });
         expect(isDefender(defenderEntityId('cook'))).toBe(true);
         expect(isDefender('entity_hero')).toBe(false);
+    });
+
+    /* A post is known by its recipe: the stone one is another cell to look at, and holds a Watch as the timber one does. */
+    it('keep a stone tower as they keep one of timber, in an old save as well', () => {
+        const stone = materialChoice(tileRecipe('watchtower')!, 'stone')!;
+        expect(stone.cell).toBe('stone_watchtower');
+        expect(CELL_TYPES.stone_watchtower.walkable).toBe(CELL_TYPES.watchtower.walkable);
+        for (const cell of ['stone_watchtower', 'watchtower'] as const) {
+            let base = barracks(founded(), { x: 1, y: 1 }, { x: 6, y: 6 });
+            base = put(base, { x: 13, y: 12 }, { ...built('watchtower', 'stone'), built: cell });
+            base = staffed(base, ['wat', 'watch', { x: 9, y: 5 }]);
+            expect(musterDefenders({ base, depth: 0, grid: gridOf(base), people })[0])
+                .toMatchObject({ characterId: 'wat', post: 'watchtower', position: { x: 13, y: 12 } });
+        }
     });
 
     it('lend the tower\'s bow to a defender in a watchtower with none, and take it back after', () => {

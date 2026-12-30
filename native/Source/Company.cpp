@@ -211,6 +211,36 @@ bool Stage::seen(Vec3 at) const {
     return FrayRules::sees(eye.translation, at);
 }
 
+// {"do":"walkalong","ids":["c"],"seconds":30}: they come, or stay, and walk beside the one who is led for so long. `instead`:
+// somebody on the stage who has just joined them, and is this one now: they come where that one stands, who goes
+void Stage::walkAlong(const JsonValue& m) {
+    const f32 seconds = number(m, "seconds", 0.0f);
+    if (seconds <= 0.0f || m["ids"].size() == 0) {
+        for (Along& one : m_along) {
+            bool named = m["ids"].size() == 0;
+            for (const JsonValue& id : m["ids"].items()) named = named || one.id == id.asString();
+            if (named) one.left = min(one.left, 0.0f);
+        }
+        return;
+    }
+    const Actor* const before = find(m["instead"].asString());
+    const FrayMember* stood = before && !before->away ? m_fray.find(before->member) : nullptr;
+    for (const JsonValue& id : m["ids"].items()) {
+        Along* one = alongOf(id.asString());
+        if (!one) one = &m_along.emplace(), one->id = String(id.asString());
+        one->left = seconds;
+        if (stood && stood->side != kParty) one->at = stood->feet(), one->instead = before->id;
+        stood = nullptr; // only the first of them was that one
+    }
+}
+
+Stage::Along* Stage::alongOf(StringView id) {
+    for (Along& one : m_along) {
+        if (one.id == id) return &one;
+    }
+    return nullptr;
+}
+
 void Stage::company(f32 dt) {
     FrayMember* const lead = leading();
     if (!lead || m_paused || m_portrait) return;
@@ -231,7 +261,11 @@ void Stage::company(f32 dt) {
             ++index;
         }
     }
-    if (threat) { // they come, one in a frame
+    if (threat) { // they come, one in a frame, and nobody strolls
+        for (const Along& one : m_along) {
+            Actor* const a = find(one.id.view());
+            if (FrayMember* const who = a && !a->away ? m_fray.find(a->member) : nullptr) who->beside = false;
+        }
         u32 index = 0;
         for (const String& id : m_roster) {
             Actor* const a = find(id.view());
@@ -240,14 +274,38 @@ void Stage::company(f32 dt) {
         }
         return;
     }
+    // Some walk along for a while although all is quiet. The app may have named them before it has said that they are of the party
+    for (u32 i = m_along.size(); i-- > 0;) {
+        Along& one = m_along[i];
+        Actor* const a = find(one.id.view());
+        one.left -= dt;
+        if (FrayMember* const who = a && !a->away ? m_fray.find(a->member) : nullptr) who->beside = one.left > 0.0f; // where one sees them
+        if (one.left < -kLingers - 1.0f || (a && !a->away && a->member == lead->id)) {
+            m_along.removeAt(i); // it is over, or it is they who are led now
+            continue;
+        }
+        if (one.left <= 0.0f || !a || !a->away || a->health <= 0.0f || m_voyage.sails()) continue;
+        // In the place of whoever they were before, or beside the leader. One in a frame
+        const Vec3 at = one.at, off = at - lead->feet();
+        if (const String instead = move(one.instead); !instead.empty() && length(off) < 25.0f) {
+            one.instead = {};
+            remove(instead.view()); // (it may be gone already)
+            return static_cast<void>(comes(*find(one.id.view()), at, atan2(off.x, off.z))); // looking at the leader
+        }
+        u32 index = 0;
+        while (index < m_roster.size() && !(m_roster[index] == one.id)) ++index;
+        return static_cast<void>(comesNear(*a, index));
+    }
     if (m_calm < kCalm) return;
     // It is over. They go where nobody looks, or after a while in a puff of dust; never in the middle of something
     for (const String& id : m_roster) {
         Actor* const a = find(id.view());
         FrayMember* const who = a && !a->away ? m_fray.find(a->member) : nullptr;
         if (!who || who->led || who->down || !who->fighter || who->fighter->act() != Fighter::Act::Ready || who->fighter->works()) continue;
+        const Along* const along = alongOf(id.view());
+        if (along && along->left > 0.0f) continue;
         const bool inSight = seen(who->middle());
-        if (inSight && m_calm < kCalm + kLingers) continue;
+        if (inSight && (m_calm < kCalm + kLingers || (along && along->left > -kLingers))) continue;
         if (inSight) m_engine->effects().play(m_puff, who->middle());
         return goes(*a);
     }

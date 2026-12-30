@@ -19,7 +19,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Room } from '../../room-editor/types/Room';
 import { Character } from '../../character-builder/types/Character';
 import { MapEntity, MapInstance } from '../../world/types/World';
-import { useElementSize } from '../../../shared';
+import { useElementSize, useEscape } from '../../../shared';
 import { renderLocalMap, stitchRooms } from '../../game-map/utils/LocalMap';
 import { Base } from '../types/Base';
 import { compileBaseLayer } from '../data/BaseMap';
@@ -34,12 +34,14 @@ interface BaseMapDialogProps {
     /** Who is standing on the party's layer: the party, and anything hostile. */
     entities: MapEntity[];
     people: Map<string, Character>;
+    /** Whether it is night there: the stationed are by the fire then (`utils/Posts.ts`). */
+    night?: boolean;
     onClose: () => void;
 }
 
 const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-export const BaseMapDialog: React.FC<BaseMapDialogProps> = ({ base, depth, entities, people, onClose }) => {
+export const BaseMapDialog: React.FC<BaseMapDialogProps> = ({ base, depth, entities, people, night = false, onClose }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [shown, setShown] = useState(depth);
     const [marked, setMarked] = useState<Landmark | null>(null);
@@ -66,13 +68,14 @@ export const BaseMapDialog: React.FC<BaseMapDialogProps> = ({ base, depth, entit
         const onLayer = here ? entities : [];
         return renderLocalMap({
             cells: sheet.cells,
+            heights: sheet.heights,
             entities: onLayer.map(one => ({ ...one, position: shift(one.position) })),
             partyIds: new Set(onLayer.filter(one => one.faction === 'party').map(one => one.id)),
             explored: null
         });
     }, [sheet, entities, here]);
 
-    const groups = useMemo(() => baseLandmarks(base, shown, people), [base, shown, people]);
+    const groups = useMemo(() => baseLandmarks(base, shown, people, night), [base, shown, people, night]);
     const leader = here ? entities.find(one => one.faction === 'party' && !one.incapacitated) : undefined;
 
     useEffect(() => {
@@ -82,13 +85,7 @@ export const BaseMapDialog: React.FC<BaseMapDialogProps> = ({ base, depth, entit
         context.putImageData(new ImageData(drawing.pixels, drawing.width, drawing.height), 0, 0);
     }, [drawing]);
 
-    useEffect(() => {
-        const onKey = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') onClose();
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [onClose]);
+    useEscape(onClose);
 
     useEffect(() => { setMarked(null); }, [shown]);
 

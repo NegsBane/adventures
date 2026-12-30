@@ -54,6 +54,37 @@ describe('the town map', () => {
         expect(document.querySelector('.town-map-person-name')).toBeNull();
     });
 
+    it('names the buildings, on the map and in the list, and finds them and people by what is typed', () => {
+        open();
+        const people = screen.getByRole('complementary', { name: 'People of Hartwell' });
+        expect(document.querySelectorAll('.town-map-building').length).toBeGreaterThan(3);
+        const first = document.querySelector('.town-map-building')!.getAttribute('aria-label')!;
+        const all = within(people).getAllByRole('button', { pressed: false }).length;
+        fireEvent.change(screen.getByRole('searchbox'), { target: { value: first.toLowerCase() } });
+        const left = within(people).getAllByRole('button', { pressed: false }).map(one => one.textContent);
+        expect(left).toContain(first);
+        expect(left.length).toBeLessThan(all);
+        fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzz' } });
+        expect(within(people).getByText('Nobody of that name or trade.')).toBeTruthy();
+    });
+
+    it('leads the way to whoever is picked, and gets out of the way', () => {
+        const { quarters, templates } = town();
+        const onLead = jest.fn();
+        const onClose = jest.fn();
+        render(<TownMapDialog townName="Hartwell" quarters={quarters} templates={templates} currentMapId={quarters[0].id} seed={4242} onClose={onClose} onLead={onLead} />);
+        expect(screen.queryByRole('button', { name: 'Lead the way' })).toBeNull();
+        const building = document.querySelector('.town-map-building')!;
+        fireEvent.click(building);
+        fireEvent.click(screen.getByRole('button', { name: 'Lead the way' }));
+        expect(onClose).toHaveBeenCalledTimes(1);
+        const goal = onLead.mock.calls[0][0];
+        expect(goal.label).toBe(building.getAttribute('aria-label'));
+        /* To somewhere one can stand: the way ends inside it, and not in its wall. */
+        const map = quarters.find(one => one.id === goal.mapId)!;
+        expect(templates.get(map.rooms[0].roomTemplateId)!.cells[goal.at.y][goal.at.x].walkable).toBe(true);
+    });
+
     it('closes by its button, by Escape, and by a click outside it', () => {
         const first = open();
         fireEvent.click(screen.getByRole('button', { name: 'Close the town map' }));

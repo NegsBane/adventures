@@ -6,7 +6,7 @@
  * has seen is floor — the engine cannot give away what it was never told.
  */
 
-import { Position, Room } from '../../room-editor/types/Room';
+import { Position, Room, RoomCell } from '../../room-editor/types/Room';
 import { cellKey, MapInstance } from '../../world/types/World';
 import { Season } from '../../world/types/Weather';
 import { buildMapGrid, MapGrid } from '../../game-map/utils/MapGrid';
@@ -26,9 +26,26 @@ export interface Layout {
     width: number;
     height: number;
     kinds: string[];
+    /** The floor under a thing that stands on one, by the cell's place in `kinds`. */
+    unders?: Map<number, string>;
     /** Doors that will not open, as `x,y` on the map. */
     locked: Set<string>;
+    /** How high each cell lies, in steps of half a meter, row after row (`game-map/utils/Relief.ts`). Absent on a flat map. */
+    heights?: number[];
 }
+
+/**
+ * What stands on ground of a base that nobody has explored. Under the sky it is country in fog, so
+ * that nothing springs up out of open land when a tile at its edge is cleared; below, more rock.
+ */
+const unexplored = (map: MapInstance): string | null =>
+    map.id.startsWith('basemap_') ? (openToSky(map) ? 'mist' : 'rock') : null;
+
+/** What a cell says of itself for the stage alone (`bases/data/BaseMap.ts`). */
+const wordOf = (cell: RoomCell | null, name: 'under' | 'look' | 'glimpse'): string | undefined => {
+    const word = cell?.properties?.[name];
+    return typeof word === 'string' ? word : undefined;
+};
 
 /**
  * Whether somebody has opened the chest on a cell, or pulled the lever: its marker is spent, as `findPlacements`
@@ -54,12 +71,14 @@ const kindAt = (map: MapInstance, grid: MapGrid, worked: Set<string>, at: Positi
         /* A lever that somebody has pulled keeps its handle on the other side: its marker is spent, as a chest's is. */
         case 'lever': return emptied(grid, at) ? 'pulled_lever' : 'lever';
         case 'trap': return cell.type === 'spike_pit' || isFound(map, at) ? 'spike_pit' : 'floor';
-        default: return cell.type;
+        default: return wordOf(cell, 'glimpse') ?? wordOf(cell, 'look')
+            /* A town's board, with its papers on it. A sign anywhere else is a sign. */
+            ?? (cell.type === 'sign' && map.locationId.startsWith('loc_city') ? 'notice_board' : cell.type);
     }
 };
 
 /** What nobody looks through or walks into. */
-const SHUT = new Set(['wall', 'rock', 'void', 'door', 'portcullis', 'cliff', 'window', 'statue', 'tree']);
+const SHUT = new Set(['wall', 'rock', 'void', 'mist', 'door', 'portcullis', 'cliff', 'window', 'statue', 'tree']);
 
 /** What lies under snow. Water stays water: whoever could not cross it still cannot. */
 const SNOWED = new Set(['grass', 'flowers']);
@@ -72,11 +91,18 @@ export const layoutOf = (map: MapInstance, templates: Map<string, Room>, snowed 
     const height = bounds.maxY - bounds.minY + 1;
     const kinds: string[] = [];
     const locked = new Set<string>();
+    const unders = new Map<number, string>();
+    const hidden = unexplored(map);
+    const heights: number[] | undefined = grid.levelAt ? [] : undefined;
 
     for (let y = bounds.minY; y <= bounds.maxY; y++) {
         for (let x = bounds.minX; x <= bounds.maxX; x++) {
             const at = { x, y };
-            kinds.push(kindAt(map, grid, worked, at));
+            const kind = kindAt(map, grid, worked, at);
+            heights?.push(grid.cellAt(at) ? grid.levelAt!(at) : NaN);
+            const under = wordOf(grid.cellAt(at), 'under');
+            if (under) unders.set(kinds.length, under);
+            kinds.push(kind === 'void' && hidden ? hidden : kind);
             if (isBarred(grid.cellAt(at), worked)) locked.add(`${x},${y}`);
         }
     }
@@ -93,7 +119,28 @@ export const layoutOf = (map: MapInstance, templates: Map<string, Room>, snowed 
     }
     if (deck) kinds.forEach((kind, at) => { if (kind === 'floor') kinds[at] = 'planks'; });
     if (snowed) kinds.forEach((kind, at) => { if (SNOWED.has(kind)) kinds[at] = 'snow'; });
-    return { minX: bounds.minX, minY: bounds.minY, width, height, kinds, locked };
+    return { minX: bounds.minX, minY: bounds.minY, width, height, kinds, unders, locked, ...(heights ? { heights: goneOn(heights, width) } : {}) };
+};
+
+/** Where a map has no room, between those of a base that are known, the ground goes on as high as beside it. */
+const goneOn = (heights: number[], width: number): number[] => {
+    let front = heights.flatMap((level, at) => (Number.isNaN(level) ? [] : [at]));
+    if (front.length === heights.length) return heights;
+    const filled = [...heights];
+    while (front.length > 0) {
+        const next: number[] = [];
+        front.forEach(at => {
+            const x = at % width;
+            [x > 0 ? at - 1 : -1, x < width - 1 ? at + 1 : -1, at - width, at + width].forEach(beside => {
+                if (beside < 0 || beside >= filled.length || !Number.isNaN(filled[beside])) return;
+                /* And comes down to the land around by and by, a level a cell. */
+                filled[beside] = filled[at] - Math.sign(filled[at]);
+                next.push(beside);
+            });
+        });
+        front = next;
+    }
+    return filled.map(level => (Number.isNaN(level) ? 0 : level));
 };
 
 /** From the map's own cells to the stage's, which begin at nought. */
@@ -112,10 +159,12 @@ const aroundOf = ({ kinds, width, height }: Layout, snowed: boolean): string => 
         cells.forEach(kind => { if (AROUND.has(kind)) count.set(kind, (count.get(kind) ?? 0) + 1); });
         return [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
     };
-    const nothing = (x: number, y: number): boolean => x < 0 || y < 0 || x >= width || y >= height || kinds[y * width + x] === 'void';
-    const rim = kinds.filter((kind, at) => kind !== 'void'
+    const isNothing = (kind: string): boolean => kind === 'void' || kind === 'mist';
+    const nothing = (x: number, y: number): boolean => x < 0 || y < 0 || x >= width || y >= height || isNothing(kinds[y * width + x]);
+    const rim = kinds.filter((kind, at) => !isNothing(kind)
         && BESIDE.some(([dx, dy]) => nothing(at % width + dx, Math.floor(at / width) + dy)));
-    return most(rim) ?? most(kinds.filter(kind => kind !== 'water')) ?? (snowed ? 'snow' : 'grass');
+    /* A base is not all of its land: beyond what is known of it that land goes on, whatever pond lies at the edge. */
+    return (kinds.includes('mist') ? undefined : most(rim)) ?? most(kinds.filter(kind => kind !== 'water')) ?? (snowed ? 'snow' : 'grass');
 };
 const BESIDE = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 const AROUND = new Set(['grass', 'sand', 'snow', 'water', 'dirt', 'gravel']);
@@ -152,16 +201,22 @@ const dressed = (map: MapInstance, layout: Layout): string[] => {
  */
 export const placeOrder = (map: MapInstance, layout: Layout, start: Position, sky: { hour: number; weather?: string; dark?: boolean; snow?: number }, homes: Home[] = [], country?: Country): Order => {
     const kinds = dressed(map, layout);
-    const legend = [...new Set(kinds)];
+    const unders = layout.unders?.size ? kinds.map((_, at) => layout.unders!.get(at) ?? 'void') : null;
+    /* A floor under nothing is number 0: with floors under things, "void" comes first. */
+    const legend = [...new Set([...(unders ? ['void', ...unders] : []), ...kinds])];
     const numbers = new Map(legend.map((kind, index) => [kind, index]));
-    const cells: Array<number | [number, number]> = [];
-    for (let i = 0; i < kinds.length;) {
-        let often = 1;
-        while (kinds[i + often] === kinds[i]) often++;
-        const kind = numbers.get(kinds[i])!;
-        cells.push(often === 1 ? kind : [kind, often]);
-        i += often;
-    }
+    const runs = (all: number[]): Array<number | [number, number]> => {
+        const said: Array<number | [number, number]> = [];
+        for (let i = 0; i < all.length;) {
+            let often = 1;
+            while (all[i + often] === all[i]) often++;
+            said.push(often === 1 ? all[i] : [all[i], often]);
+            i += often;
+        }
+        return said;
+    };
+    const runsOf = (words: string[]): Array<number | [number, number]> => runs(words.map(word => numbers.get(word)!));
+    const cells = runsOf(kinds);
     return {
         do: 'place',
         w: layout.width,
@@ -170,6 +225,10 @@ export const placeOrder = (map: MapInstance, layout: Layout, start: Position, sk
         seed: hashSeed(map.id) % 100000,
         legend,
         cells,
+        ...(unders ? { under: runsOf(unders) } : {}),
+        ...(layout.heights?.some(level => level !== 0) ? { heights: runs(layout.heights) } : {}),
+        /* The wild breaks off in rock, a town has walls built (`game-map/utils/Relief.ts`). */
+        ...(layout.heights && map.id.startsWith('basemap_') ? { faces: 'rock' } : {}),
         locked: [...layout.locked].map(key => {
             const [x, y] = key.split(',').map(Number);
             return toStage(layout, { x, y });
@@ -265,16 +324,8 @@ export const marksOrder = (layout: Pick<Layout, 'minX' | 'minY'>, marks: GroundM
     };
 };
 
-/**
- * Whether a place lies under the open sky.
- *
- * Not `isUnderground`, which is about how far the party sees and counts everything but a city's
- * streets and a base's yard as dark: a camp by the road and the square where a run begins have no
- * roof either, and in three dimensions a roof is something one looks at.
- */
-export const openToSky = (map: MapInstance): boolean =>
-    !isUnderground(map) || map.locationId === 'wilderness' || map.locationId === 'camp'
-    || (map.locationId === 'loc_starter_town' && map.level === 0);
+/** Whether a place lies under the open sky: in three dimensions a roof is something one looks at. */
+export const openToSky = (map: MapInstance): boolean => !isUnderground(map);
 
 /** Which way to look on arriving: where there is most room, and not at the wall one came through. */
 export const facing = (layout: Layout, from: Position): number => {
@@ -301,8 +352,13 @@ export const layoutChanges = (before: Layout, after: Layout): Order[] | null => 
 
     const orders: Order[] = [];
     after.kinds.forEach((kind, index) => {
-        if (kind === before.kinds[index]) return;
-        orders.push({ do: 'cell', x: index % after.width, y: Math.floor(index / after.width), kind });
+        const under = after.unders?.get(index);
+        const level = after.heights?.[index] ?? 0;
+        /* How high ground in the fog lies is told as it comes out of it: whoever clears a tile uncovers a whole chunk. */
+        const opens = before.kinds[index] === 'mist' && kind !== 'mist' && after.heights !== undefined;
+        const moved = opens || (kind !== 'mist' && level !== (before.heights?.[index] ?? 0));
+        if (kind === before.kinds[index] && under === before.unders?.get(index) && !moved) return;
+        orders.push({ do: 'cell', x: index % after.width, y: Math.floor(index / after.width), kind, ...(under ? { under } : {}), ...(moved ? { level } : {}) });
     });
     const lock = (key: string, on: boolean) => {
         const [x, y] = key.split(',').map(Number);
@@ -337,13 +393,36 @@ const LABELS: Partial<Record<PlacementMarker['placement'], Pick<Spot, 'label' | 
 /** Where the party leaves a place, or goes to another part of it. */
 const WAYS: Record<string, string> = { exit: 'Leave', entrance: 'Leave' };
 
+/** What the key does on each kind of way from one floor to another. */
+const FLOORS: Record<string, string> = {
+    stairs_down: 'Go down the stairs', stairs_up: 'Go up the stairs',
+    hatch_down: 'Climb down the hatch', hatch_up: 'Climb up the hatch',
+    elevator_down: 'Ride the cage down', elevator_up: 'Ride the cage up',
+    pit_down: 'Climb down the pit'
+};
+
 /**
- * Everything on a floor that can be used from beside it. Doors, stairs and people are not here:
- * a door opens by itself, a stair is walked onto, and people are somebody rather than something.
+ * The ways from this floor to another, which are asked for as gates are: nobody falls into a cellar
+ * because they stepped back a little. The streets between a town's quarters are not among them, nor a
+ * ring in the floor that leads across it: those are walked onto (`usePlaySession.takeWay`).
+ */
+export const waysOf = (map: MapInstance, cellAt: (at: Position) => RoomCell | null): Spot[] => {
+    const here = map.rooms[0]?.roomTemplateId;
+    const cells = map.connections.filter(one => one.kind !== 'district' && one.fromRoomId !== one.toRoomId).flatMap(one => [
+        ...(one.fromRoomId === here ? [one.fromCell] : []),
+        ...(one.toRoomId === here && !one.oneWay ? [one.toCell] : [])
+    ]);
+    return [...new Map(cells.map(at => [`${at.x},${at.y}`, at])).entries()]
+        .map(([key, at]) => ({ id: `way:${key}`, at, label: FLOORS[cellAt(at)?.type ?? ''] ?? 'Go on from here', reach: 3 }));
+};
+
+/**
+ * Everything on a floor that can be used from beside it. Doors and people are not here: a door opens
+ * by itself, and people are somebody rather than something.
  */
 export const spotsOf = (map: MapInstance, templates: Map<string, Room>, canLeave: boolean): Spot[] => {
     const worked = workedCircuits(map);
-    const spots: Spot[] = [];
+    const spots: Spot[] = waysOf(map, buildMapGrid(map, templates).cellAt);
 
     findPlacements(map, templates).forEach(marker => {
         const says = LABELS[marker.placement];

@@ -56,6 +56,20 @@ export const VISITOR_NAMES: Record<VisitorKind, string> = {
     trader: 'Travelling trader', specialist: 'Specialist merchant', envoy: 'Faction envoy', wanderer: 'Wanderer', recruit: 'Recruit'
 };
 
+/** What a visitor is called: an envoy by whose word they carry. */
+export const visitorName = (visitor: Pick<Visitor, 'kind' | 'faction'>): string => (visitor.kind === 'envoy' && visitor.faction
+    ? `Envoy of the ${visitor.faction.charAt(0).toUpperCase()}${visitor.faction.slice(1)}`
+    : VISITOR_NAMES[visitor.kind]);
+
+/** What one says when the party comes to them. */
+export const visitorGreeting = (visitor: Pick<Visitor, 'kind'>, base: Base): string => ({
+    trader: 'Seeds, metal, glass, and whatever a place like this cannot make for itself. And I buy, if your store is too full.',
+    specialist: 'Good tools, and the making of a few fine things. You will not find them on the road.',
+    envoy: `I am sent with a word for whoever keeps ${base.name}. Have you a moment?`,
+    wanderer: 'I have walked a good way round here, and seen a thing or two. Shall I tell you?',
+    recruit: `I heard of ${base.name} on the road, and came to see it.`
+}[visitor.kind]);
+
 /** A visitor waiting at a base: the visitor record. */
 export interface Visitor {
     id: string;

@@ -30,6 +30,7 @@ import { DungeonGoal } from '../../world/utils/DungeonGoals';
 import { createMonster, findPlacements, PlacementMarker } from './Spawning';
 import { monsterRoster, gargantuanRoster } from '../../character-builder/data/Roster';
 import { personName } from '../data/Names';
+import { fitFor, hasWater } from '../../world/utils/Habitat';
 
 /** How much tougher a boss is than the floor it stands on. */
 export const BOSS_LEVELS = 2;
@@ -139,6 +140,8 @@ export const placeCaptains = (options: {
         byResident.set(resident, [...(byResident.get(resident) ?? []), marker]);
     });
 
+    /* No leech holds a dry quarter (`world/utils/Habitat.ts`). */
+    const wet = hasWater(instance, templates);
     const captains: QuarterCaptain[] = [];
 
     [...byResident.entries()]
@@ -169,9 +172,9 @@ export const placeCaptains = (options: {
                     (id): id is string => typeof id === 'string')
                 : [];
 
-            const roster: Race[] = named
+            const roster: Race[] = fitFor(named
                 .map(id => monsterRoster().find(race => race.id === id))
-                .filter((race): race is Race => race !== undefined);
+                .filter((race): race is Race => race !== undefined), wet);
 
             /*
              * No resolvable races, no captain.

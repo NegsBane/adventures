@@ -66,22 +66,37 @@ class Stage {
     private held = false;
     private wanted = false;
 
-    /** Puts the canvas into a view, and starts the engine the first time. Call the result to let it go. */
-    show(into: HTMLElement): () => void {
+    /**
+     * Puts the canvas into a view, and starts the engine the first time. Call the result to let it go.
+     *
+     * `picture`: only something to look at, in a page with buttons of its own (`LiveFigure`). It never
+     * takes the mouse, and whoever held it before has let go of it for good.
+     */
+    show(into: HTMLElement, picture = false): () => void {
+        if (picture) this.wanted = false;
         const canvas = this.canvas ??= this.makeCanvas();
         into.appendChild(canvas);
         /* Moving it took the keys away: the party would stand still behind a gate until somebody clicked. */
-        if (!document.activeElement || document.activeElement === document.body) this.focus();
+        if (!picture && (!document.activeElement || document.activeElement === document.body)) this.focus();
         if (this.state === 'idle') void this.load(canvas);
         this.tell({ do: 'pause', on: false });
         if (this.wanted) this.tell({ do: 'pause', on: false, mouse: true });
         return () => {
             /* Only if no other view has taken it in the meantime. */
             if (canvas.parentElement !== into) return;
-            this.wanted = this.held;
+            this.wanted = !picture && this.held;
             this.tell({ do: 'pause', on: true });
             into.removeChild(canvas);
         };
+    }
+
+    /**
+     * The run is over, or another one begins: nobody goes on in the next view, so it does not take
+     * the mouse by itself. Whoever wants to play there clicks into it.
+     */
+    endRun(): void {
+        this.wanted = false;
+        this.held = false;
     }
 
     /** An order for the engine. Kept until it is up, so nobody has to wait before saying what is there. */
@@ -192,3 +207,6 @@ class Stage {
 }
 
 export const stage = new Stage();
+
+/** The run that was played is over (`Stage.endRun`). */
+export const stageOver = (): void => stage.endRun();

@@ -125,7 +125,9 @@ export const marchPlan = (options: {
             const next = { x: at.x + step.x, y: at.y + step.y };
             const stepCost = costOf(next);
             if (stepCost === null) continue;
-            /* Not through a corner, as everyone walks (`Movement.canStepDiagonally`). */
+            /* Not over a ledge, but up a slope or by stairs (`game-map/utils/Relief.ts`). */
+            if (grid.climbs && !grid.climbs(at, next)) continue;
+            /* Not through a corner, as everyone walks (`Movement.canTakeStep`). */
             if (step.x !== 0 && step.y !== 0
                 && !walkable({ x: at.x + step.x, y: at.y }) && !walkable({ x: at.x, y: at.y + step.y })) continue;
             const total = cost + stepCost;

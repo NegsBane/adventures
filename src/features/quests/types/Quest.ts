@@ -35,6 +35,8 @@
  */
 
 import { QuestStep, QuestStepKind, isStepDone } from './Step';
+import { hasOwnVoice, voiceFor } from '../../game-map/data/TownVoices';
+import { plural } from '../../../shared/utils/Words';
 
 export type { QuestStep, QuestStepKind };
 export { isStepDone, describeStep, stepProgress } from './Step';
@@ -197,7 +199,21 @@ export const describeProgress = (quest: Quest): string | null =>
 export const describeHandIn = (quest: Quest): string =>
     quest.turnInAt === 'guild'
         ? 'Report to any guildhall'
-        : `Report back to ${quest.giver.name} in ${quest.giver.locationName}`;
+        : `Report back to ${nameOfGiver(quest.giver)} in ${quest.giver.locationName}`;
+
+/**
+ * Who wants it done, by name and trade: *"Una Longworth, the innkeeper,"*. A name alone is one of
+ * fifty in a town, and the trade is what a player looks for on the map.
+ */
+export const nameOfGiver = (giver: QuestGiver): string =>
+    (giver.role && hasOwnVoice(giver.role) ? `${giver.name}, ${voiceFor(giver.role).title},` : giver.name);
+
+/** What the log says as a job is taken on: whose it is, what comes first, and what is paid. */
+export const describeTaken = (quest: Quest): string => {
+    const first = currentStep(quest);
+    return `You take on “${quest.title}” for ${nameOfGiver(quest.giver).replace(/,$/, '')}.${first ? ` First: ${first.description}.` : ''}`
+        + ` It pays ${quest.goldReward}g.`;
+};
 
 /**
  * Whether the party can hand this in from where they are standing.
@@ -208,7 +224,7 @@ export const describeHandIn = (quest: Quest): string =>
  */
 export const canHandIn = (
     quest: Quest,
-    here: { locationId?: string | null; roles?: string[] }
+    here: { locationId?: string | null; roles?: string[]; name?: string; isHere?: (name: string) => boolean }
 ): boolean => {
     if (quest.status !== 'active' || !isQuestDone(quest)) return false;
 
@@ -226,7 +242,14 @@ export const canHandIn = (
      * giver's trade means the party is in the right town talking to the wrong person.
      */
     if (!here.roles || !quest.giver.role) return true;
-    return here.roles.includes(quest.giver.role);
+    if (!here.roles.includes(quest.giver.role)) return false;
+
+    /*
+     * Of two innkeepers it is the one who asked, as long as they are about (`isHere`). Without them
+     * any of the trade will do, so that no job is ever stuck.
+     */
+    if (!here.name || !here.isHere?.(quest.giver.name)) return true;
+    return here.name === quest.giver.name;
 };
 
 /**
@@ -265,10 +288,26 @@ interface LegacyQuest extends Omit<Quest, 'steps' | 'at' | 'turnInAt'> {
     stage?: number;
 }
 
+/** *"Put down 5 Goblin"*, as jobs were written until 2026-12-30, with its plural. */
+const inPlural = (quest: Quest): Quest => {
+    const told = (step: QuestStep): QuestStep => {
+        const one = step.targetRaceName;
+        const said = `${step.required} ${one}`;
+        if (step.kind !== 'defeat' || !one || step.required < 2 || plural(one) === one) return step;
+        if (step.description !== `Put down ${said}` && !step.description.startsWith(`Put down ${said} around `)) return step;
+        return { ...step, description: step.description.replace(said, `${step.required} ${plural(one)}`) };
+    };
+    const steps = quest.steps.map(told);
+    const changed = steps.findIndex((step, at) => step !== quest.steps[at]);
+    if (changed < 0) return quest;
+    const one = steps[changed].targetRaceName!;
+    return { ...quest, steps, title: quest.title === `Thinning ${one}` ? `Thinning ${plural(one)}` : quest.title };
+};
+
 export const migrateQuest = (quest: Quest | LegacyQuest): Quest => {
     const legacy = quest as LegacyQuest;
     if (Array.isArray(legacy.steps) && typeof legacy.at === 'number') {
-        return { ...(quest as Quest), turnInAt: legacy.turnInAt ?? 'giver' };
+        return inPlural({ ...(quest as Quest), turnInAt: legacy.turnInAt ?? 'giver' });
     }
 
     const done = Math.max(0, legacy.stage ?? 0);

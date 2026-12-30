@@ -35,6 +35,7 @@
 import { Race } from '../../character-builder/types/Character';
 import { monsterRoster, isGargantuan } from '../../character-builder/data/Roster';
 import { Rng } from '../../../shared/utils/Rng';
+import { livesOnLand } from './Habitat';
 
 /** The bands, weakest first. */
 export const THREAT_TIERS = [1, 2, 3, 4, 5] as const;
@@ -75,6 +76,9 @@ export const tierForDifficulty = (difficulty: number): ThreatTier => {
     return 5;
 };
 
+/** Every monster that can be met on dry ground: what is drawn from where nobody says what lives there. */
+const onLand = (): Race[] => monsterRoster().filter(livesOnLand);
+
 /** Every race the world may send at this difficulty. */
 export const racesUpTo = (tier: ThreatTier, from: Race[] = monsterRoster()): Race[] =>
     /* Never a gargantuan creature: those are met only in a lair (`Roster.isGargantuan`). */
@@ -90,7 +94,7 @@ export const racesUpTo = (tier: ThreatTier, from: Race[] = monsterRoster()): Rac
  * Falls back to the whole roster if the pool is somehow empty, so this can never throw in front
  * of a player.
  */
-export const pickByThreat = (rng: Rng, difficulty: number, from: Race[] = monsterRoster()): Race => {
+export const pickByThreat = (rng: Rng, difficulty: number, from: Race[] = onLand()): Race => {
     const ceiling = tierForDifficulty(difficulty);
     const pool = racesUpTo(ceiling, from);
 
@@ -109,7 +113,7 @@ export const pickByThreat = (rng: Rng, difficulty: number, from: Race[] = monste
      * something of its own that is not.
      */
     if (pool.length === 0) {
-        const within = racesUpTo(ceiling, monsterRoster());
+        const within = racesUpTo(ceiling, onLand());
         return rng.pick(within.length > 0 ? within : monsterRoster());
     }
 

@@ -30,13 +30,18 @@ import { GuildPanel } from '../../guild/components/GuildPanel';
 import { CraftingPanel } from '../../crafting/components/CraftingPanel';
 import { Character } from '../../character-builder/types/Character';
 import { Item, Price, formatPrice } from '../../items/types/Item';
-import { Button } from '../../../shared';
+import { Button, useEscape } from '../../../shared';
 import { createRng } from '../../../shared/utils/Rng';
+import { withArticle } from '../../../shared/utils/Words';
 import { TownService } from '../utils/Services';
 import { CONVEYANCES, isMadeOnly } from '../../party/types/Conveyance';
 import { ANIMALS, AnimalKind } from '../../bases/data/Animals';
 import { conveyancePicture } from '../../party/utils/ConveyancePictures';
 import { npcPortrait } from '../../game-map/utils/NpcPortraits';
+import { saidOf } from '../../game-map/data/Pronouns';
+import { TalkContext } from '../../game-map/data/Answers';
+import { CharacterPortrait } from '../../sprites/components/CharacterPortrait';
+import { TalkPanel } from './TalkPanel';
 import { Picture } from '../../game-map/components/Picture';
 import { Biome } from '../../world/types/Biome';
 import { PricingContext, toCopper, fromCopper, priceFor, LEARNING_TAG } from '../utils/Pricing';
@@ -109,6 +114,10 @@ export interface TownContext {
     guildhallHere?: boolean;
     /** And the forge, for the same reason. The Forge tab is gone the same way. */
     crafting?: ComponentProps<typeof CraftingPanel>;
+    /** What this person can be asked, and everything their answers are made of. Null where there is no town. */
+    talk?: (conversation: Pick<NpcConversation, 'name' | 'title' | 'role' | 'at' | 'recruit'>) => TalkContext | null;
+    /** Whether somebody of this name plies a trade in this town: a job is theirs, and not any other's of the trade. */
+    isHere?: (name: string) => boolean;
 }
 
 export interface NpcConversation {
@@ -119,7 +128,9 @@ export interface NpcConversation {
     role?: string;
     service: TownService | null;
     /** Somebody who would come with the party, if asked. */
-    recruit?: { name: string; race: string; className: string };
+    recruit?: { name: string; race: string; className: string; character?: Character };
+    /** The cell they stand on. */
+    at?: { x: number; y: number };
 }
 
 interface NpcPanelProps {
@@ -147,21 +158,9 @@ const priceLabel = (price: Price) => formatPrice(price);
  * rather than here because the tactical map learned the same lesson first.
  */
 const useDoneKeys = (onDone: () => void): void => {
+    useEscape(onDone);
     useEffect(() => {
         const handle = (event: KeyboardEvent) => {
-            /*
-             * Escape, too — Help has always said it closes whatever is open, and a conversation
-             * did not. No button claims Escape, so it needs no guard but these: a dropdown or a
-             * text box uses it to back out of itself, and another panel may have taken it.
-             */
-            if (event.key === 'Escape') {
-                const target = event.target instanceof Element ? event.target : null;
-                if (event.defaultPrevented || target?.closest('select, input, textarea')) return;
-                event.preventDefault();
-                onDone();
-                return;
-            }
-
             if (event.key !== 'Enter' && event.key !== ' ') return;
             if (isClaimedElsewhere(event)) return;
 
@@ -210,24 +209,30 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
 
     /** Everything true of standing here, for the hand-in rule. */
     const here = useMemo(
-        () => ({ locationId: town.locationId, roles: conversation.role ? [conversation.role] : [] }),
-        [town.locationId, conversation.role]
+        () => ({
+            locationId: town.locationId, roles: conversation.role ? [conversation.role] : [], name: conversation.name, isHere: town.isHere
+        }),
+        [town.locationId, conversation.role, conversation.name, town.isHere]
     );
 
     /**
      * What this person has going, and what they are waiting on.
      *
-     * Matched on **trade**, because a settlement’s people are derived from its seed and a
-     * job bound to one of them by id would break the moment the town grew a quarter. The
-     * reeve is the reeve.
+     * Matched on the **trade**, because a settlement’s people are derived from its seed and a
+     * job bound to one of them by id would break the moment the town grew a quarter — and, of two
+     * of a trade, on the name: the job is that one’s, as long as they are about.
      */
+    const { isHere } = town;
     const offers = useMemo(
         () => town.quests.filter(quest =>
             quest.status === 'offered'
             && quest.giver.locationId === town.locationId
-            && quest.giver.role === conversation.role),
-        [town.quests, town.locationId, conversation.role]
+            && quest.giver.role === conversation.role
+            && (quest.giver.name === conversation.name || !isHere?.(quest.giver.name))),
+        [town.quests, town.locationId, conversation.role, conversation.name, isHere]
     );
+
+    const talk = town.talk?.(conversation) ?? null;
 
     const owed = useMemo(
         () => town.quests.filter(quest => canHandIn(quest, here)),
@@ -454,21 +459,23 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
         <div className="npc-overlay" role="dialog" aria-modal="true" aria-label={conversation.name}>
             <div className="npc-panel">
                 <header className="npc-head">
-                    <Picture
-                        svg={npcPortrait(conversation.name, conversation.role)}
-                        className="member-avatar large"
-                    />
+                    {/* Whoever might come along has their own face already, the one they keep in the party. */}
+                    {conversation.recruit?.character
+                        ? <CharacterPortrait character={conversation.recruit.character} className="member-avatar large" />
+                        : <Picture svg={npcPortrait(conversation.name, conversation.role)} className="member-avatar large" />}
                     <div>
                         <h3>{conversation.name}</h3>
                         <span className="npc-title">{conversation.title}</span>
                     </div>
                     <span className="npc-purse" title="The party's purse">
-                        {priceLabel(town.purse)}
+                        Your purse {priceLabel(town.purse)}
                     </span>
                     <Button variant="secondary" size="small" onClick={onClose}>Done</Button>
                 </header>
 
                 <p className="npc-line">&ldquo;{conversation.line}&rdquo;</p>
+
+                {talk && <TalkPanel key={conversation.markerId} talk={talk} />}
 
                 {/*
                   * An offer, never a fact. Somebody used to join the moment the conversation
@@ -477,8 +484,8 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
                 {conversation.recruit && onRecruit && (
                     <div className="npc-work npc-recruit">
                         <p>
-                            {conversation.recruit.name} would come with you —
-                            a {conversation.recruit.race.toLowerCase()} {conversation.recruit.className.toLowerCase()}.
+                            {conversation.recruit.name} would come with you:
+                            {' '}{withArticle(`${conversation.recruit.race} ${conversation.recruit.className}`.toLowerCase())}.
                         </p>
                         <Button variant="primary" size="small" onClick={onRecruit}>
                             Ask {conversation.recruit.name} to join you
@@ -566,7 +573,7 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
                     </div>
                 )}
 
-                {service && <p className="npc-note">{service.note}</p>}
+                {service && <p className="npc-note">{saidOf(service.note, conversation)}</p>}
 
                 {/* Who carries what is bought. Only shown when there is a choice to make. */}
                 {service && (service.kind === 'shop') && town.members.length > 1 && (
@@ -694,7 +701,7 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
                                                         : 'That is beyond the purse.');
                                                 }}
                                             >
-                                                {owned ? 'Owned' : priceLabel(price)}
+                                                {owned ? 'Owned' : `Buy ${priceLabel(price)}`}
                                             </Button>
                                         </li>
                                     );
@@ -725,7 +732,7 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
                                                 disabled={left <= 0 || !canPay(town.purse, entry.price)}
                                                 onClick={() => buy(entry)}
                                             >
-                                                {priceLabel(entry.price)}
+                                                Buy {priceLabel(entry.price)}
                                             </Button>
                                         </li>
                                     );
@@ -749,7 +756,7 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
                                             size="small"
                                             onClick={() => sell(entry.item, entry.offer)}
                                         >
-                                            {priceLabel(entry.offer)}
+                                            Sell {priceLabel(entry.offer)}
                                         </Button>
                                     </li>
                                 ))}
@@ -855,7 +862,7 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
                                                         : 'Not enough coin.')}
                                                 onClick={() => takeLesson(spell)}
                                             >
-                                                {priceLabel(cost)}
+                                                Learn {priceLabel(cost)}
                                             </Button>
                                         </li>
                                     );
@@ -968,7 +975,7 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
                   * A line that contradicts the panel it is printed on is worse than no
                   * line, because it teaches the player to stop reading them.
                   */}
-                {!service && !hasGuild && !hasForge && offers.length === 0
+                {!talk && !service && !hasGuild && !hasForge && offers.length === 0
                     && owed.length === 0 && (
                     <p className="panel-note">
                         They have nothing to sell and nowhere to be. Worth the greeting all the

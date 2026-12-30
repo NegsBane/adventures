@@ -115,7 +115,7 @@ it('warns of a raid while the party is away, holds it for the party, and brings 
 
     expect(await table.press(/Show your bases/, 'open the overview')).toBe(true);
     expect(await table.settle(/Raid due: raiders, how many unknown, waiting for the party to come back/, 5_000)).toBe(true);
-    expect(await table.press(/✕/, 'close the overview')).toBe(true);
+    expect(await table.press(/^Close$/, 'close the overview')).toBe(true);
 
     /* ---- In: the soldiers come ---- */
     await table.settle(new RegExp(`Enter ${base.name}`), 10_000);

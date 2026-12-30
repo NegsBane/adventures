@@ -59,15 +59,30 @@ export const carriedRadius = (who: Character, items: Item[]): number => {
 };
 
 /**
- * Whether a map is dark at all.
+ * What a place is, by its map: under the sky, or under the ground.
  *
- * A dungeon is; a town and the open country are not. Read off the location rather than
- * stored, because it is a fact about *where this is* rather than about this run — and a
- * stored copy is a copy that can go stale.
+ * A map may say so itself (`MapInstance.underground`): a base's layer does. Any other is asked what
+ * it is. A dungeon and the calling-house go down from their first floor, and a gaol is walls all
+ * around. A town's quarters are numbered as a dungeon's floors are and lie side by side under the sky.
+ * Everywhere else, the first floor is where one walks in from outside and what is below it is a cellar.
+ *
+ * Asked the other way round, "anything but a city is dark", every place somebody added was a cave
+ * until it was named here: the square where a run begins, a camp by the road and the open country
+ * all were, and searching the square in full sun was "in the dark".
  */
-export const isUnderground = (map: MapInstance): boolean =>
-    /* A map that says for itself — a base's layer does (`MapInstance.underground`). */
-    map.underground ?? !map.locationId.startsWith('loc_city');
+const GOES_DOWN = /^loc_dungeon|^loc_poi|^gaol$/;
+export const isUnderground = (map: Pick<MapInstance, 'underground' | 'locationId' | 'level'>): boolean =>
+    map.underground ?? (GOES_DOWN.test(map.locationId) || (map.level > 0 && !map.locationId.startsWith('loc_city')));
+
+/** Whether the party is only passing through: a camp by the road, or wherever it was waylaid. */
+const byTheRoad = (map: Pick<MapInstance, 'locationId'>): boolean => map.locationId === 'camp' || map.locationId === 'wilderness';
+
+/**
+ * Whether night falls on a map as its clock goes on: under the sky, where the party stays. On the
+ * road the day is the calendar's, a camp has its fire, and the clock of the last town means nothing.
+ */
+export const keepsHours = (map: Pick<MapInstance, 'underground' | 'locationId' | 'level'>): boolean =>
+    !isUnderground(map) && !byTheRoad(map);
 
 /* ---- Night in town -------------------------------------------------------- */
 

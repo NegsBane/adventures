@@ -17,15 +17,22 @@
  * - **`X`** stops whatever is going on, innermost first: the job, building as you pass, placing,
  *   a plan looked at (cancelled), the marks. **`B`** opens the build window.
  *
- * The rules are untouched: every stroke is the same `work` a click would put in, from beside
- * the tile, an action of the base's clock each.
+ * ## How far
+ *
+ * All of it goes to the tile the player looks at, up to twelve meters off. The party works on what
+ * is within two tiles and not behind a wall (`Sites.inReach`); what is further off is planned or marked with the same
+ * key, and worked once the party comes near. So `E` always does something, and nobody has to stand
+ * right before a tile to begin with it.
+ *
+ * The rules are untouched: every stroke is the same `work` a click would put in, an action of the
+ * base's clock each.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CellType, Position } from '../../room-editor/types/Room';
 import { MapInstance } from '../../world/types/World';
-import { firstInReach, rowBetween, Site, stride } from '../../bases/utils/Sites';
-import { Aim, dialogIsOpen, GroundMark, MARK_COLORS } from '../../live-world';
+import { Closes, firstInReach, inReach, LIVE_REACH, REACH, rowBetween, Site, stride } from '../../bases/utils/Sites';
+import { Aim, AimHere, dialogIsOpen, GroundMark, MARK_COLORS } from '../../live-world';
 import { isClaimedElsewhere } from '../../../shared/utils/KeyTargets';
 import { PlacingMode, workCard, WorkCardView } from '../utils/WorkCard';
 
@@ -58,7 +65,10 @@ export interface PlacingWork {
     name: string;
     mode: PlacingMode;
     work: (position: Position) => 'working' | 'built' | 'removed' | 'refused' | 'away';
-    aim: (position: Position) => Aim;
+    /** What it would take there; `far`: only planned there for now, which asks less. */
+    aim: (position: Position, far?: boolean) => Aim;
+    /** What else to know of the tile looked at: what a roof takes, while walls and floors go down. */
+    hint?: (position: Position) => string | null;
     onStop: () => void;
     /** Its cost, how many there is enough for, and its work. Not for taking down or stamping. */
     summary?: { cost: Array<{ text: string; short: boolean }>; enough: number | null; work: string };
@@ -99,7 +109,7 @@ export const MARK_REACH = 2;
  * `null` when there was nothing to do. Only marks close to the party are looked at, so a long
  * list costs nothing while the party is elsewhere.
  */
-export const strokeOnMarks = (marks: string[], party: Position[], clearing: Pick<ClearingWork, 'canClear' | 'nextTile' | 'work' | 'waits'>): {
+export const strokeOnMarks = (marks: string[], party: Position[], clearing: Pick<ClearingWork, 'canClear' | 'nextTile' | 'work' | 'waits'>, reach = REACH, closes?: Closes): {
     at: Position; marks: string[]; result: 'working' | 'cleared' | 'refused' | 'halted';
 } | null => {
     const gone = new Set<string>();
@@ -113,7 +123,7 @@ export const strokeOnMarks = (marks: string[], party: Position[], clearing: Pick
             continue;
         }
         const at = clearing.nextTile?.(target) ?? target;
-        if (!firstInReach([at], party)) continue;
+        if (!inReach(party, at, reach, closes)) continue;
         const result = clearing.work(at);
         if (result === 'away') continue;
         if (result === 'refused' || result === 'halted' || (result === 'cleared' && at.x === target.x && at.y === target.y)) gone.add(key);
@@ -136,8 +146,12 @@ export const useBaseWork = (options: {
     stopJob: () => void;
     /** A stroke was put into a tile: for the swing and the dust. */
     onStroke: (at: Position) => void;
+    /** Where what is being placed would go, as the frame on the ground has it (`live-world/utils/Aiming.ts`). */
+    aimHere?: (target: Position) => AimHere;
+    /** What nobody works through (`Sites.closesOn`). */
+    closes?: Closes;
 }) => {
-    const { live, map, inCombat, job, clearing, planned, placing, onOpenBuild, hazardHints, stopJob, onStroke } = options;
+    const { live, map, inCombat, job, clearing, planned, placing, onOpenBuild, hazardHints, stopJob, onStroke, aimHere, closes } = options;
     const [aimed, setAimed] = useState<Position | null>(null);
     const [marks, setMarks] = useState<string[]>([]);
     const [following, setFollowing] = useState(false);
@@ -157,8 +171,8 @@ export const useBaseWork = (options: {
 
     const party = useMemo(() => (map?.entities ?? []).filter(one => one.faction === 'party' && !one.incapacitated).map(one => one.position), [map]);
 
-    const latest = useRef({ clearing, planned, placing, party, marks, following, aimed, job, rowFrom, onOpenBuild, stopJob, onStroke });
-    latest.current = { clearing, planned, placing, party, marks, following, aimed, job, rowFrom, onOpenBuild, stopJob, onStroke };
+    const latest = useRef({ clearing, planned, placing, party, marks, following, aimed, job, rowFrom, onOpenBuild, stopJob, onStroke, closes });
+    latest.current = { clearing, planned, placing, party, marks, following, aimed, job, rowFrom, onOpenBuild, stopJob, onStroke, closes };
 
     const follow = useCallback(() => {
         skipped.current.clear();
@@ -175,7 +189,7 @@ export const useBaseWork = (options: {
             setTick(count => count + 1);
             if (dialogIsOpen() || !now.clearing) return;
 
-            const cleared = strokeOnMarks(now.marks, now.party, now.clearing);
+            const cleared = strokeOnMarks(now.marks, now.party, now.clearing, LIVE_REACH, now.closes);
             if (cleared) {
                 if (cleared.marks.length !== now.marks.length) setMarks(cleared.marks);
                 if (cleared.result !== 'refused') now.onStroke(cleared.at);
@@ -190,7 +204,7 @@ export const useBaseWork = (options: {
                 setFollowing(false);
                 return;
             }
-            const at = firstInReach(plans, now.party);
+            const at = firstInReach(plans, now.party, LIVE_REACH, now.closes);
             if (!at) return;
             const result = now.planned.work(at);
             if (result === 'refused') skipped.current.add(keyOf(at));
@@ -199,6 +213,11 @@ export const useBaseWork = (options: {
         }, STROKE_MS);
         return () => window.clearTimeout(timer);
     }, [active, busy, waiting, tick]);
+
+    /** Marks one tile to be cleared, by the key that would have cleared it from near by. */
+    const mark = useCallback((at: Position) => {
+        setMarks(before => (before.includes(keyOf(at)) ? before : [...before, keyOf(at)]));
+    }, []);
 
     /* ---- Rows ---- */
     const row = useMemo((): Position[] => {
@@ -263,7 +282,7 @@ export const useBaseWork = (options: {
         planned?.ghosts.forEach((ghost, key) => out.push({ key, color: MARK_COLORS.planned, ...(planned.at(atKey(key)) !== null ? { shows: ghost.cell } : {}) }));
         marks.forEach(key => out.push({ key, color: MARK_COLORS.wanted }));
         row.forEach(at => {
-            const aim = placing?.aim(at);
+            const aim = placing?.aim(at, true);
             if (aim) out.push({ key: keyOf(at), color: aim.fits ? MARK_COLORS.rowFits : MARK_COLORS.rowRefused });
         });
         return out;
@@ -275,15 +294,17 @@ export const useBaseWork = (options: {
         const site = aimed && !placing
             ? planned?.site?.(aimed) ?? (clearing?.site?.(aimed) ? { kind: 'clear' as const, site: clearing.site(aimed)! } : null)
             : null;
-        const aim = aimed && placing ? placing.aim(aimed) : null;
+        const aim: (Aim & { far?: boolean }) | null = aimed && placing ? aimHere?.(aimed) ?? placing.aim(aimed) : null;
+        const far = !!aimed && !inReach(party, aimed, LIVE_REACH, closes) && !party.some(one => stride(one, aimed) === 0);
         return workCard({
             placing: placing ? {
                 name: placing.name, mode: placing.mode, summary: placing.summary,
-                aim: aim ? { fits: aim.fits, why: aim.why } : null,
+                aim: aim ? { fits: aim.fits, why: aim.why, far: aim.far } : null,
+                hint: aimed ? placing.hint?.(aimed) ?? null : null,
                 built: aimed ? placing.built?.(aimed) ?? null : null
             } : null,
             job: job ? { what: job.what, kind: job.kind, site: jobAt ? planned?.site?.(jobAt)?.site ?? clearing?.site?.(jobAt) ?? null : null } : null,
-            site,
+            site: site ? { ...site, far } : null,
             warning: aimed && site?.kind === 'clear' ? hazardHints?.get(keyOf(aimed)) : undefined,
             marked: !!aimed && marks.includes(keyOf(aimed)),
             like: aimed && site?.kind === 'clear' ? clearing?.like?.(aimed).length ?? 1 : 1,
@@ -292,7 +313,7 @@ export const useBaseWork = (options: {
             row: row.length > 0 ? row.length : 0,
             canBuild: !!onOpenBuild
         });
-    }, [active, aimed, placing, planned, clearing, job, jobAt, marks, following, row, onOpenBuild, hazardHints]);
+    }, [active, aimed, placing, planned, clearing, job, jobAt, marks, following, row, onOpenBuild, hazardHints, aimHere, party, closes]);
 
     return {
         /** For `LivePlace`: told the tile the leader looks at. */
@@ -302,6 +323,7 @@ export const useBaseWork = (options: {
         card,
         marks,
         following,
+        mark,
         /** `E` was pressed on a tile while something is placed: a row starts from here. */
         placedAt: setRowFrom,
         /** `E` was pressed on a planned tile: the party goes on with those it passes. */

@@ -85,6 +85,9 @@ const EVERY_TOPIC: HelpTopic[] = [
             + 'past, so nobody has to wait beside a tree. **X** stops whatever is going on.',
             'On a boat, **E** at the helm lets go of it, and you can walk about the deck. If '
             + 'somebody goes overboard, swim to the hull and climb with **E**.',
+            'What to do next stands under the date, and a light in the country shows the way there; '
+            + 'in a town it leads to whoever you have to speak to. **Lead the way**, on the Work card, '
+            + 'puts it out, or lights it for another job.',
             'Press **Escape** to have the mouse back; the world waits until you click it again. '
             + 'The **☰** menu, under **Settings**, has the mouse, the sound and the picture, and '
             + 'turns the live world off for those who would rather play on the flat map, in turns.'
@@ -102,6 +105,7 @@ const EVERY_TOPIC: HelpTopic[] = [
             ['F', 'Throw the spell that is ready'],
             ['1 to 9', 'The spells and things on the bar'],
             ['E', 'Use, speak, help up, climb, ride'],
+            ['T', 'Try a skill: a list opens, and a number picks from it'],
             ['Q and Z', 'Be the next or the previous member'],
             ['H', 'Whistle for your horse'],
             ['B', 'Put to sea, or land; at your base, build'],
@@ -170,6 +174,9 @@ const EVERY_TOPIC: HelpTopic[] = [
             'The **Try** row on the action bar lists what the thing beside you could have a '
             + 'skill used on it. Choose what you are trying and what you are trying it with, '
             + 'then click what you are trying it on.',
+            'In the live world, **T** opens the same list and a number picks from it, so the mouse stays '
+            + 'with the world. There is nothing to click: it is tried on what lies ahead of you, on what '
+            + 'is close by, or on whoever needs it most, yourself included. The buttons show the same keys.',
             'Most things can be attempted by more than one skill. A trap will yield to steady '
             + 'hands or to understanding how it was built, and a party that brought neither '
             + 'specialist is still allowed to try with whoever they have.',
@@ -226,6 +233,8 @@ const EVERY_TOPIC: HelpTopic[] = [
             + 'and begins another.',
             'Switching is instant and nothing is lost either side of it — the run you left is '
             + 'exactly where you left it, down to the round of the fight you were in.',
+            'The game begins on its **title page**, where you go on with the last game, open another '
+            + 'or begin a new one. The last lines of the log are kept with each.',
             'Starting a new game does not touch the old one. Deleting one asks first, and '
             + 'then it is gone: the party, its world and everything that happened in it.',
             'The same **☰** opens **Settings**: whether random encounters happen on the road '
@@ -245,7 +254,7 @@ const EVERY_TOPIC: HelpTopic[] = [
         ],
         keys: [
             ['F1', 'Help — this panel, opened at wherever you are'],
-            ['Escape', 'Close whatever is open'],
+            ['Escape', 'Close whatever is open, the window on top first'],
             ['Arrow keys', 'Walk, on the overworld and on a map'],
             ['Enter', 'On the flat map: go into the town or dungeon you are standing on, or harvest the resource there; leave by the way out you are standing on'],
             ['Tab or I', 'Open the sheet of whoever is acting (I closes it again; inside it, Tab moves between controls)']

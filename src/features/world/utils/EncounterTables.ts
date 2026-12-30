@@ -19,6 +19,7 @@ import { Biome, BIOMES } from '../types/Biome';
 import { Season } from '../types/Weather';
 import { Rng } from '../../../shared/utils/Rng';
 import { pickByThreat } from './Threat';
+import { belongsIn } from './Habitat';
 
 /** Biome encounter tag → monster race categories. */
 const TAG_TO_CATEGORIES: Record<string, string[]> = {
@@ -54,15 +55,17 @@ const inSeason = (race: Race, season?: Season): boolean =>
  * A race kept to other seasons (`Race.seasons`) is left out, which is how the Frozen Dead
  * walk only in winter. If that ever empties a table, the fallback pool answers, so no road is
  * ever left with nothing on it.
+ *
+ * What needs water is left out where there is none (`Habitat.belongsIn`), whatever tag brought it.
  */
 export const racesForBiome = (biome: Biome, extraTags: string[] = [], season?: Season, hour?: 'day' | 'night'): Race[] => {
     const categories = [...BIOMES[biome].encounterTags, ...extraTags]
         .flatMap(tag => TAG_TO_CATEGORIES[tag] ?? []);
 
-    const candidates = byHour(racesInCategories([...new Set(categories)]).filter(race => inSeason(race, season)), hour);
-    return candidates.length > 0
-        ? candidates
-        : byHour(racesInCategories(FALLBACK_CATEGORIES).filter(race => inSeason(race, season)), hour);
+    const here = (names: string[]): Race[] =>
+        byHour(racesInCategories(names).filter(race => inSeason(race, season) && belongsIn(race, biome)), hour);
+    const candidates = here([...new Set(categories)]);
+    return candidates.length > 0 ? candidates : here(FALLBACK_CATEGORIES);
 };
 
 /**

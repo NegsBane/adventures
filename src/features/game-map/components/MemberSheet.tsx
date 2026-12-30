@@ -63,8 +63,8 @@ import {
 import { transferItem, TransferResult } from '../../party/utils/Sharing';
 import type { Tracked } from '../../gathering/utils/Tracking';
 import { isCoin, coinWorth, asPrice } from '../../items/utils/Coin';
-import { Button } from '../../../shared';
-import { CharacterFigure } from '../../sprites/components/CharacterFigure';
+import { Button, useEscape } from '../../../shared';
+import { CharacterPortrait } from '../../sprites/components/CharacterPortrait';
 import { figureOf, figureSexOf } from '../../sprites/utils/Figures';
 import { CraftingTab } from '../../crafting/components/CraftingTab';
 import { readItem } from '../../crafting/utils/ItemReading';
@@ -126,6 +126,8 @@ interface MemberSheetProps {
      * (`bases/utils/StoreHolder.ts`). A change to it is handed to `onChange`, not saved as a member.
      */
     craftingStore?: { holder: Character; onChange: (holder: Character) => void };
+    /** Writes how a piece of work went into the log, where it can still be read once this is closed. */
+    onSay?: (text: string, succeeded: boolean) => void;
 }
 
 const ATTRIBUTE_LABELS: Array<[keyof Character['attributes'], string]> = [
@@ -186,8 +188,9 @@ const TABS: Array<[Tab, string]> = [
 
 export const MemberSheet: React.FC<MemberSheetProps> = ({
     member, party, items, purse, onCharacterChange, onCoinFound, onClose, inCombat = false,
-    conveyances, onConveyance, trackedResource, onTrackResource, craftingStore
+    conveyances, onConveyance, trackedResource, onTrackResource, craftingStore, onSay
 }) => {
+    useEscape(onClose);
     const [tab, setTab] = useState<Tab>('sheet');
     const [notice, setNotice] = useState<string | null>(null);
 
@@ -669,16 +672,10 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
         <div className="npc-overlay" role="dialog" aria-modal="true" aria-label={member.name}>
             <div className="member-sheet">
                 <header className="npc-head">
-                    {figureOf(member) ? (
-                        <div className="member-avatar large member-figure" aria-hidden="true">
-                            <CharacterFigure character={member} tile={56} />
-                        </div>
-                    ) : (
-                        <div
-                            className="member-avatar large"
-                            dangerouslySetInnerHTML={{ __html: member.avatar.imageData }}
-                        />
-                    )}
+                    {/* A span: the head's own rule stretches the first `div` in it over the whole row. */}
+                    <span className="sheet-portrait" aria-hidden="true">
+                        <CharacterPortrait character={member} className="portrait-fill" />
+                    </span>
                     <div>
                         <h3>{member.name}</h3>
                         <span className="npc-title">
@@ -1576,6 +1573,7 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
                             onCharacterChange={changed => (craftingStore && changed.id === craftingStore.holder.id
                                 ? craftingStore.onChange(changed)
                                 : onCharacterChange(changed))}
+                            onSay={onSay}
                             inCombat={inCombat}
                         />
                     )}

@@ -32,6 +32,8 @@ import { MapEntity, MapInstance } from '../../world/types/World';
 import { Rng } from '../../../shared/utils/Rng';
 import { monsterRoster, isGargantuan } from '../../character-builder/data/Roster';
 import { tierOf } from '../../world/utils/Threat';
+import { waterNeedOf } from '../../world/utils/Habitat';
+import { counted, withArticle } from '../../../shared/utils/Words';
 import { createMonster } from './Spawning';
 import { MapGrid } from './MapGrid';
 import { Combatant, TurnState } from './TurnManager';
@@ -63,6 +65,8 @@ export const kinFor = (
         race.id !== summoner?.id
         /* Never something four cells big, which would have nowhere beside the summoner to stand. */
         && !isGargantuan(race)
+        /* Nor a ghost whale out of a barrow's floor: what lives in water comes only to one that lives there too. */
+        && (waterNeedOf(race) !== 'lives' || (summoner !== undefined && waterNeedOf(summoner) === 'lives'))
         && (words.test(race.name)
             || (race.specialAbilities ?? []).some(ability => words.test(ability))));
 };
@@ -179,14 +183,14 @@ export const summonBeside = (options: {
     });
 
     const said = [...named.entries()]
-        .map(([race, count]) => (count === 1 ? `a ${race}` : `${count} ${race}s`))
+        .map(([race, count]) => (count === 1 ? withArticle(race) : counted(count, race)))
         .join(' and ');
 
     return {
         instance: { ...instance, entities: [...instance.entities, ...entities] },
         arrivals,
         entities,
-        lines: [`${said} answers.`]
+        lines: [`${said.charAt(0).toUpperCase()}${said.slice(1)} ${arrivals.length === 1 ? 'answers' : 'answer'}.`]
     };
 };
 

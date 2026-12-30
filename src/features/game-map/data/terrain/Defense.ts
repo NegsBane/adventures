@@ -28,6 +28,18 @@ export const WATCHTOWER = variants(GROUND, `
 `, `<path d="M18 4 V0.5 L22 1.5 L18 2.5" fill="#c23a3a" stroke="#4a2018" stroke-width="0.3"/>`,
 `<circle cx="11" cy="6" r="0.9" fill="#f2c94c"/>`);
 
+/** A stone tower on four piers, an arch between them, battlements round the top under a roof of shingles. */
+export const STONE_WATCHTOWER = variants(GROUND, `
+    <path d="M6 28 V12 H24 V28 H19 V20 A4 4 0 0 0 11 20 V28 Z" fill="#9aa0a6" stroke="#4d5258" stroke-width="0.7"/>
+    <path d="M6 16 H24 M6 20 H10.5 M19.5 20 H24 M6 24 H11 M19 24 H24 M12 12 V16 M18 12 V16 M9 16 V20 M21 16 V20" stroke="#6d7379" stroke-width="0.5" fill="none"/>
+    <path d="M5 12 V7.5 H8 V9.5 H11 V7.5 H14 V9.5 H16 V7.5 H19 V9.5 H22 V7.5 H25 V12 Z" fill="#b1b6bb" stroke="#4d5258" stroke-width="0.6"/>
+    <path d="M8 7.5 V4 M22 7.5 V4" stroke="#6b4423" stroke-width="1.1"/>
+    <path d="M4.5 4.5 L15 0.5 L25.5 4.5 Z" fill="#7a5a3a" stroke="#4a3220" stroke-width="0.5"/>
+    <g stroke="#c9a86a" stroke-width="0.6"><line x1="20.5" y1="9" x2="20.5" y2="28"/><line x1="23" y1="9" x2="23" y2="28"/>
+        <line x1="20.5" y1="13" x2="23" y2="13"/><line x1="20.5" y1="18" x2="23" y2="18"/><line x1="20.5" y1="23" x2="23" y2="23"/></g>
+`, `<path d="M15 4 V0.5 L19 1.5 L15 2.5" fill="#c23a3a" stroke="#4a2018" stroke-width="0.3"/>`,
+`<circle cx="15" cy="10.8" r="0.9" fill="#f2c94c"/>`);
+
 /** A sentry box: a little roofed shelter of planks, open at the front, a spear leant by it. */
 export const GUARD_POST = variants(GROUND, `
     <path d="M7 27 V10 L15 5 L23 10 V27 Z" fill="#8a6440" stroke="#4a3220" stroke-width="0.7"/>

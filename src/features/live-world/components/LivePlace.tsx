@@ -10,30 +10,31 @@ import { TOWN_DAY } from '../../game-map/utils/Light';
 import { Spell } from '../../magic/types/Spell';
 import { hashSeed } from '../../../shared/utils/Rng';
 import { Player, useLiveCast } from '../hooks/useLiveCast';
+import { useLiveRaid } from '../hooks/useLiveRaid';
 import { usePause } from '../hooks/useStageUp';
 import { useTasks } from '../hooks/useTasks';
-import { homesOf } from '../utils/Homes';
-import { anchorBeyond, fromStage, GroundMark, Layout, layoutChanges, layoutOf, MARK_COLORS, marksOrder, placeOrder, Spot, spotsOf, toStage, openToSky } from '../utils/Places';
+import { townOf, withYards } from '../utils/Yards';
+import { fromStage, GroundMark, Layout, layoutChanges, layoutOf, MARK_COLORS, marksOrder, placeOrder, Spot, spotsOf, toStage, openToSky } from '../utils/Places';
+import type { AimHere } from '../utils/Aiming';
+import type { WorkKind } from '../types';
 import { createArrival } from '../utils/Arrival';
 import { withThoseAway } from '../utils/Company';
-import { lookOfTownsperson } from '../utils/Looks';
+import { mannerOf } from '../utils/LiveCombat';
+import { isDefender } from '../../bases/utils/Defenders';
+import { Siege } from '../../bases/utils/RaiderObjectives';
+import { lookOfCharacter, lookOfTownsperson } from '../utils/Looks';
 import { stage } from '../utils/Stage';
 import type { Country } from '../utils/Country';
 import { listenForGains } from '../../game-map/utils/Gains';
 import { floatOrders } from '../utils/Floats';
+import { useGuideOnStage } from '../hooks/useGuide';
+import { useWalkAlong } from '../hooks/useWalkAlong';
+import { Breath } from './Breath';
 import { LiveCanvas } from './LiveCanvas';
+import { Waiting } from './Waiting';
 
 /** What else can be done with a cell close by: a base's work, a bed, a waypoint. */
 export interface Offer { label: string; run: () => void }
-/** The cells something would take if it went where the leader looks, and whether it can. */
-export interface Aim {
-    cells: Position[];
-    fits: boolean;
-    /** Why it cannot go there, said as the work itself would say it. */
-    why?: string | null;
-    /** The kind of cell each of them would become, to show it standing there before it is built. */
-    shows?: Array<string | undefined>;
-}
 
 interface LivePlaceProps {
     play: PlaySessionState;
@@ -53,15 +54,18 @@ interface LivePlaceProps {
     onLeave?: () => void;
     stationed?: Map<string, StationedFigure>;
     onSpeak?: (characterId: string) => void;
-    offerAt?: (position: Position) => Offer | null;
-    /** While something is being placed: what a cell close by would show. */
-    aimAt?: (position: Position) => Aim;
+    /** While something is placed, with where it would go (`aimAt`). */
+    offerAt?: (position: Position, aim?: AimHere) => Offer | null;
+    /** While something is being placed: what a cell the leader looks at would show (`utils/Aiming.ts`). */
+    aimAt?: (position: Position) => AimHere;
     /** Cells with a frame on the ground: what is planned there, what is broken. */
     marked?: { planned: string[]; broken: string[]; more?: GroundMark[] };
     /** Told the cell the leader looks at, whenever it is another one: where what is placed would go. */
     onAim?: (at: Position | null) => void;
-    /** The cell the party works on, and when it last did: whoever is led swings at it. */
-    working?: { at: Position; tick: number } | null;
+    /** The cell the party works on, when it last did and what kind of work it is: whoever is led is seen doing it. */
+    working?: { at: Position; tick: number; kind?: WorkKind } | null;
+    /** How far off the party works, in cells (`bases/utils/Sites.LIVE_REACH`). */
+    workReach?: number;
     /** A word that rises over whoever is led: what a clear gave. */
     said?: { text: string; tick: number } | null;
     /** Shown over the picture: what can be done here, and what is being done. */
@@ -70,6 +74,8 @@ interface LivePlaceProps {
     castRef?: React.MutableRefObject<((spell: Spell) => string | null) | null>;
     /** Handed the cell the leader looks at, for skills that are tried on something. */
     aheadRef?: React.MutableRefObject<Position | null>;
+    /** A raid under way here, or raiders left over from one (`hooks/useLiveRaid.ts`). */
+    siege?: Siege | null;
 }
 
 /** How near, in cells, somebody has to be to stand on the stage, and how far before they leave it. */
@@ -98,12 +104,11 @@ const hourOf = (clock: number): number => Math.round(((7 + (clock % TOWN_DAY) / 
  */
 export const LivePlace: React.FC<LivePlaceProps> = ({
     play, map, templates, charactersById, items, townClock = 0, weather, snowy = false, country, chosen,
-    onChange, onLeave, stationed, onSpeak, offerAt, aimAt, marked, onAim, working, said, overlay, castRef, aheadRef
+    onChange, onLeave, stationed, onSpeak, offerAt, aimAt, marked, onAim, working, workReach = 1, said, overlay, castRef, aheadRef, siege
 }) => {
     /* Which map the stage has up. Another one is not standing yet: whoever is there would come on in the old. */
     const [standsFor, setStandsFor] = useState<string | null>(null);
     const standing = standsFor === map.id;
-    const [wind, setWind] = useState(1);
     const { paused, released } = usePause();
 
     /* The fighters' rest comes before their place: who joins them when a floor is first seen. */
@@ -114,7 +119,7 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
     const snow = useRef<{ mapId: string; lies: boolean } | null>(null);
     if (snow.current?.mapId !== map.id) snow.current = { mapId: map.id, lies: openToSky(map) && snowy };
     const snowed = snow.current.lies;
-    const layout = useMemo(() => layoutOf(map, templates, snowed), [map, templates, snowed]);
+    const layout = useMemo(() => withYards(map, templates, layoutOf(map, templates, snowed), snowed), [map, templates, snowed]);
     const laid = useRef<{ mapId: string; layout: Layout } | null>(null);
     /* Whether the stage has this place up yet: until then it still speaks of the one before. */
     const up = useRef(false);
@@ -133,7 +138,7 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
         } else {
             setStandsFor(null);
             up.current = false;
-            stage.tell(placeOrder(map, layout, leader?.position ?? { x: layout.minX, y: layout.minY }, { hour, weather, snow: snowed ? 1 : 0 }, homesOf(map, templates, layout), country));
+            stage.tell(placeOrder(map, layout, leader?.position ?? { x: layout.minX, y: layout.minY }, { hour, weather, snow: snowed ? 1 : 0 }, townOf(map, templates, layout).homes, country));
         }
         laid.current = { mapId: map.id, layout };
         // eslint-disable-next-line react-hooks/exhaustive-deps -- the sky has its own effect, and where the leader stands is asked only once
@@ -142,6 +147,9 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
     useEffect(() => {
         if (standing) stage.tell({ do: 'sky', hour, weather: weather ?? 'clear', snow: snowed ? 1 : 0 });
     }, [standing, hour, weather, snowed]);
+
+    /* The way to somebody, or out: asked for in the map's own cells (`utils/Guide.ts`). */
+    useGuideOnStage(map.id, standing, at => toStage(layout, at));
 
     /* ---- Who is there ---- */
     const onStage = useRef(new Set<string>());
@@ -157,13 +165,28 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
         const fighters = map.entities.flatMap((one): Player[] => {
             const character = charactersById.get(one.characterId);
             if (!character) return [];
-            if (one.faction === 'party') return [{ id: one.id, side: 'party', character, name: character.name }];
+            if (one.faction === 'party' && !isDefender(one.id)) return [{ id: one.id, side: 'party', character, name: character.name }];
             const key = `${one.position.x},${one.position.y}`;
             const crowd = crowds.get(key) ?? 0;
             crowds.set(key, crowd + 1);
+            /*
+             * Defenders hold the post they were given, and fight for the party from there; they are nobody whom
+             * the player leads. They and the raiders are there wherever the party is: a raid goes on without it.
+             */
+            if (one.faction === 'party') {
+                return [{
+                    id: one.id, side: 'party', posted: true, character, name: character.name, at: toStage(layout, one.position), crowd,
+                    armour: siege?.armour(one.characterId), roams: 1.5, sight: 20
+                }];
+            }
+            const raids = siege?.raiders.includes(one.characterId) === true;
             /* One who has just fallen lies there a while; the stage takes them away. */
-            if (!near(one.id, one.position)) return [];
+            if (!raids && !near(one.id, one.position)) return [];
+            /* What comes for a camp's fire, or waylaid the party, has seen it already. Raiders left over stand idle. */
+            const hunts = raids ? siege!.marching : map.locationId === 'camp' || map.locationId === 'wilderness';
             return [{
+                ...(raids || hunts ? { hunts } : {}),
+                ...(one.gentle ? { gentle: true } : {}),
                 id: one.id, side: one.faction === 'hostile' ? 'foes' : 'others', character, name: character.name,
                 at: toStage(layout, one.position), crowd, yaw: (hashSeed(one.id) % 628) / 100,
                 boss: character.name.includes(', '), roams: 3
@@ -173,16 +196,22 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
             const [x, y] = key.split(',').map(Number);
             const id = `npc:${key}`;
             if (!near(id, { x, y }) || !findPlacementAt(map, templates, { x, y })) return [];
-            return [{ id, side: 'others', name: person.name, ...lookOfTownsperson(person), at: toStage(layout, { x, y }), yaw: (hashSeed(key) % 628) / 100, talks: true, roams: 2 }];
+            /* Those on the streets walk up and down; whoever keeps a shop stays in it. */
+            const strolls = layout.kinds[(y - layout.minY) * layout.width + x - layout.minX] === 'path';
+            return [{ id, side: 'others', name: person.name, ...(person.companion ? lookOfCharacter(person.companion) : lookOfTownsperson(person)), at: toStage(layout, { x, y }), yaw: (hashSeed(key) % 628) / 100, talks: true, roams: strolls ? 6 : 2 }];
         });
         const posted = [...(stationed ?? [])].flatMap(([key, one]): Player[] => {
             const [x, y] = key.split(',').map(Number);
-            const id = `folk:${key}`;
-            return near(id, { x, y })
-                ? [{ id, side: 'others', character: one.character, name: one.name, at: toStage(layout, { x, y }), talks: true }] : [];
+            /* By who they are, not by where: they walk to their work in the morning and to the fire at night. */
+            const id = `folk:${one.characterId}`;
+            return near(id, { x, y }) ? [{
+                id, side: 'others', character: one.character, name: one.name, at: toStage(layout, { x, y }), talks: true,
+                /* Whoever is down lies where they are, to be seen and spoken to, and goes nowhere. */
+                ...(one.character && one.character.currentHealth <= 0 ? {} : { goes: toStage(layout, one.place ?? { x, y }), work: one.work })
+            }] : [];
         });
         return [...fighters, ...folk, ...posted];
-    }, [map, layout, charactersById, templates, play.peopleAt, stationed, leader?.position]);
+    }, [map, layout, charactersById, templates, play.peopleAt, stationed, leader?.position, siege]);
 
     /* ---- What happens ---- */
     const cells = useRef(new Map<string, Position>());
@@ -217,6 +246,16 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
         onDown: down => todo({ kind: 'down', down }),
         onLead: play.lead
     });
+    useWalkAlong(standing, players);
+
+    /* ---- A raid ---- */
+    const raiders = useMemo(() => players.filter(one => one.side === 'foes' && one.hunts !== undefined && one.character && one.character.currentHealth > 0)
+        .map(one => ({ id: one.id, name: one.name, swift: Number(mannerOf(one.character!, items, null).swift) })), [players, items]);
+    const against = players.filter(one => one.side === 'party' && one.character && one.character.currentHealth > 0).map(one => one.id);
+    const { steps } = useLiveRaid({
+        standing, paused, map, templates, siege, raiders, cells, against,
+        toStage: at => toStage(layout, at), harm: cast.harm, onSay: play.say, onBreach: play.breach
+    });
 
     const offered = useRef<{ key: string; label: string; run: () => void } | null>(null);
     const use = (what: string) => {
@@ -225,18 +264,20 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
         const at = { x, y };
         if (kind === 'who') {
             if (id === 'npc') play.searchHere(at);
-            else if (id === 'folk') onSpeak?.(stationed?.get(key)?.characterId ?? '');
+            else if (id === 'folk') onSpeak?.(what.slice('who:folk:'.length));
             else cast.helpUp(what.slice(4));
         } else if (id === 'mark') play.searchHere(at);
+        else if (id === 'way') play.takeWay(at, withThoseAway(cells.current, hidden.current, at));
         else if (id === 'board') play.readBoardAt(at);
         else if (id === 'leave') onLeave?.();
         else if (id === 'offer') {
             /* Whoever of the party stands where it goes makes room. */
             const cell = offered.current?.key.split(',').map(Number);
             const here = laid.current?.layout;
-            const aim = cell && aimed({ x: cell[0], y: cell[1] });
-            if (aim?.underfoot) return play.say('You are standing on the ground it would take. Step back first.', 'info');
-            if (here && leader && aim?.fits) {
+            const aim = cell && aimAt?.({ x: cell[0], y: cell[1] });
+            /* No key is offered where it does not fit; asked again all the same, for what has changed since. */
+            if (aim && !aim.fits) return play.say(aim.why ?? 'It cannot go there.', 'info');
+            if (here && leader && aim && !aim.far) {
                 const taken = new Set(aim.cells.map(one => `${one.x},${one.y}`));
                 map.entities.filter(one => one.faction === 'party' && one.id !== leader.id).forEach((one, i) => {
                     const at = cells.current.get(one.id);
@@ -247,20 +288,9 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
         }
     };
 
-    /** Where what is being placed would go, lying away from the leader, and never under their own feet. */
-    const under = leader?.position;
-    const aimed = useCallback((ahead: Position): (Aim & { at: Position; underfoot: boolean }) | null => {
-        const first = aimAt?.(ahead);
-        if (!aimAt || !first || !under) return null;
-        const at = anchorBeyond(under, ahead, first.cells);
-        const aim = at.x === ahead.x && at.y === ahead.y ? first : aimAt(at);
-        const underfoot = aim.cells.some(one => one.x === under.x && one.y === under.y);
-        return { ...aim, at, fits: aim.fits && !underfoot, underfoot };
-    }, [aimAt, under]);
-
     /* ---- Frames on the ground ---- */
     const framed = useRef('');
-    const frame = useCallback((ahead: Position) => {
+    const frame = useCallback((aim: AimHere | null) => {
         const here = laid.current?.layout;
         if (!here) return;
         const marks: GroundMark[] = [
@@ -269,7 +299,6 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
             ...(marked?.more ?? [])
         ];
         /* Where it fits it is shown standing there. Where it does not, something else is in its place. */
-        const aim = aimed(ahead);
         aim?.cells.forEach(({ x, y }, i) => marks.push({
             key: `${x},${y}`, color: aim.fits ? MARK_COLORS.fits : MARK_COLORS.refused, ...(aim.fits && aim.shows?.[i] ? { shows: aim.shows[i] } : {})
         }));
@@ -278,9 +307,14 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
         if (said === framed.current) return;
         framed.current = said;
         stage.tell(order);
-    }, [marked, aimed]);
+    }, [marked]);
 
-    /* What lies ahead of the leader, and whether something can be done with it. */
+    /*
+     * What the leader looks at, and whether something can be done with it: the cell the middle of the
+     * view rests on (the stage's `aim`), and without one, looking at the sky or in a stage that does
+     * not say, the cell one step ahead.
+     */
+    const viewed = useRef<Position | null>(null);
     const lookedAt = useRef<Position | null>(null);
     const lookAhead = useCallback((x: number, y: number, yaw: number) => {
         const here = laid.current?.layout;
@@ -288,11 +322,15 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
         const ahead = fromStage(here, Math.floor(x - Math.sin(yaw) * 0.75), Math.floor(y - Math.cos(yaw) * 0.75));
         const under = fromStage(here, Math.floor(x), Math.floor(y));
         if (aheadRef) aheadRef.current = ahead;
-        frame(ahead);
-        const found = [ahead, under].map(at => ({ at, offer: offerAt?.(aimed(at)?.at ?? at) ?? null })).find(one => one.offer !== null);
+        const target = viewed.current ?? ahead;
+        const aim = aimAt?.(target) ?? null;
+        frame(aim);
+        /* While something is placed the key is about that and nothing else, and only where it fits. */
+        const found = (aim ? [{ at: target, offer: aim.fits ? offerAt?.(aim.at, aim) ?? null : null }]
+            : [target, ahead, under].map(at => ({ at, offer: offerAt?.(at) ?? null }))).find(one => one.offer !== null);
         const key = found ? `${found.at.x},${found.at.y}` : '';
         /* The cell a press of the key would be about, or the one looked at. */
-        const looked = aimed(found?.at ?? ahead)?.at ?? found?.at ?? ahead;
+        const looked = found?.at ?? target;
         if (looked.x !== lookedAt.current?.x || looked.y !== lookedAt.current?.y) {
             lookedAt.current = looked;
             onAim?.(looked);
@@ -305,12 +343,12 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
         }
         if (before) stage.tell({ do: 'unspot', id: `offer:${before.key}` });
         offered.current = found?.offer ? { key, label, run: found.offer.run } : null;
-        if (found) stage.tell({ do: 'spot', id: `offer:${key}`, label, at: toStage(here, found.at), reach: 4.4 });
-    }, [offerAt, aheadRef, frame, aimed, onAim]);
+        if (found) stage.tell({ do: 'spot', id: `offer:${key}`, label, at: toStage(here, found.at), reach: Math.max(4.4, 3 + 4.3 * away(found.at, under)) });
+    }, [offerAt, aheadRef, frame, aimAt, onAim]);
 
-    const latest = useRef({ lookAhead, activeId: play.activeEntityId, stood: leader?.position });
-    latest.current = { lookAhead, activeId: play.activeEntityId, stood: leader?.position };
-    const breath = useRef(1);
+    const posed = useRef<[number, number, number] | null>(null);
+    const latest = useRef({ lookAhead, activeId: play.activeEntityId, stood: leader?.position, say: play.say });
+    latest.current = { lookAhead, activeId: play.activeEntityId, stood: leader?.position, say: play.say };
 
     useEffect(() => stage.listen(report => {
         const here = laid.current?.layout;
@@ -322,6 +360,7 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
                 offered.current = null;
                 framed.current = '[]';
                 lookedAt.current = null;
+                viewed.current = null;
                 up.current = true;
                 if (latest.current.stood) arrival.current.came(latest.current.stood, performance.now());
                 setStandsFor(laid.current?.mapId ?? null);
@@ -330,6 +369,7 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
                 if (!up.current) break;
                 const at = fromStage(here, report.x, report.y);
                 cells.current.set(report.id, at);
+                steps(report.id, at);
                 if (report.led && arrival.current.isStep(at, performance.now())) todo({ kind: 'step', at, mapId: laid.current!.mapId });
                 break;
             }
@@ -339,20 +379,25 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
                     cells.current.delete(report.id);
                 } else hidden.current.delete(report.id);
                 break;
+            case 'aim':
+                if (!up.current) break;
+                viewed.current = report.x < 0 ? null : fromStage(here, report.x, report.y);
+                if (posed.current) latest.current.lookAhead(...posed.current);
+                break;
             case 'pose':
+                posed.current = [report.x, report.y, report.yaw];
                 latest.current.lookAhead(report.x, report.y, report.yaw);
-                if (Math.abs(report.wind - breath.current) > 0.04 || (report.wind >= 1) !== (breath.current >= 1)) {
-                    breath.current = report.wind;
-                    setWind(report.wind);
-                }
                 break;
             case 'use': todo({ kind: 'use', what: report.what }); break;
+            case 'edge':
+                if (up.current) latest.current.say(report.of === 'sea' ? 'Too deep, and too far to swim.' : 'This is as far as it goes here. The way out is by a gate, or back the way the party came.', 'info');
+                break;
             case 'broke':
                 if (up.current && report.kind === 'chest') todo({ kind: 'broke', at: fromStage(here, report.x, report.y), mapId: laid.current!.mapId });
                 break;
             default: break;
         }
-    }), [todo]);
+    }), [todo, steps]);
 
     /* What the party gains rises where it was gained: over the chest, the fallen, or whoever is led (`utils/Floats.ts`). */
     useEffect(() => listenForGains(news => {
@@ -399,14 +444,17 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
     }, [standing, spots, layout]);
 
     /* ---- Work that is seen ---- */
-    /* Whoever is led swings at what the party works on, if they stand by it: not at every stroke, a swing takes its time. */
+    /*
+     * Whoever is led is seen at what the party works on, if they are near it, with the tool for it in
+     * hand: not at every stroke, a swing takes its time.
+     */
     const swung = useRef(0);
     const workedAt = working?.tick;
     useEffect(() => {
         const now = performance.now();
-        if (!working || !standing || !leader || away(working.at, leader.position) > 1 || now - swung.current < SWING_MS) return;
+        if (!working || !standing || !leader || away(working.at, leader.position) > workReach || now - swung.current < SWING_MS) return;
         swung.current = now;
-        stage.tell({ do: 'work' });
+        stage.tell({ do: 'work', ...(working.kind ? { kind: working.kind, at: toStage(layout, working.at) } : {}) });
         // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each stroke, wherever the leader stands then
     }, [workedAt]);
 
@@ -419,8 +467,8 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
     return (
         <LiveCanvas>
             {overlay}
-            {wind < 0.98 && <div className="live-wind" aria-label="Breath"><span style={{ width: `${Math.max(0, wind) * 100}%` }} /></div>}
-            {released && <div className="live-hint">The world waits. Click it to go on.</div>}
+            <Breath />
+            {released && <Waiting />}
         </LiveCanvas>
     );
 };

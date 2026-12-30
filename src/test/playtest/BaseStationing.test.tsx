@@ -40,6 +40,7 @@ jest.mock('../../features/bases/utils/BaseStorage', () => ({
     BaseStorage: jest.requireActual('./Storage').baseShelf
 }));
 
+import { turnFor } from '../../features/live-world/utils/Lands';
 import { act, renderHook, waitFor, screen, fireEvent } from '@testing-library/react';
 import { sitDown, wholeCatalogue } from './Harness';
 import { useGameSession } from '../../features/game-map/hooks/useGameSession';
@@ -89,7 +90,10 @@ const fillRun = (people: Character[]): { tile: Position; party: Party; base: Bas
     const start = buildStarterSession({ partyId: party.id, seed: 11, memberIds: party.memberIds, worldId: world.id, worldPosition: tile });
     shelf.parties.set(party.id, party);
     shelf.worlds.set(world.id, world);
-    shelf.sessions.set(start.id, { ...start, encountersOff: true, prologueRead: true, currentLocationId: null, currentLocation: null });
+    shelf.sessions.set(start.id, { ...start, encountersOff: true, prologueRead: true, currentLocationId: null, currentLocation: null,
+        /* In the morning: at night whoever is stationed is by the fire, and not where they were left (`bases/utils/Posts.ts`). */
+        roadTurn: turnFor(10, start.dayNumber, 0)
+    });
     const base = createBase({
         partyId: party.id, position: tile, biome: createChunkManager(WORLD_SEED).biomeAt(tile), worldSeed: WORLD_SEED, day: 0, bases: []
     });
@@ -219,7 +223,7 @@ it('on screen: leaves Bryn from the People panel, shows him standing there, and 
     act(() => { fireEvent.change(roleOf(), { target: { value: 'builder' } }); });
     await table.settle(new RegExp(`Bryn is now one of ${base.name}'s builders`), 5_000);
     expect(table.shows(/Role: builder/)).toBe(true);
-    expect(await table.press(/✕/, 'close the people', 2_000)).toBe(true);
+    expect(await table.press(/^Close$/, 'close the people', 2_000)).toBe(true);
     await pause(300);
 
     /* He stands on the map, named on his cell, beside the leader: so there is somebody to speak to. */

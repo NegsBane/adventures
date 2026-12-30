@@ -23,15 +23,14 @@ describe('App', () => {
     });
 
     /*
-     * A fresh mount with nothing saved lands on the new-game screen rather than on a map,
-     * which is the honest thing to assert: there is no run to draw yet.
+     * A fresh mount with nothing saved lands on the title page: a new game is the way on, and
+     * there is nothing to continue.
      */
-    it('gets past initialization to the game', async () => {
+    it('gets past initialization to the title page', async () => {
         render(<App />);
 
-        expect(await screen.findByText(
-            /No characters yet|Begin a new journey/, {}, { timeout: 8000 }
-        )).toBeInTheDocument();
+        expect(await screen.findByRole('button', { name: /New game/ }, { timeout: 8000 })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /Continue/ })).not.toBeInTheDocument();
     });
 
     /**

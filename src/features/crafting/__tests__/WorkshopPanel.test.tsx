@@ -2,7 +2,7 @@
  * Weapons, armour and materials on the Crafting tab, through the character sheet.
  */
 
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemberSheet } from '../../game-map/components/MemberSheet';
 import { PREPARE_MS } from '../utils/Kitchen';
@@ -138,6 +138,33 @@ describe('the smithy on the Crafting tab', () => {
             expect.objectContaining({ itemId: idOf('Leatherworking tools'), quantity: 1 })
         ]));
         expect(screen.getByText(/Wren makes a Leather Armor/)).toBeInTheDocument();
+    });
+
+    /* It takes two seconds, and closing the sheet in them used to stop it without a word. */
+    it('is finished at once, and said, when the sheet is closed while it is being made', () => {
+        jest.useFakeTimers();
+        jest.spyOn(Math, 'random').mockReturnValue(0.4);
+        const wren = makeCharacter({
+            id: 'wren', name: 'Wren',
+            inventoryItems: [{ itemId: idOf('Leather'), quantity: 3 }, { itemId: idOf('Leatherworking tools'), quantity: 1 }]
+        });
+        const [onCharacterChange, onSay] = [jest.fn(), jest.fn()];
+        const sheet = render(
+            <MemberSheet member={wren} party={[wren]} items={ITEMS} onCharacterChange={onCharacterChange} onSay={onSay} onClose={jest.fn()} />
+        );
+        fireEvent.click(screen.getByRole('tab', { name: 'Crafting' }));
+        fireEvent.change(screen.getByRole('combobox', { name: 'What to craft' }), { target: { value: 'armour' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Leather Armor, can be made' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Make' }));
+        expect(onCharacterChange).not.toHaveBeenCalled();
+
+        sheet.unmount();
+        expect(onSay).toHaveBeenCalledTimes(1);
+        expect(onSay).toHaveBeenCalledWith(expect.stringMatching(/Leather Armor/), expect.any(Boolean));
+        const times = onCharacterChange.mock.calls.length;
+        expect(times).toBeGreaterThan(0);
+        act(() => { jest.advanceTimersByTime(PREPARE_MS * 2); });
+        expect(onCharacterChange).toHaveBeenCalledTimes(times);
     });
 });
 

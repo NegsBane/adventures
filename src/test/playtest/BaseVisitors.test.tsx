@@ -105,11 +105,17 @@ it('sees the visitors waiting at a Holdfast, trades with the trader, hears the w
     expect(await table.settle(/Enter Alpha/, 10_000)).toBe(true);
     expect(await table.press(/^Enter Alpha$/, 'enter')).toBe(true);
     await table.settle(/Show the base map/, 10_000);
-    /* Beside the party as it comes in: spoken to, they are seen in the overview. */
+    /* Beside the party as it comes in: spoken to, whoever it is has a small window of their own, and no overview comes with it. */
     expect(await table.settle(/Speak to the (trader|wanderer)/, 10_000)).toBe(true);
     expect(await table.press(/^Speak to the (trader|wanderer)$/, 'speak to a visitor')).toBe(true);
 
+    expect(await table.settle(/Waiting (since today|\d+ days?)\./, 5_000)).toBe(true);
+    expect(table.shows(/Visitors & events/)).toBe(false);
+    expect(screen.getAllByRole('button', { name: 'Send on' })).toHaveLength(1);
+    fireEvent.click(document.querySelector('.modal-close')!);
+
     /* ---- The overview: Visitors & events ---- */
+    expect(await table.press(/Show your bases/, 'open the overview')).toBe(true);
     expect(await table.settle(/Visitors & events/, 5_000)).toBe(true);
     expect(table.shows(/Wanderer/)).toBe(true);
 

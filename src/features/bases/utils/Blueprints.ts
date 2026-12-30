@@ -29,7 +29,7 @@
 
 import { Position } from '../../room-editor/types/Room';
 import { Base, BaseBlueprint, BlueprintTile } from '../types/Base';
-import { MaterialChoice, TileRecipe, materialChoice, tileRecipe } from '../data/TileRecipes';
+import { MaterialChoice, TileRecipe, isLaid, materialChoice, tileRecipe } from '../data/TileRecipes';
 import { layerOf, parseKey, setTile, storedTile, tileKey } from './BaseTiles';
 import { Building } from './Buildings';
 import { buildRefusal } from './Construction';
@@ -201,7 +201,9 @@ export const stampBlueprint = (options: {
         const underRecipe = one.under ? tileRecipe(one.under.recipe) : undefined;
         const underChoice = underRecipe && one.under ? materialChoice(underRecipe, one.under.variant) : undefined;
         const floorFirst = underRecipe !== undefined && underChoice !== undefined && stored?.built !== underChoice.cell;
-        const why = floorFirst
+        /* Something else stands there: a floor would go under it, but what the template wants on it could not follow. */
+        const taken = floorFirst && stored?.built !== undefined && !isLaid(tileRecipe(stored.recipe ?? ''));
+        const why = taken ? 'Something is built there already.' : floorFirst
             ? planRefusal({ base, depth, position, recipe: underRecipe!, choice: underChoice!, occupied })
             : planRefusal({ base, depth, position, recipe, choice, occupied });
         if (why) {

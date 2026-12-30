@@ -26,7 +26,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { useRemembered } from '../../../shared';
+import { useEscape, useRemembered } from '../../../shared';
 
 export interface ContextTab {
     id: string;
@@ -38,9 +38,11 @@ export interface ContextTab {
 
 interface PanelMenuProps {
     tabs: ContextTab[];
+    /** A card asked for from elsewhere, as the goal's line asks for the work: another `at`, another press. */
+    wanted?: { id: string; at: number } | null;
 }
 
-export const PanelMenu: React.FC<PanelMenuProps> = ({ tabs }) => {
+export const PanelMenu: React.FC<PanelMenuProps> = ({ tabs, wanted = null }) => {
     const [menuOpen, setMenuOpen] = useState(false);
     const [pinned, setPinned] = useRemembered<string[]>('adventures.panels.pinned', []);
 
@@ -66,17 +68,35 @@ export const PanelMenu: React.FC<PanelMenuProps> = ({ tabs }) => {
             setOpen(current => current.filter(id => pinned.includes(id)));
         };
 
+        /* `pointerdown` as well: the live world keeps a press for itself, and no `mousedown` comes of it. */
         document.addEventListener('mousedown', onPointerDown);
-        return () => document.removeEventListener('mousedown', onPointerDown);
+        document.addEventListener('pointerdown', onPointerDown);
+        return () => {
+            document.removeEventListener('mousedown', onPointerDown);
+            document.removeEventListener('pointerdown', onPointerDown);
+        };
     }, [pinned]);
-
-    if (tabs.length === 0) return null;
 
     const show = (id: string) => {
         setMenuOpen(false);
         /* Opening one card replaces any other *unpinned* card; pinned ones stay put. */
         setOpen(current => [...current.filter(other => other !== id && pinned.includes(other)), id]);
     };
+
+    const wantedAt = wanted?.at;
+    useEffect(() => {
+        if (wanted) show(wanted.id);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each press
+    }, [wantedAt]);
+
+    /* Escape: the menu first, then the cards that are not pinned. */
+    const loose = open.some(id => !pinned.includes(id) && tabs.some(tab => tab.id === id));
+    useEscape(() => {
+        if (menuOpen) setMenuOpen(false);
+        else setOpen(current => current.filter(id => pinned.includes(id)));
+    }, menuOpen || loose);
+
+    if (tabs.length === 0) return null;
 
     const close = (id: string) => {
         setOpen(current => current.filter(other => other !== id));
@@ -99,7 +119,11 @@ export const PanelMenu: React.FC<PanelMenuProps> = ({ tabs }) => {
                 aria-expanded={menuOpen}
                 aria-label="Panels"
                 title="Work, market, travel and the rest"
-                onClick={() => setMenuOpen(value => !value)}
+                onClick={() => {
+                    /* The list would lie over an open card, so the card makes room. A pinned one stays. */
+                    if (!menuOpen) setOpen(current => current.filter(id => pinned.includes(id)));
+                    setMenuOpen(!menuOpen);
+                }}
             >
                 ☰
             </button>

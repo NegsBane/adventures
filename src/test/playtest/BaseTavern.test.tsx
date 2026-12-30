@@ -46,7 +46,7 @@ import { foundingRefusal, createBase } from '../../features/bases/utils/Founding
 import { setTile } from '../../features/bases/utils/BaseTiles';
 import { detectBuildings, assignPurpose } from '../../features/bases/utils/Buildings';
 import { tileRecipe } from '../../features/bases/data/TileRecipes';
-import { TOWN_WATCH } from '../../features/game-map/utils/Light';
+import { turnFor } from '../../features/live-world/utils/Lands';
 import { Season, SEASON_ORDER, DAYS_PER_SEASON } from '../../features/world/types/Weather';
 import { Base, BaseTile } from '../../features/bases/types/Base';
 import { Position } from '../../features/room-editor/types/Room';
@@ -114,7 +114,9 @@ it('keeps the harvest festival at the tavern, and stations a recruit past a full
             shelf.worlds.set(world.id, world);
             shelf.sessions.set(start.id, {
                 ...start, encountersOff: true, prologueRead: true, currentLocationId: null, currentLocation: null,
-                dayNumber: TODAY, townClock: TOWN_WATCH
+                dayNumber: TODAY,
+                /* The party brings the road's hour with it: night (`game-map/utils/RoadClock.ts`). */
+                roadTurn: turnFor(22, TODAY, 0)
             });
             shelf.bases.set(base.id, base);
         }

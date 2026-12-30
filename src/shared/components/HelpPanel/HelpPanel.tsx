@@ -16,6 +16,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { HelpScope, HelpTopic, topicsFor } from '../../data/Help';
+import { useEscape } from '../../hooks/useEscape';
 import './HelpPanel.css';
 
 interface HelpPanelProps {
@@ -47,17 +48,10 @@ export const HelpPanel: React.FC<HelpPanelProps> = ({ scope, onClose }) => {
 
     useEffect(() => {
         panelRef.current?.focus();
+    }, []);
 
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape' || event.key === 'F1') {
-                event.preventDefault();
-                onClose();
-            }
-        };
-
-        document.addEventListener('keydown', onKeyDown);
-        return () => document.removeEventListener('keydown', onKeyDown);
-    }, [onClose]);
+    /* F1 closes it as well: the page listens for that key, and it opens and closes (`App`). */
+    useEscape(onClose);
 
     const open: HelpTopic | undefined = topics.find(topic => topic.id === openId) ?? topics[0];
 

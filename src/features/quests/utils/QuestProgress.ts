@@ -484,18 +484,21 @@ export const mergeOffers = (existing: Quest[], offered: Quest[]): Quest[] => {
  * Returns the same array when nothing changes.
  *
  * @param nameOf the name of somebody in this settlement who has that trade, if anybody has.
+ * @param stays whether somebody of that name and trade is there: of two innkeepers, the one who gave
+ *   the job goes on being the one.
  */
 export const nameGivers = (
     quests: Quest[],
     locationId: string,
-    nameOf: (role: string) => string | undefined
+    nameOf: (role: string) => string | undefined,
+    stays: (role: string, name: string) => boolean = () => false
 ): Quest[] => {
     let changed = false;
 
     const next = quests.map(quest => {
         if (quest.giver.locationId !== locationId || !quest.giver.role) return quest;
         const name = nameOf(quest.giver.role);
-        if (!name || name === quest.giver.name) return quest;
+        if (!name || name === quest.giver.name || stays(quest.giver.role, quest.giver.name)) return quest;
 
         changed = true;
         const was = quest.giver.name;

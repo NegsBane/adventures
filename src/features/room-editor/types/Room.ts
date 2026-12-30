@@ -174,6 +174,7 @@ export type CellType =
     | 'vent_shaft'
     /* What holds a base against raiders (`bases/utils/Defenders.ts`, `Traps.ts`). */
     | 'watchtower'
+    | 'stone_watchtower'
     | 'guard_post'
     | 'spike_pit'
     | 'snare'
@@ -184,6 +185,9 @@ export type CellType =
     | 'base_waystone'
     /* Roads, rails and where vehicles are kept (`bases/utils/Haulage.ts`, `Vehicles.ts`). */
     | 'dirt_road'
+    /* Stairs over a rise in the ground (`game-map/utils/Relief.ts`): they turn to what there is to climb. */
+    | 'steps'
+    | 'timber_steps'
     | 'cart_track'
     | 'rail'
     | 'minecart'
@@ -375,6 +379,17 @@ export interface Room {
      * anything that is not a generated settlement.
      */
     anchor?: Position;
+    /**
+     * The buildings of a town that have a name, and where they lie on this map: what its map and its
+     * notice board call them, and lead to. Made with the town, so it is there for every old save.
+     */
+    landmarks?: Array<{ part: string; name: string; at: Position; width: number; height: number }>;
+    /**
+     * How high each cell lies, `[y][x]` as `cells`, in steps of half a meter
+     * (`game-map/utils/Relief.ts`). Absent: all of it is flat, as every map is that was made
+     * before there were heights.
+     */
+    heights?: number[][];
 }
 
 export interface RoomTemplate {
@@ -505,6 +520,7 @@ export const CELL_TYPES: Record<CellType, { name: string; symbol: string; color:
     drain: { name: 'Drainage channel', symbol: '≈', color: '#2A4A6A', walkable: true },
     vent_shaft: { name: 'Ventilation shaft', symbol: '⊞', color: '#7A5430', walkable: false },
     watchtower: { name: 'Watchtower', symbol: '♜', color: '#8A6440', walkable: true },
+    stone_watchtower: { name: 'Stone watchtower', symbol: '♜', color: '#8A8F96', walkable: true },
     guard_post: { name: 'Guard post', symbol: '⌂', color: '#8A6440', walkable: true },
     spike_pit: { name: 'Spike pit', symbol: '⩔', color: '#3A2A1A', walkable: true },
     snare: { name: 'Snare', symbol: 'ꝏ', color: '#C9A86A', walkable: true },
@@ -512,6 +528,8 @@ export const CELL_TYPES: Record<CellType, { name: string; symbol: string; color:
     rally_point: { name: 'Rally point', symbol: '⚑', color: '#C23A3A', walkable: true },
     local_waystone: { name: 'Local waypoint', symbol: '⍋', color: '#9FE2FF', walkable: false },
     base_waystone: { name: 'Base waypoint', symbol: '⩎', color: '#7FC8EF', walkable: false },
+    steps: { name: 'Stone steps', symbol: '≡', color: '#B8AD9A', walkable: true },
+    timber_steps: { name: 'Timber steps', symbol: '≡', color: '#A8784A', walkable: true },
     dirt_road: { name: 'Dirt road', symbol: '=', color: '#8A7650', walkable: true },
     cart_track: { name: 'Cart track', symbol: '≡', color: '#9A958C', walkable: true },
     rail: { name: 'Minecart rail', symbol: '╪', color: '#6B655C', walkable: true },

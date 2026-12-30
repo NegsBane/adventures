@@ -223,10 +223,14 @@ export interface TickReport {
  * Conditions tick on turns, which means they do not tick at all out of combat. A poison cannot
  * kill a party standing in a town doing nothing, and that is the right answer: the charter's
  * soft-setback rule does not want a timer running while nobody is playing.
+ *
+ * @param least what it leaves them at worst: 1 once a fight is over, so that nobody who won it dies
+ *   of it a few steps later. In a fight a poison can put somebody down like any blow.
  */
 export const tickConditions = (
     character: Character,
-    rollFn: () => number = Math.random
+    rollFn: () => number = Math.random,
+    least = 0
 ): TickReport => {
     const report: TickReport = { entries: [], damage: 0, prevented: false, downed: false };
     const active = activeConditions(character);
@@ -238,10 +242,10 @@ export const tickConditions = (
         const effect = effectOf(one);
 
         if (effect.tick) {
-            const hurt = rollDamage(effect.tick.dice, rollFn, 1);
-            character.currentHealth = Math.max(0, character.currentHealth - hurt);
+            const hurt = Math.min(rollDamage(effect.tick.dice, rollFn, 1), Math.max(0, character.currentHealth - least));
+            character.currentHealth -= hurt;
             report.damage += hurt;
-            report.entries.push(
+            if (hurt > 0) report.entries.push(
                 `${character.name} takes ${hurt} from ${one.name.toLowerCase()}.`
             );
         }

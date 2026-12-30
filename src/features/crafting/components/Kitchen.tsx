@@ -19,7 +19,8 @@
  * Asked for, and it does a job beyond decoration: the roll is made when the pot comes off, so
  * the result arrives after a beat rather than in the same instant as the click. The props are
  * read when the timer ends, not when it started, so a pack that changed in those two seconds
- * is the pack that is cooked from.
+ * is the pack that is cooked from. Whoever goes away before that has the dish at once, and the log
+ * says how it went (`hooks/useWorkInHand.ts`).
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -35,6 +36,7 @@ import {
 } from '../utils/Kitchen';
 import { describeBonuses } from '../utils/Fed';
 import { FocusToggle, IngredientSource, RecipeNav } from './RecipeNav';
+import { useWorkInHand } from '../hooks/useWorkInHand';
 import './Kitchen.css';
 
 interface KitchenProps {
@@ -45,6 +47,8 @@ interface KitchenProps {
     onCharacterChange: (character: Character) => void;
     /** A fight is on: there is no time to cook. */
     inCombat?: boolean;
+    /** Says how it went where it can be read after the sheet is closed: the log. */
+    onSay?: (text: string, succeeded: boolean) => void;
     /** The dice, for tests. */
     roll?: () => number;
     /** The *Craft* selector, from `CraftingTab`, drawn at the start of the header. */
@@ -58,21 +62,16 @@ const KINDS: Array<[RecipeKind, string]> = [['meal', 'Meals'], ['drink', 'Drinks
 const percent = (chance: number): string => `${Math.round(chance * 100)}%`;
 
 export const Kitchen: React.FC<KitchenProps> = ({
-    cook, party, items, onCharacterChange, inCombat = false, roll, selector, nav
+    cook, party, items, onCharacterChange, inCombat = false, onSay, roll, selector, nav
 }) => {
     const [onlyReady, setOnlyReady] = useState(false);
     const chosen = nav.chosen;
-    const [cooking, setCooking] = useState<Recipe | null>(null);
+    const { inHand: cooking, begin } = useWorkInHand<Recipe>(PREPARE_MS);
     const [result, setResult] = useState<{ text: string; succeeded: boolean } | null>(null);
 
     /* What the timer reads when it fires — see the note at the top. */
-    const latest = useRef({ cook, party, items, onCharacterChange, roll });
-    latest.current = { cook, party, items, onCharacterChange, roll };
-
-    const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-    useEffect(() => () => {
-        if (timer.current) clearTimeout(timer.current);
-    }, []);
+    const latest = useRef({ cook, party, items, onCharacterChange, onSay, roll });
+    latest.current = { cook, party, items, onCharacterChange, onSay, roll };
 
     const everyone = useMemo(
         () => (party.some(member => member.id === cook.id)
@@ -122,10 +121,8 @@ export const Kitchen: React.FC<KitchenProps> = ({
     const start = (one: Recipe): void => {
         if (refusal(one)) return;
         setResult(null);
-        setCooking(one);
 
-        timer.current = setTimeout(() => {
-            timer.current = null;
+        begin(one, seen => {
             const now = latest.current;
             const done = prepare({
                 cook: now.cook, party: now.party, recipe: one, items: now.items, roll: now.roll
@@ -137,9 +134,10 @@ export const Kitchen: React.FC<KitchenProps> = ({
              * The same order `MemberSheet` hands things over in.
              */
             done.changed.forEach(character => now.onCharacterChange(character));
-            setCooking(null);
-            setResult({ text: [done.entry, ...done.progress].join(' '), succeeded: done.succeeded });
-        }, PREPARE_MS);
+            const text = [done.entry, ...done.progress].join(' ');
+            now.onSay?.(text, done.succeeded);
+            if (seen) setResult({ text, succeeded: done.succeeded });
+        });
     };
 
     return (
