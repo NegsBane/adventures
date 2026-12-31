@@ -1,3 +1,4 @@
+import { ALL_ITEMS } from '../../items/data';
 /**
  * What the game tells the live world: that everybody has a body the engine knows, that maps and
  * country arrive as they are, and that a blow is worth what the rules say.
@@ -91,6 +92,13 @@ describe('blows', () => {
     const blow = (more: Partial<Parameters<typeof strikeBlow>[0]> = {}) => strikeBlow({
         attacker: person(), defender: { ...monster('troll'), currentHealth: 500, maxHealth: 500 }, items: [], byParty: true,
         heavy: false, behind: false, shot: false, rollFn: () => 0.5, ...more
+    });
+
+    it('is worth half from a bow at arm’s length', () => {
+        const archer = { ...person(), equipment: { ranged: '72' } };
+        const [far, near] = [false, true].map(one => blow({ attacker: archer, items: ALL_ITEMS, shot: true, near: one, rollFn: () => 0.95 }));
+        expect(near.damage).toBeLessThan(far.damage);
+        expect(near.lines[0]).toMatch(/too near for the bow/);
     });
 
     it('is worth half with the shaft of a pole, and says why', () => {

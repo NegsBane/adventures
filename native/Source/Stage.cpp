@@ -72,7 +72,7 @@ bool Stage::onStart(Engine& engine) {
     m_sun = engine.world().create(LocalTransform{}, SunLight{});
     m_eye = engine.world().create(LocalTransform{Transform::fromTranslation({0, 2, 6})}, CameraView{});
     if (!m_things.make(engine)) return false;
-    m_armory.create(engine);
+    m_armory.create(engine, &m_placeKit.library);
     m_placeKit.create(engine), m_wardrobe.create(engine);
     using namespace basics;
     m_blood = makeHit(), m_clash = makeClash(), m_glitter = makeGlitter(), m_heal = makeSparkle();
@@ -717,11 +717,21 @@ void Stage::stats(Actor& actor, const JsonValue& m) {
     }
 }
 
+// {"weapon":"sword","other":"shield","model":"Katana","otherModel":"KiteShield","magic":…,"shield":…,"trim":…}
+medieval::InHand heldIn(const JsonValue& arms) {
+    return {.weapon = medieval::weaponNamed(arms["weapon"].asString("fists")),
+            .other = medieval::offHandNamed(arms["other"].asString()),
+            .model = arms["model"].asString(),
+            .otherModel = arms["otherModel"].asString(),
+            .magic = colorOf(arms["magic"], 0),
+            .shield = colorOf(arms["shield"], 0),
+            .trim = colorOf(arms["trim"], 0)};
+}
+
 void Stage::dress(Actor& actor, const JsonValue& m) {
     const JsonValue& arms = m["arms"];
     if (!arms.isObject() || !actor.human() || !actor.member) return;
-    const medieval::Weapon weapon = medieval::weaponNamed(arms["weapon"].asString("fists"));
-    actor.fighter.equip(m_armory.arms(weapon, medieval::offHandNamed(arms["other"].asString()), colorOf(arms["magic"], 0), colorOf(arms["shield"], 0)));
+    actor.fighter.equip(m_armory.arms(heldIn(arms)));
 }
 
 bool Stage::bring(const JsonValue& m, bool ofParty, Vec3 at, f32 yaw) {
@@ -748,8 +758,7 @@ bool Stage::bring(const JsonValue& m, bool ofParty, Vec3 at, f32 yaw) {
     }
     if (look.folk) {
         const JsonValue& arms = m["arms"];
-        const medieval::Weapon weapon = medieval::weaponNamed(arms["weapon"].asString("fists"));
-        actor.fighter.create(*m_engine, look.person, m_armory.arms(weapon, medieval::offHandNamed(arms["other"].asString()), colorOf(arms["magic"], 0), colorOf(arms["shield"], 0)), at + Vec3{0, 0.05f, 0}, yaw, size);
+        actor.fighter.create(*m_engine, look.person, m_armory.arms(heldIn(arms)), at + Vec3{0, 0.05f, 0}, yaw, size);
         actor.fighter.speeds.runCost = 0.0f;
         actor.member = m_fray.add(actor.fighter, side);
     } else {
@@ -939,8 +948,11 @@ f32 Stage::worth(const Strike& s) {
         m_engine->overlay().note(s.at + Vec3{0, 0.4f, 0}, String::format("%u", static_cast<u32>(much * 100.0f)).view(), {.color = ui::Color::hex(who.side ? 0xFFE28A : 0xFF7A66)});
         return much;
     }
+    // Whoever is struck stands within reach of a blade: a bow is worth less there
+    const FrayMember *const from = m_fray.find(s.by), *const struck = m_fray.find(s.to);
+    const bool near = from && struck && distance(from->feet(), struck->feet()) - from->radius() - struck->radius() < 1.4f;
     const String spell = s.spell >= 0 && static_cast<u32>(s.spell) < m_spells.size() ? quoted(m_spells[static_cast<u32>(s.spell)].view()) : String();
-    say("{\"say\":\"strike\",\"by\":\"%s\",\"to\":\"%s\",\"heavy\":%s,\"behind\":%s,\"worth\":%.2f,\"shot\":%s,\"shaft\":%s,\"spell\":\"%s\"}", by ? quoted(by->id.view()).cStr() : "", quoted(to->id.view()).cStr(), s.heavy ? "true" : "false", s.behind ? "true" : "false", static_cast<f64>(s.worth), s.spell >= 0 ? "true" : "false", s.shaft ? "true" : "false", spell.cStr());
+    say("{\"say\":\"strike\",\"by\":\"%s\",\"to\":\"%s\",\"heavy\":%s,\"behind\":%s,\"worth\":%.2f,\"shot\":%s,\"near\":%s,\"shaft\":%s,\"spell\":\"%s\"}", by ? quoted(by->id.view()).cStr() : "", quoted(to->id.view()).cStr(), s.heavy ? "true" : "false", s.behind ? "true" : "false", static_cast<f64>(s.worth), s.spell >= 0 ? "true" : "false", near ? "true" : "false", s.shaft ? "true" : "false", spell.cStr());
     return 0.0f; // the app knows how much that hurts
 }
 
@@ -1192,6 +1204,14 @@ void Stage::onUpdate(Engine& engine, f64 delta) {
     }
 
     m_wardrobe.update();
+    // A weapon whose file has come is in the hand from now on
+    if (m_armory.update()) {
+        for (UniquePtr<Actor>& a : m_actors) {
+            if (!a->human()) continue;
+            characters::Arms arms = a->fighter.arms();
+            if (m_armory.complete(arms)) a->fighter.equip(arms);
+        }
+    }
     controls(dt);
     Array<Vec3> walkers; // doors open for them
     for (const UniquePtr<FrayMember>& who : m_fray.members()) {

@@ -48,3 +48,6 @@ export const isMadeForRange = (item: Item | undefined): boolean => {
     const declared = (item as Item & { range?: number }).range;
     return (typeof declared === 'number' ? declared : REACH_BY_NAME.find(([pattern]) => pattern.test(item.name))?.[1] ?? 1) > THROWN_REACH;
 };
+
+/** Something with a string that has to be drawn, a bow or a crossbow: with a foe at arm's length there is no room for it. */
+export const isBow = (item: Item | undefined): boolean => item?.category === 'Weapon' && item.slot !== 'ammunition' && /bow\b|arbalest/i.test(item.name);

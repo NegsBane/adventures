@@ -17,19 +17,19 @@ struct Kind {
     f32 times, speed;        // how often one that goes round is done, and how fast
     medieval::Weapon tool;   // Fists: empty hands
     Vec3 grip;               // how the tool is turned in the hand, in radians about x, y and z
+    const char* model = "";
 };
-// There is no pick, sickle or rod among the models: stone is broken with the hammer, brush is cut with a long knife, the rest
-// is done with bare hands.
+// The tool, by its way in the hand and by its model; the rest is done with bare hands.
 constexpr Kind kKinds[] = {
-    {"chop", "TreeChopping_Loop", 3.0f, 1.0f, medieval::Weapon::Axe, {-0.7f, 0, 0}},     // wood
-    {"mine", "TreeChopping_Loop", 3.0f, 0.85f, medieval::Weapon::Hammer, {-0.7f, 0, 0}}, // ore and stone
+    {"chop", "TreeChopping_Loop", 3.0f, 1.0f, medieval::Weapon::Axe, {-0.7f, 0, 0}, "WoodAxe"},     // wood
+    {"mine", "TreeChopping_Loop", 3.0f, 0.85f, medieval::Weapon::Hammer, {-0.7f, 0, 0}, "Pickaxe"}, // ore and stone
     {"dig", "Fixing_Kneeling", 1.0f, 1.5f, medieval::Weapon::Fists, {}},      // on one knee, both hands in the ground
-    {"cut", "Farm_Harvest", 2.0f, 1.25f, medieval::Weapon::Dagger, {}},       // bent over brush and tall grass
-    {"build", "TreeChopping_Loop", 3.0f, 1.15f, medieval::Weapon::Hammer, {-0.7f, 0, 0}}, // a wall, a post
-    {"reap", "Farm_Harvest", 1.0f, 1.0f, medieval::Weapon::Fists, {}},        // bent over what grows low
+    {"cut", "Farm_Harvest", 2.0f, 1.25f, medieval::Weapon::Dagger, {}, "Sickle"}, // bent over brush and tall grass
+    {"build", "TreeChopping_Loop", 3.0f, 1.15f, medieval::Weapon::Mace, {-0.7f, 0, 0}, "SmithHammer"}, // a wall, a post
+    {"reap", "Farm_Harvest", 1.0f, 1.0f, medieval::Weapon::Dagger, {}, "Sickle"},        // bent over what grows low
     {"pick", "Farm_PlantSeed", 1.0f, 1.0f, medieval::Weapon::Fists, {}},      // down on one knee for herbs and mushrooms
     {"pluck", "Interact", 1.0f, 1.0f, medieval::Weapon::Fists, {}},           // from a bush or a branch, standing
-    {"fish", "OverhandThrow", 1.0f, 0.9f, medieval::Weapon::Fists, {}},       // casts a line
+    {"fish", "OverhandThrow", 1.0f, 0.9f, medieval::Weapon::Staff, {}, "FishingRod"},       // casts a line
     {"kneel", "Fixing_Kneeling", 1.0f, 1.5f, medieval::Weapon::Fists, {}},    // at a carcass, or an animal that is tended
     {"take", "Farm_Harvest", 1.0f, 1.1f, medieval::Weapon::Fists, {}},        // picks something up from the ground
 };
@@ -62,7 +62,7 @@ void Stage::work(const JsonValue& m) {
     if (!fighter.work(found->clip, yaw, found->times, found->speed, gripOf(*found))) return;
     // In the hands: what the work is done with, and not what they fight with
     a->tool = true;
-    fighter.equip(m_armory.arms(found->tool));
+    fighter.equip(m_armory.arms({.weapon = found->tool, .model = found->model}));
 }
 
 // Somebody who is not in the party walks to a cell by themselves (`goes`) and stays about there, or works there on and on
@@ -90,7 +90,7 @@ void Stage::errand(Actor& a, const JsonValue& m) {
     const Kind* const kind = works && !m["work"].asString().empty() && a.human() ? kindNamed(m["work"].asString()) : nullptr;
     if (!kind) return;
     who->work = {.clip = String(kind->clip), .at = middle, .times = kind->times + 1.0f, .speed = kind->speed, .grip = gripOf(*kind), .rest = 2.2f};
-    a.worker = true, a.task = kind->tool;
+    a.worker = true, a.task = kind->tool, a.taskModel = kind->model;
 }
 
 // Whoever has done their work, or has gone, holds their own again. Those who work on and on keep the tool as long as nobody
@@ -102,7 +102,7 @@ void Stage::tools() {
         if (wants == a->tool) continue;
         a->tool = wants;
         if (wants) {
-            a->fighter.equip(m_armory.arms(a->task));
+            a->fighter.equip(m_armory.arms({.weapon = a->task, .model = a->taskModel}));
             continue;
         }
         if (!who || !a->human()) continue;

@@ -49,6 +49,8 @@ What changed in each version of Adventures, newest first. Downloads are on the
 - **The map says where a floor goes on.** On the large map of a dungeon a yellow "?" marks each opening behind which you have not been. The way between the two halves of a level says where it leads, and the names no longer cover each other.
 - **A room you enter is mapped,** all of it, and so is a hallway, up to the doors.
 - **Back to a floor you know.** The large map (**M**) and the Travel panel have a row with the floors of the dungeon you have been on: press one, and you are there, at the stairs or at the way out. Not while somebody is after you.
+- **Every weapon and every shield has its own model:** 23 shields and more than 140 weapons, from the buckler to the pavise and from the katana to the Staff of Time, in every art style. Painted shields wear your colors, twin weapons are in both hands, a great axe takes both, and a pike reaches farther than a javelin. Whoever works holds the tool for it: a pickaxe, a sickle, a fishing rod.
+- **A bow is for a distance:** a shot at somebody at arm's length does half the damage, theirs at you as well. **X** draws the blade.
 - **Around first, then the shot:** whoever faces you turns to where you aim before the arrow or the spell leaves.
 - **Opening a chest or pulling a lever** leaves you where you stand.
 - **Webs hang from something:** across a passage, in a corner or on a wall.

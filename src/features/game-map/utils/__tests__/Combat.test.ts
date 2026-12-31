@@ -28,6 +28,26 @@ const mockSequence = (...values: number[]) => {
 };
 const d100 = (roll: number) => (roll - 1) / 100;
 
+describe('a bow at arm’s length', () => {
+    const BOWS = [{ id: 'bow', name: 'Longbow', category: 'Weapon', damage: '1d8', weight: 3 }, { id: 'jav', name: 'Javelin', category: 'Weapon', damage: '1d8', weight: 3 }] as unknown as Item[];
+    const shot = (weapon: string, distance?: number) => resolveAttack({
+        attacker: makeCharacter({ name: 'Wren', equipment: { ranged: weapon } }), defender: { ...makeCharacter({ name: 'Troll' }), currentHealth: 99, maxHealth: 99 },
+        items: BOWS, distance, rollFn: () => 0.99, checkRollFn: () => 0.5, glancing: 1
+    });
+
+    it('does half of what it does from afar, and says why', () => {
+        const [near, far] = [shot('bow', 1), shot('bow', 4)];
+        expect(near.rawDamage).toBe(Math.max(1, Math.round(far.rawDamage / 2)));
+        expect(shot('bow').rawDamage).toBe(near.rawDamage);
+        expect(near.description).toMatch(/too near for the bow$/);
+        expect(far.description).not.toMatch(/too near/);
+    });
+
+    it('is not so for what is thrown', () => {
+        expect(shot('jav', 1).rawDamage).toBe(shot('jav', 4).rawDamage);
+    });
+});
+
 describe('Combat', () => {
     describe('equipment resolution', () => {
         it('finds a weapon in the main hand', () => {

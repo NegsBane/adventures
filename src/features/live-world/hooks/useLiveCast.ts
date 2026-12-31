@@ -418,7 +418,7 @@ export const useLiveCast = (options: LiveCastOptions) => {
                 }
                 const blow = strikeBlow({
                     attacker: by.character, defender: to.character, items, byParty: by.side === 'party',
-                    heavy: report.heavy, behind: report.behind, shot: report.shot, shaft: report.shaft, armour: to.armour
+                    heavy: report.heavy, behind: report.behind, shot: report.shot, near: report.near, shaft: report.shaft, armour: to.armour
                 });
                 blow.lines.forEach(line => onSay(line, by.side === 'party' ? 'combat' : 'danger'));
                 settle(to, by, { text: blow.note, color: to.side === 'party' ? '#ff7a66' : '#ffe28a', size: blow.big ? 44 : 34 });

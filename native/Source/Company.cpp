@@ -26,13 +26,6 @@ String quoted(StringView text) { // names from the app, inside of JSON
     return out;
 }
 f32 number(const JsonValue& m, const char* key, f32 usual) { return static_cast<f32>(m[key].asNumber(static_cast<f64>(usual))); }
-u32 colorOf(const JsonValue& value) { // "#rrggbb"; 0: none
-    const StringView text = value.asString();
-    if (text.size() != 7 || text[0] != '#') return 0;
-    u32 color = 0;
-    for (u32 i = 1; i < 7; ++i) color = color * 16 + static_cast<u32>(text[i] >= 'a' ? text[i] - 'a' + 10 : text[i] >= 'A' ? text[i] - 'A' + 10 : text[i] - '0');
-    return color;
-}
 } // namespace
 
 // The one who is there when nobody else is: whoever is led now, or was led in the place before, or the one the app names,
@@ -96,7 +89,7 @@ FrayMember* Stage::comes(Actor& a, Vec3 at, f32 yaw) {
     const f32 size = number(m, "size", 1.0f);
     if (look.folk) {
         const JsonValue& arms = m["arms"];
-        a.fighter.create(*m_engine, look.person, m_armory.arms(medieval::weaponNamed(arms["weapon"].asString("fists")), medieval::offHandNamed(arms["other"].asString()), colorOf(arms["magic"]), colorOf(arms["shield"])), at + Vec3{0, 0.05f, 0}, yaw, size);
+        a.fighter.create(*m_engine, look.person, m_armory.arms(heldIn(arms)), at + Vec3{0, 0.05f, 0}, yaw, size);
         a.fighter.speeds.runCost = 0.0f;
         a.member = m_fray.add(a.fighter, kParty);
     } else {

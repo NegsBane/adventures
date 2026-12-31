@@ -6,6 +6,7 @@
  * in the engine's vocabulary (`Folk.h`, `Creature.h` in Nothonics), which was made to match.
  */
 
+import { Item } from '../../items/types/Item';
 import { Character } from '../../character-builder/types/Character';
 import { handsOf } from '../../character-builder/utils/Hands';
 import { ClassDesign, Held } from '../../sprites/data/Bodies';
@@ -15,6 +16,7 @@ import { RACE_DESIGNS } from '../../sprites/data/Races';
 import { figureSexOf, wornItem } from '../../sprites/utils/Figures';
 import { npcMakings } from '../../game-map/utils/NpcFigures';
 import { hashSeed } from '../../../shared/utils/Rng';
+import { isPair, modelNamed, modelOf } from './ArmsModels';
 import { Arms, Json, Look } from '../types';
 import { AnimalKind } from '../../bases/data/Animals';
 
@@ -63,7 +65,16 @@ const garmentWord = (garment: ClassDesign['garment']): string => (garment === 'a
 const weaponWord = (held: Held | undefined, name = ''): string => {
     if (!held || held === 'none' || held === 'claws') return held === 'claws' ? 'claws' : 'fists';
     if (held === 'sword' && /great|claymore|zweih|two-hand|bastard|nodachi/i.test(name)) return 'greatsword';
+    /* An axe for both hands is swung as a great hammer is. */
+    if (held === 'axe' && /great|two-hand/i.test(name)) return 'hammer';
     return held;
+};
+
+/** What is in both hands, each thing with a model of its own. One of a pair is in each hand, where the other is free. */
+const armsWith = (weapon: string, other: string | undefined, main: Item | undefined, off: Item | undefined, colors: { shield?: string }): Arms => {
+    const pair = !other && isPair(main);
+    const [model, otherModel] = [modelOf(main), pair ? modelOf(main) : other === 'tome' ? undefined : modelOf(off)];
+    return { weapon, other: pair ? 'dagger' : other ?? 'none', ...(model ? { model } : {}), ...(otherModel ? { otherModel } : {}), ...colors };
 };
 
 /** Somebody of the party, or anybody else of a playable race: their race's body in what they wear. */
@@ -118,7 +129,7 @@ const personLook = (character: Character): { look: Look; arms: Arms } => {
     };
     return {
         look: lookOf('folk', words, race.build.height),
-        arms: { weapon: weaponWord(wear.held, main?.name), other: wear.offhand ?? 'none', shield: colours.trim }
+        arms: armsWith(weaponWord(wear.held, main?.name), wear.offhand, main, wornItem(hands.off), { shield: colours.trim })
     };
 };
 
@@ -166,7 +177,7 @@ const uprightLook = (design: Extract<MonsterDesign, { plan: 'upright' }>, held: 
     };
     return {
         look: lookOf('folk', words, SIZES[design.size]),
-        arms: { weapon: weaponWord(held ?? dress.held, name), other: dress.offhand ?? 'none', magic: dress.magic, shield: dress.trim }
+        arms: { weapon: weaponWord(held ?? dress.held, name), other: dress.offhand ?? 'none', ...(name ? { model: modelNamed(name) } : {}), magic: dress.magic, shield: dress.trim }
     };
 };
 

@@ -22,6 +22,8 @@ namespace adventures {
 
 using namespace nt;
 
+packs::medieval::InHand heldIn(const JsonValue& arms); // what somebody has in both hands, in the words of the app
+
 // The world is a stage. The app says what is there ({"do": ...}): places, the party, monsters, things to use. The stage lets it
 // all live: people walk, fight, ride and sail in real time. And it says what happens ({"say": ...}): the app has the rules,
 // so a blow that lands is told, and the health that is left comes back. All messages: README.md.
@@ -77,6 +79,7 @@ private:
         bool tool = false;       // holds what the work wants, and not their own (Work.cpp)
         bool worker = false;     // the app has given them work that goes on and on, and `task` is what they do it with
         packs::medieval::Weapon task = packs::medieval::Weapon::Fists;
+        const char* taskModel = "";
         bool human() const { return look->folk; }
     };
     struct Spot { // something to use

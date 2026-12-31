@@ -31,7 +31,8 @@ import { conditionById } from '../../magic/data/Conditions';
 import { traitsOf } from '../../character-builder/utils/Abilities';
 import { handsOf, shootsNow } from '../../character-builder/utils/Hands';
 import { ammunitionEffect } from '../../items/utils/Ammunition';
-import { attackSkillOf } from './Reach';
+import { attackSkillOf, MELEE_REACH } from './Reach';
+import { isBow } from '../../items/utils/RangedWeapons';
 
 export const COMBAT = {
     /** Damage dealt with no weapon equipped. */
@@ -338,6 +339,9 @@ export interface AttackOptions {
     force?: number;
 }
 
+/** What a shot is worth at somebody who stands next to whoever shoots: no room to draw, and none to aim. */
+export const BOW_UP_CLOSE = 0.5;
+
 /** What bracing adds to armour — see `AttackOptions.braced`. */
 export const BRACE_ARMOUR = 2;
 
@@ -504,10 +508,12 @@ export const resolveAttack = ({
         ? elementMultiplier(defender, element as Element, items)
         : 1;
 
+    const cramped = isBow(weapon) && (distance ?? MELEE_REACH) <= MELEE_REACH;
+
     const rawDamage = Math.max(
         1,
         Math.round((base + marginBonus + boundBonus + ammunitionBonus + charged) * elemental
-            * force * (glances ? glancing : 1))
+            * force * (glances ? glancing : 1) * (cramped ? BOW_UP_CLOSE : 1))
     );
 
     /*
@@ -586,7 +592,7 @@ export const resolveAttack = ({
         defenderDowned: healthAfter <= 0,
         flanked,
         weaponName: weapon?.name ?? 'Unarmed',
-        description: `${attacker.name} ${glances ? 'grazes' : 'hits'} ${defender.name} for ${mitigated} damage`
+        description: `${attacker.name} ${glances ? 'grazes' : 'hits'} ${defender.name} for ${mitigated} damage${cramped ? ', too near for the bow' : ''}`
     };
 };
 

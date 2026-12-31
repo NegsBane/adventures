@@ -82,7 +82,7 @@ describe('what it does to the blow', () => {
         pinned();
         const defender = makeCharacter({ name: 'Goblin' });
         return resolveAttack({
-            attacker: archer(equipment), defender, items: ITEMS, rollFn: () => 0
+            attacker: archer(equipment), defender, items: ITEMS, rollFn: () => 0, distance: 5
         });
     };
 

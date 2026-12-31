@@ -69,13 +69,15 @@ export const strikeBlow = (options: {
     heavy: boolean;
     behind: boolean;
     shot: boolean;
+    /** From a bow, at somebody who has come to arm's length: half as well (`Combat.BOW_UP_CLOSE`). */
+    near?: boolean;
     /** With the shaft of a pole, from too near for its point: half of what the point does. */
     shaft?: boolean;
     /** More armor than they wear: a militia's, at its own base. */
     armour?: number;
     rollFn?: () => number;
 }): Blow => {
-    const { attacker, defender, items, byParty, heavy, behind, shot, shaft = false, armour = 0, rollFn } = options;
+    const { attacker, defender, items, byParty, heavy, behind, shot, near = false, shaft = false, armour = 0, rollFn } = options;
     const result = resolveAttack({
         attacker,
         defender,
@@ -83,7 +85,7 @@ export const strikeBlow = (options: {
         rollFn,
         checkRollFn: rollFn,
         flanked: behind,
-        distance: shot ? 4 : 1,
+        distance: shot && !near ? 4 : 1,
         glancing: GLANCING,
         extraArmour: armour,
         force: (byParty ? PACE.party : PACE.foes) * (heavy ? HEAVY : 1) * (behind ? BEHIND : 1) * (shaft ? SHAFT : 1)

@@ -25,6 +25,9 @@ export interface Look {
 export interface Arms {
     weapon: string;
     other?: string;
+    /** Which thing it is (`utils/ArmsModels.ts`); `weapon` and `other` say how it is used. */
+    model?: string;
+    otherModel?: string;
     magic?: string;
     shield?: string;
     [key: string]: Json;
@@ -55,7 +58,7 @@ export type Report =
     | { say: 'led'; id: string }
     /** Somebody of the party has gone from the stage (`on`), or has come back: only the one who is led is there while nothing threatens. */
     | { say: 'away'; id: string; on: boolean }
-    | { say: 'strike'; by: string; to: string; heavy: boolean; behind: boolean; worth: number; shot: boolean; shaft?: boolean; spell: string }
+    | { say: 'strike'; by: string; to: string; heavy: boolean; behind: boolean; worth: number; shot: boolean; near?: boolean; shaft?: boolean; spell: string }
     | { say: 'cast'; by: string; to: string; spell: string }
     | { say: 'blocked' | 'parried'; by: string; id: string }
     | { say: 'fell' | 'gone' | 'wakes'; id: string }
