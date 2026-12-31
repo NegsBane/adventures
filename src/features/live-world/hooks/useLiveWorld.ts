@@ -8,7 +8,7 @@ export interface LiveSettings {
     on: boolean;
     quality: 'low' | 'medium' | 'high' | 'ultra';
     /** How the world is drawn: the same things, as a camera or as an artist sees them. */
-    style: 'realistic' | 'anime';
+    style: 'realistic' | 'anime' | 'pixelArt';
     sensitivity: number;
     inverted: boolean;
     volume: number;

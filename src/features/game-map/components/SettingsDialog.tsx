@@ -60,6 +60,7 @@ const QUALITIES: Array<{ value: LiveSettings['quality']; label: string }> = [
 
 const STYLES: Array<{ value: LiveSettings['style']; label: string }> = [
     { value: 'anime', label: 'Anime' },
+    { value: 'pixelArt', label: 'Pixel Art' },
     { value: 'realistic', label: 'Realistic' }
 ];
 
@@ -155,7 +156,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                         <div className="settings-option">
                             <span>
                                 <strong>Art style</strong>
-                                <small>The same world, drawn with ink and flat colors or as a camera sees it.</small>
+                                <small>The same world, drawn with ink and flat colors, built of small squares, or as a camera sees it.</small>
                                 <span className="settings-choices" role="radiogroup" aria-label="Art style">
                                     {STYLES.map(one => (
                                         <label key={one.value}>

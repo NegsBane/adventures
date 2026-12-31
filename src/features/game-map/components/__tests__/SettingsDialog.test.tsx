@@ -88,6 +88,8 @@ describe('the art style', () => {
         expect(screen.getByRole('radio', { name: 'Anime' })).toBeChecked();
         await userEvent.click(screen.getByRole('radio', { name: 'Realistic' }));
         expect(props.onLive).toHaveBeenCalledWith({ ...live, style: 'realistic' });
+        await userEvent.click(screen.getByRole('radio', { name: 'Pixel Art' }));
+        expect(props.onLive).toHaveBeenLastCalledWith({ ...live, style: 'pixelArt' });
     });
 
     it('is Anime for whoever has not chosen, also with settings from before there was a choice', () => {
@@ -99,6 +101,7 @@ describe('the art style', () => {
         expect(withSaved(null).style).toBe('anime');
         expect(withSaved({ on: true, quality: 'high', sensitivity: 1, inverted: false, volume: 0.5 })).toMatchObject({ style: 'anime', quality: 'high' });
         expect(withSaved({ ...live, style: 'realistic' }).style).toBe('realistic');
+        expect(withSaved({ ...live, style: 'pixelArt' }).style).toBe('pixelArt');
         getItem.mockReset();
     });
 });
