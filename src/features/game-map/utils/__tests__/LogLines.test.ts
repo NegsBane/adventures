@@ -24,5 +24,8 @@ describe('the log as one list', () => {
         ]);
         /* Read back from a save, the joined line goes on counting. */
         expect(mergeLog(lines, [day(1, 'the 8th')]).slice(-1)[0].text).toBe('3 days on the road. It is the 8th.');
+        const sailed = (days: number, date: string): PlayLogEntry => ({ ...entry(roadLine(days, date, true)), road: { days, date, atSea: true } });
+        expect(mergeLog([day(1, 'the 8th'), sailed(1, 'the 9th'), sailed(2, 'the 11th')]).map(line => line.text))
+            .toEqual(['A day on the road. It is the 8th.', '3 days at sea. It is the 11th.']);
     });
 });

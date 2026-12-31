@@ -172,7 +172,7 @@ export const RECIPES: Recipe[] = [
     meal('Nut Pies', ['Walnuts', 'Honey', 'Wheat Flour', 'Churned Butter'], 'charisma', 'knowledge'),
 
     // === FOR THE ROAD ===
-    meal('Rations (dried meat, hardtack, fruit)', ['Hardtack', 'Jerky', 'Dried Fruit'], 'constitution', 'strength'),
+    meal('Rations', ['Hardtack', 'Jerky', 'Dried Fruit'], 'constitution', 'strength'),
     meal('Traveler\'s Pies', ['Wheat Flour', 'Lard', 'Smoked Sausage', 'Potatoes'], 'strength', 'constitution'),
 
     // === DRINKS ===

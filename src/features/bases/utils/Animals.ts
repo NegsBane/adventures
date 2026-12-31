@@ -36,7 +36,7 @@ import { storeItems, OVER_CAPACITY_RATE, capacityOf } from './Goods';
 import { animalRate } from './Specializations';
 
 /** Whole tiles of a recipe on the surface, where they stand. */
-const builtOf = (base: Base, recipe: string): Array<{ x: number; y: number }> => {
+export const builtOf = (base: Base, recipe: string): Array<{ x: number; y: number }> => {
     const surface = layersOf(base).find(layer => layer.depth === 0);
     if (!surface) return [];
     return Object.entries(surface.chunks).flatMap(([key, chunk]) => {

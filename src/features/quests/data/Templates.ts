@@ -223,6 +223,9 @@ const killAt = (count: number, where: 'site' | 'anywhere' = 'site'): StepBuilder
     };
 };
 
+/** Around a ruin where there is one near; else in the country around the town, where they turn up too (`Quarry.ts`). */
+const killAround = (count: number): StepBuilder => world => killAt(count)(world) ?? killAt(count, 'anywhere')(world);
+
 const gather = (category: string, noun: string, count: number): StepBuilder => world => {
     const wanted = scaled(world, count, 0.5);
     return {
@@ -346,7 +349,54 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
         motives: ['pens_raided', 'kept_in', 'watch_tired', 'reputation'],
         turnInAt: 'giver',
         roles: ['reeve', 'elder', 'guildmaster', 'watchman'],
-        steps: [killAt(4)]
+        steps: [killAround(4)]
+    },
+    /*
+     * What a village can ask for that has a chapel, a guesthouse and a stall, and neither a ruin nor
+     * another town within reach. Without these the first village of a new game offered one job, four
+     * times over: "Something from the hedgerows" was all that could be built there.
+     */
+    {
+        id: 'the_bounds',
+        title: 'Walking the bounds',
+        tone: 'practical',
+        motives: ['kept_in', 'pens_raided', 'watch_tired'],
+        turnInAt: 'giver',
+        roles: ['elder', 'reeve', 'shepherd'],
+        steps: [
+            testSkill('survival', 'Survival', 'Walk the bounds, and read what has been coming over them', 1),
+            killAround(2)
+        ]
+    },
+    {
+        id: 'a_night_at_the_bedside',
+        title: 'A night at the bedside',
+        tone: 'desperate',
+        motives: ['beds_full', 'winter_cough', 'sick_child'],
+        turnInAt: 'giver',
+        roles: ['cleric', 'healer', 'host'],
+        steps: [testSkill('medicine', 'Medicine', 'Sit up with the worst of them', 1)]
+    },
+    {
+        id: 'a_pack_gone_missing',
+        title: 'A pack gone missing',
+        tone: 'practical',
+        motives: ['short_count', 'buyer_waiting', 'carts_lost'],
+        turnInAt: 'giver',
+        roles: ['trader', 'merchant', 'carter'],
+        steps: [
+            testSkill('tracking', 'Tracking', 'Follow the mule that came home without its load', 1),
+            gather('General Gear', 'things of the kind that it carried', 2)
+        ]
+    },
+    {
+        id: 'what_the_house_is_out_of',
+        title: 'What the house is out of',
+        tone: 'practical',
+        motives: ['winter_stores', 'short_count'],
+        turnInAt: 'giver',
+        roles: ['host', 'innkeeper', 'taverner'],
+        steps: [gather('General Gear', 'useful things for the house', 2)]
     },
     {
         id: 'simple_gather',
@@ -475,7 +525,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
     },
     {
         id: 'the_armourers_order',
-        title: "An armourer's order",
+        title: "An armorer's order",
         tone: 'practical',
         motives: ['order_due', 'thin_roster', 'watch_tired'],
         turnInAt: 'giver',

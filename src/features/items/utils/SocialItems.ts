@@ -41,7 +41,7 @@ export const SOCIAL_KINDS: SocialKind[] = [
     { id: 'grooming', words: /comb \/ brush|soap/i, helps: ['persuasion'], by: 1, label: 'Turned out properly.' },
     { id: 'handkerchief', words: /handkerchief/i, helps: ['persuasion'], by: 1, label: 'Manners.' },
     { id: 'pipe', words: /pipe & tobacco/i, helps: ['insight'], by: 1, label: 'Time to listen.' },
-    { id: 'flask', words: /flask \(for alcohol\)/i, helps: ['persuasion'], by: 1, label: 'A drink, shared.' },
+    { id: 'flask', words: /^(fine )?flask$/i, helps: ['persuasion'], by: 1, label: 'A drink, shared.' },
     { id: 'false-coin', words: /fake coin pouch/i, helps: ['deception'], by: 1, label: 'Money that is not there.' }
 ];
 

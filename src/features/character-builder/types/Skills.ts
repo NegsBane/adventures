@@ -273,7 +273,7 @@ export const SKILLS: Record<string, Skill> = {
     armorer: {
         id: 'armorer',
         name: 'Armorer',
-        description: 'Making armour, helmets and shields that fit and hold',
+        description: 'Making armor, helmets and shields that fit and hold',
         attribute: 'dexterity',
         category: SkillCategory.CRAFTING,
         untrained: true,

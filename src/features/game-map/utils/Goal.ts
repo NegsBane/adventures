@@ -10,6 +10,7 @@ import { MapInstance } from '../../world/types/World';
 import { currentStep, describeHandIn, describeStep, isQuestDone, placeOfStep, Quest } from '../../quests/types/Quest';
 import { findPlacements, hasDeparted } from './Spawning';
 import { legTo } from '../../live-world/utils/Guide';
+import { huntAround } from '../../quests/utils/Quarry';
 
 /** A place of the world, as far as somebody has to find it. */
 export interface GoalPlace { id: string; name: string; position: Position }
@@ -36,7 +37,7 @@ const nextOf = (quest: Quest): { locationId?: string; role?: string; text: strin
         };
     }
     const step = currentStep(quest)!;
-    return { text: describeStep(step), locationId: step.locationId ?? placeOfStep(quest)?.id, role: step.role };
+    return { text: describeStep(step), locationId: step.locationId ?? placeOfStep(quest)?.id ?? huntAround(quest)?.id, role: step.role };
 };
 
 /** The job that is followed: the one chosen, or the one taken first. */
@@ -45,17 +46,30 @@ export const followed = (quests: Quest[], chosen: string | null): Quest | null =
     return inHand.find(quest => quest.id === chosen) ?? inHand[0] ?? null;
 };
 
-export const goalOf = ({ quests, chosen, placeOf, standing }: {
+export const goalOf = ({ quests, chosen, placeOf, standing, hereId, inside }: {
     quests: Quest[];
     /** The job the player asked to be led to, if any. */
     chosen: string | null;
     placeOf: (locationId: string) => GoalPlace | null;
     /** What to do while no job is in hand. */
     standing: Omit<Goal, 'questId'>;
+    /** The place the party is in. */
+    hereId?: string | null;
+    /**
+     * The dungeon the party is in, and what it is about, until that is done. It comes before a job that
+     * goes on elsewhere: "Put down 3 Goblin Sappers, 90 tiles east" was all that the Silent Keep had to
+     * say, and what lay at its bottom was told on the Travel list only.
+     */
+    inside?: { id: string; name: string; aim: string } | null;
 }): Goal => {
     const quest = followed(quests, chosen);
-    if (!quest) return { ...standing, questId: null };
-    const { text, locationId, role } = nextOf(quest);
+    const job = quest ? nextOf(quest) : null;
+    if (inside && job?.locationId !== inside.id) return { questId: null, text: `${inside.name}: ${inside.aim}.`, place: null };
+    if (!quest || !job) return { ...standing, questId: null };
+    const { locationId, role } = job;
+    /* Its number alone does not say that it is the player who has to try, or where: the job's card has the button. */
+    const tries = currentStep(quest)?.kind === 'skill' && locationId && locationId === hereId;
+    const text = tries ? `${job.text}. Click here to try it.` : job.text;
     return { questId: quest.id, text, place: locationId ? placeOf(locationId) : null, ...(role ? { role } : {}) };
 };
 

@@ -48,12 +48,24 @@ export const useTownTalk = (options: {
     const near = useMemo(() => {
         const from = here?.position;
         if (!here || !from) return [];
-        return placesAround({
-            from, hereId: here.id, cleared: cleared ?? [], roster: monsterRoster(),
-            found: locationsInBounds({
-                minX: from.x - KNOWN_COUNTRY, maxX: from.x + KNOWN_COUNTRY, minY: from.y - KNOWN_COUNTRY, maxY: from.y + KNOWN_COUNTRY
-            })
-        });
+        /*
+         * Further out where there is nothing: on an island, what people know of is over the water. And where every old
+         * place nearby has been emptied, to the next one that has not, or a party that has done all there is hears of
+         * nothing but its own deeds.
+         */
+        let known: ReturnType<typeof placesAround> = [];
+        for (const reach of [KNOWN_COUNTRY, KNOWN_COUNTRY * 2, KNOWN_COUNTRY * 4]) {
+            const places = placesAround({
+                from, hereId: here.id, cleared: cleared ?? [], roster: monsterRoster(),
+                found: locationsInBounds({
+                    minX: from.x - reach, maxX: from.x + reach, minY: from.y - reach, maxY: from.y + reach
+                })
+            });
+            const next = places.find(one => one.kind === 'dungeon' && !one.cleared);
+            if (known.length === 0) known = places.slice(0, reach === KNOWN_COUNTRY ? undefined : 2);
+            if (next) return known.includes(next) || known.some(one => one.name === next.name) ? known : [...known, next];
+        }
+        return known;
         // eslint-disable-next-line react-hooks/exhaustive-deps -- a town does not move
     }, [hereId, cleared, locationsInBounds]);
 

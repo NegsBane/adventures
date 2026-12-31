@@ -17,7 +17,7 @@ import { castableSpellsFor } from '../../magic/utils/Power';
 import { Arms, Json, Look, Order, Report, SIDE, WorkKind } from '../types';
 import {
     affords, boltOf, castingRest, colorOfSpell, healthPart, isOutward, isThrown, mannerOf, NO_BOLT, reachedBy, ROUND, spellBlow, spellOutward,
-    spellToHeal, spellToThrow, strikeBlow
+    spellToHeal, spellToThrow, strikeBlow, worthDear
 } from '../utils/LiveCombat';
 import { showOf } from '../utils/SpellLooks';
 import { lookOfCharacter } from '../utils/Looks';
@@ -78,6 +78,9 @@ export interface LiveCastOptions {
 
 /** A monster that has breathed or let loose around it does not do so again for this long, in ms. */
 const BREATH_REST = 9000;
+
+/** Milliseconds in which whatever a cast spell strikes belongs to that one cast: longer than any flies. */
+const A_CAST = 2500;
 /** How long after a monster draws breath it comes, in ms: time to get out of the way. */
 const BREATH_WARNING = 700;
 /** How near, in cells, whoever holds a post has to be for a healer of the party to reach them. */
@@ -119,7 +122,8 @@ export const useLiveCast = (options: LiveCastOptions) => {
         const { size, ...look } = dressed.look;
         return {
             id: player.id,
-            name: player.name,
+            /* A foe's level with its name, over its head: it says how far from home one is (`MonsterLevels.ts`). */
+            name: player.side === 'foes' && who ? `${player.name} · level ${who.level}` : player.name,
             ...look,
             size,
             arms: dressed.arms,
@@ -137,6 +141,26 @@ export const useLiveCast = (options: LiveCastOptions) => {
     /** What of them can change while they are there, in a word: the spell they have ready, and whether they hunt. */
     const saysOf = useCallback((player: Player): string =>
         `${player.character ? spellOf(player.character)?.id ?? '' : ''}${player.hunts ? ' hunts' : ''}`, [spellOf]);
+
+    /**
+     * What each companion has ready, as the stage was last told. Whoever is led does as the player says; the
+     * others look first whether what costs focus is worth it here (`worthDear`), and take what is free if not.
+     */
+    const ready = useRef(new Map<string, string>());
+    const spare = useCallback(() => {
+        const foes = now.current.players.filter(one => one.side === 'foes' && one.character)
+            .map(one => ({ at: where.current.get(one.id), health: one.character!.currentHealth, boss: one.boss }));
+        now.current.players.forEach(player => {
+            if (player.side !== 'party' || player.posted || !player.character || !told.current.has(player.id)) return;
+            const usual = spellOf(player.character);
+            const holds = player.id !== led.current && usual !== null && usual.focus > 0 && !worthDear(where.current.get(player.id), foes);
+            const spell = holds ? spellToThrow(player.character, true) : usual;
+            const key = spell?.id ?? '';
+            if ((ready.current.get(player.id) ?? usual?.id ?? '') === key) return;
+            ready.current.set(player.id, key);
+            stage.tell({ do: 'stats', id: player.id, spell: spell ? boltOf(spell) : NO_BOLT });
+        });
+    }, [spellOf]);
 
     /** Tells the stage when somebody it has already seen has another spell ready, or none. */
     const rearm = useCallback((player: Player) => {
@@ -183,6 +207,7 @@ export const useLiveCast = (options: LiveCastOptions) => {
 
         if (known.get('party')?.words !== partyWords) {
             known.set('party', { words: partyWords, health: 1 });
+            ready.current.clear();
             orders.push({
                 do: 'party',
                 led: led.current ?? party.find(one => one.character && one.character.currentHealth > 0)?.id ?? party[0]?.id,
@@ -274,6 +299,9 @@ export const useLiveCast = (options: LiveCastOptions) => {
         }
     }, [touch, lies]);
 
+    /** When each spell of each caster was last told, and those in the air that have struck nobody yet. */
+    const spoken = useRef(new Map<string, number>());
+    const missing = useRef(new Map<string, number>());
     const applySpell = useCallback((by: Player, spell: Spell, to: Player) => {
         if (!by.character || !to.character) return;
         const friendly = by.side === to.side;
@@ -281,7 +309,13 @@ export const useLiveCast = (options: LiveCastOptions) => {
         const result = spellBlow(by.character, spell, to.character, friendly, now.current.items, by.id === to.id, by.side === 'foes');
         if (!result.ok) return;
         const change = to.character.currentHealth - before;
-        result.entries.forEach(line => now.current.onSay(line, 'combat'));
+        /* One spell that strikes five is one spell: that it is cast stands in the log once. */
+        const key = `${by.id}:${spell.id}`;
+        const told = Date.now() - (spoken.current.get(key) ?? 0) < A_CAST;
+        spoken.current.set(key, Date.now());
+        missing.current.delete(key);
+        result.entries.filter(line => !told || line !== `${by.character!.name} casts ${spell.name}.`)
+            .forEach(line => now.current.onSay(line, 'combat'));
         const applied = result.outcomes.find(one => one.applied)?.applied;
         const text = [change !== 0 ? `${Math.abs(change)}` : '', applied && applied !== 'light' ? applied : ''].filter(Boolean).join(' ');
         settle(to, by, text ? { text: change > 0 ? `+${text}` : text, color: colorOfSpell(spell) } : undefined);
@@ -396,6 +430,18 @@ export const useLiveCast = (options: LiveCastOptions) => {
                 pay(by.character, spell);
                 if (by.side === 'foes' && spell.focus > 0) rests.current.set(by.character.id, Date.now() + castingRest(by.character, spell));
                 rearm(by);
+                spoken.current.delete(`${by.id}:${spell.id}`);
+                /* One that flies away and strikes nobody has cost as much, and nothing said so. */
+                if (by.side === 'party' && isThrown(spell) && spell.focus > 0) {
+                    const key = `${by.id}:${spell.id}`;
+                    const flight = Date.now();
+                    missing.current.set(key, flight);
+                    setTimeout(() => {
+                        if (missing.current.get(key) !== flight) return;
+                        missing.current.delete(key);
+                        now.current.onSay(`${by.character?.name ?? 'Somebody'} casts ${spell.name}, and it hits nobody.`, 'info');
+                    }, A_CAST);
+                }
                 if (isOutward(spell)) {
                     castOutward(by, spell);
                     stage.tell({ do: 'magic', id: by.id, ...showOf(spell, colorOfSpell(spell), []) });
@@ -410,6 +456,7 @@ export const useLiveCast = (options: LiveCastOptions) => {
     useEffect(() => {
         if (!standing) return undefined;
         const save = setInterval(flush, 500);
+        const look = setInterval(spare, 700);
         const round = setInterval(() => {
             if (now.current.paused) return;
             now.current.players.forEach(player => {
@@ -419,7 +466,8 @@ export const useLiveCast = (options: LiveCastOptions) => {
                     /* Once nobody is after the party any more, what is left of the fight hurts, and puts nobody down. */
                     const report = tickConditions(who, undefined, player.side === 'party' && !fights.current ? 1 : 0);
                     if (player.side === 'party') touch(who);
-                    report.entries.forEach(line => now.current.onSay(line, report.damage > 0 ? 'danger' : 'info'));
+                    /* That it fell is said once, with who has it on their account. */
+                    report.entries.filter(line => !(report.downed && line.endsWith(' goes down.'))).forEach(line => now.current.onSay(line, report.damage > 0 ? 'danger' : 'info'));
                     settle(player, null, report.damage > 0 ? { text: `${report.damage}`, color: '#ffa04a' } : undefined);
                 }
                 /* A foe's comes back as the party's does. It is written down with its next wound, and not every three seconds. */
@@ -480,12 +528,13 @@ export const useLiveCast = (options: LiveCastOptions) => {
         const waiting = coming.current;
         return () => {
             clearInterval(save);
+            clearInterval(look);
             clearInterval(round);
             waiting.forEach(clearTimeout);
             waiting.clear();
             flush();
         };
-    }, [standing, flush, settle, touch, pay, applySpell, castOutward, find, rearm]);
+    }, [standing, flush, spare, settle, touch, pay, applySpell, castOutward, find, rearm]);
 
     /** Helps somebody of the party who is down back to their feet. */
     const helpUp = useCallback((id: string) => {

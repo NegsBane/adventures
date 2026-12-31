@@ -13,6 +13,7 @@
 import React, { useState } from 'react';
 import { SavedGame } from '../../party/utils/Games';
 import { Button, useEscape } from '../../../shared';
+import { counted } from '../../../shared/utils/Words';
 
 interface GamesPanelProps {
     games: SavedGame[];
@@ -120,7 +121,7 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                                     {game.members.length > 0
                                         ? game.members.map(one => one.name).join(', ')
                                         : lost > 0
-                                            ? `${lost} member(s) could not be read`
+                                            ? `${counted(lost, 'member')} could not be read`
                                             : 'Nobody yet'}
                                 </span>
 

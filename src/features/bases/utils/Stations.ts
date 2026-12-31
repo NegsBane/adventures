@@ -13,6 +13,7 @@
  * fast (`masterSpeed`), and each adds prestige (`Prestige.ts`).
  */
 
+import { capital, withArticle } from '../../../shared/utils/Words';
 import { Position } from '../../room-editor/types/Room';
 import { Base } from '../types/Base';
 import { MaterialChoice, StationId, isStation, materialChoice, stationTierFor, tileRecipe } from '../data/TileRecipes';
@@ -101,5 +102,5 @@ export const stationShortfall = (
             || (inside !== null && inside.interior.some(tile => tile.x === at.x && tile.y === at.y))));
     if (fits) return null;
     const which = tier > 1 ? `a masterwork ${STATION_NAMES[choice.station].replace(/^an? /, '')}` : STATION_NAMES[choice.station];
-    return `A ${choice.name.toLowerCase()} is built at ${which}, within ${STATION_REACH} tiles or in the same building.`;
+    return `${capital(withArticle(choice.name.toLowerCase()))} is built at ${which}, within ${STATION_REACH} tiles or in the same building.`;
 };

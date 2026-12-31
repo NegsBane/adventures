@@ -77,7 +77,7 @@ export const CRAFT_PARTS: TownPartSpec[] = [
         pressures: { river: -22, trade: -10 },
         prefers: ['weaver'],
         quantity: { per: 650, max: 2 },
-        description: 'Vats, and hands that will be that colour until spring.'
+        description: 'Vats, and hands that will be that color until spring.'
     },
     {
         id: 'fuller',

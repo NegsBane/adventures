@@ -122,6 +122,8 @@ FrayMember* Stage::comesNear(Actor& a, u32 index) {
     bool unseen = false;
     // Nowhere: right behind them, and the bodies make room for each other
     if (!m_fray.roomNear(*lead, index, eye.translation, eye.rotation.rotate({0, 0, -1}), [this](Vec3 place) { return allowed(place); }, at, unseen)) at = lead->feet() - lead->facing() * 0.5f, unseen = false;
+    // Behind whoever steers a small vessel is the sea: they come to their places on the deck
+    if (m_voyage.sails() && m_voyage.ship.plan().kind != seafaring::ShipKind::GreatShip) at = m_voyage.freePost(), unseen = false;
     FrayMember* const who = comes(a, at, lead->fighter ? lead->fighter->person.yaw : 0.0f);
     if (who && m_voyage.sails()) m_voyage.relieve(0, who->id); // a hand on the ship, with a place on its deck
     if (who && !unseen && seen(who->middle())) m_engine->effects().play(m_puff, who->middle());

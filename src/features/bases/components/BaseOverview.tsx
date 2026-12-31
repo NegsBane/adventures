@@ -736,15 +736,15 @@ export const BaseOverview: React.FC<BaseOverviewProps> = ({
                     {crest ? (
                         <p className="npc-note">
                             The party's colours:{' '}
-                            <span className="crest-swatch" style={{ background: crest.colour }} aria-label={`colour ${crest.colour}`} />{' '}
-                            <span className="crest-swatch" style={{ background: crest.secondary }} aria-label={`second colour ${crest.secondary}`} />
+                            <span className="crest-swatch" style={{ background: crest.colour }} aria-label={`color ${crest.colour}`} />{' '}
+                            <span className="crest-swatch" style={{ background: crest.secondary }} aria-label={`second color ${crest.secondary}`} />
                             {' '}Its banners, pennants and tapestries fly in them.
                         </p>
                     ) : onSetCrest ? (
                         <form className="npc-service base-route-form" onSubmit={event => { event.preventDefault(); say(onSetCrest(crestColour, crestSecondary)); }}>
-                            <label>Colour <input type="color" aria-label="The crest's colour" value={crestColour} onChange={event => setCrestColour(event.target.value)} /></label>
-                            <label>Second colour <input type="color" aria-label="The crest's second colour" value={crestSecondary} onChange={event => setCrestSecondary(event.target.value)} /></label>
-                            <Button variant="primary" size="small" type="submit">Take these colours</Button>
+                            <label>Color <input type="color" aria-label="The crest's color" value={crestColour} onChange={event => setCrestColour(event.target.value)} /></label>
+                            <label>Second color <input type="color" aria-label="The crest's second color" value={crestSecondary} onChange={event => setCrestSecondary(event.target.value)} /></label>
+                            <Button variant="primary" size="small" type="submit">Take these colors</Button>
                             <span className="shop-note">Picked once, for good: banners at every base fly in them.</span>
                         </form>
                     ) : null}

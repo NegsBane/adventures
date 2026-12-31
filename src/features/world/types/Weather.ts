@@ -96,7 +96,7 @@ export const WEATHER: Record<WeatherKind, WeatherDefinition> = {
         travelCostModifier: 0,
         visibilityMultiplier: 0.85,
         extraEncounterTags: [],
-        description: 'Flat grey light, and no shadows to read.'
+        description: 'Flat gray light, and no shadows to read.'
     },
     [WeatherKind.Rain]: {
         id: WeatherKind.Rain,

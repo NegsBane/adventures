@@ -450,7 +450,7 @@
   align-items: center;
   gap: 0.3rem;
   font-size: 0.85rem;
-  color: #e5e5e5;
+  color: var(--color-text);
   cursor: pointer;
 }
 

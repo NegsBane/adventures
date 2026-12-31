@@ -28,6 +28,7 @@
  * Pure: a change of purpose hands back a new base for the caller to save.
  */
 
+import { capital, withArticle } from '../../../shared/utils/Words';
 import { CellType, Position } from '../../room-editor/types/Room';
 import { Base } from '../types/Base';
 import { isCleared, layerOf, storedTile, tileKey, parseKey, campCellAt } from './BaseTiles';
@@ -191,7 +192,7 @@ export const PURPOSES: Record<PurposeId, Purpose> = {
     barracks: {
         id: 'barracks', name: 'Barracks',
         needs: [{ cells: ['bed'], count: 2, said: 'two beds' }],
-        gives: `Room for one Militia member for every ${BARRACKS_TILES_PER_SLOT} tiles inside (\`Roles.ts\`).`
+        gives: `Room for one Militia member for every ${BARRACKS_TILES_PER_SLOT} tiles inside.`
     },
     kitchen: {
         id: 'kitchen', name: 'Kitchen',
@@ -199,12 +200,12 @@ export const PURPOSES: Record<PurposeId, Purpose> = {
             { cells: ['hearth'], count: 1, said: 'a hearth' },
             { cells: ['table'], count: 1, said: 'a table' }
         ],
-        gives: 'Where a Cooking team works: the party leaves fed (`Roles.ts`).'
+        gives: 'Where a Cooking team works: the party leaves fed.'
     },
     infirmary: {
         id: 'infirmary', name: 'Infirmary',
         needs: [{ cells: ['bed'], count: 1, said: 'a bed' }],
-        gives: 'Where Healers work: those stationed here are tended, and the party leaves whole (`Roles.ts`).'
+        gives: 'Where Healers work: those stationed here are tended, and the party leaves whole.'
     },
     tavern: {
         id: 'tavern', name: 'Tavern',
@@ -214,7 +215,7 @@ export const PURPOSES: Record<PurposeId, Purpose> = {
             { cells: ['hearth'], count: 1, said: 'a hearth' },
             { cells: ['barrel'], count: 1, said: 'kegs' }
         ],
-        gives: 'Evenings while the party is here: feasts, music, stories, contests and recruits (`Tavern.ts`). Where an Innkeeper works.'
+        gives: 'Evenings while the party is here: feasts, music, stories, contests and recruits. Where an Innkeeper works.'
     }
 };
 
@@ -233,7 +234,22 @@ export const purposeRefusal = (base: Base, depth: number, building: Building, pu
     const { needs, name } = PURPOSES[purpose];
     return needs.every(need => countInside(base, depth, building, need.cells) >= need.count)
         ? null
-        : `A ${name.toLowerCase()} needs ${needsSaid(purpose)} inside.`;
+        : `${capital(withArticle(name.toLowerCase()))} needs ${needsSaid(purpose)} inside.`;
+};
+
+/**
+ * What the building around a tile could be and is not yet: the purpose that asks for the most and has it all.
+ *
+ * A purpose is given at the end of the Build window, below every tile there is to build, and whoever had
+ * just put a counter, kegs, a table and a hearth into a house was told of it by nobody.
+ */
+export const purposeAt = (base: Base, depth: number, at: Position): { building: string; purpose: PurposeId } | null => {
+    const building = depth === 0 ? buildingAt(detectBuildings(base, depth), at) : null;
+    if (!building || base.purposes?.[building.id]) return null;
+    const fit = (Object.keys(PURPOSES) as PurposeId[])
+        .filter(id => purposeRefusal(base, depth, building, id) === null)
+        .sort((a, b) => PURPOSES[b].needs.length - PURPOSES[a].needs.length || PURPOSES[b].needs[0].count - PURPOSES[a].needs[0].count);
+    return fit.length > 0 ? { building: building.id, purpose: fit[0] } : null;
 };
 
 /** Give a building a purpose, or take its purpose away with `null`. */

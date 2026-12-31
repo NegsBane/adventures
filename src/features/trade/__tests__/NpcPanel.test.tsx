@@ -145,6 +145,7 @@ describe('the inn and the chapel', () => {
      */
     it('offers the same thing free at the chapel', () => {
         const context = town({ purse: { gold: 0, silver: 0, copper: 0 } });
+        context.members[0].currentHealth = 1;
         talkTo('cleric', context);
 
         const button = screen.getByRole('button', { name: /tend your wounds/ });
@@ -152,6 +153,14 @@ describe('the inn and the chapel', () => {
 
         fireEvent.click(button);
         expect(context.restParty).toHaveBeenCalledWith({ days: 3, cost: undefined });
+    });
+
+    it('has no days of care for a party that nothing ails', () => {
+        const context = town();
+        context.members.forEach(who => { who.currentHealth = who.maxHealth; who.injuries = []; who.focus = undefined; });
+        talkTo('cleric', context);
+        expect(screen.queryByRole('button', { name: /tend your wounds/ })).toBeNull();
+        expect(screen.getByText(/Nobody in the party is hurt/)).toBeInTheDocument();
     });
 
     it('points a broke party at the free road rather than failing silently', () => {

@@ -77,7 +77,7 @@ export const CONTAINER_KINDS: ContainerKind[] = [
     },
     {
         id: 'belt',
-        words: /tool loops|tool belt/i,
+        words: /^(fine )?leather belt$|tool belt/i,
         carries: 8,
         label: 'Loops and hooks, so the hands are free.'
     },

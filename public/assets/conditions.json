@@ -42,13 +42,13 @@
   {
     "id": "corroded",
     "name": "Corroded",
-    "description": "Armour eaten into: pitted, stiff, and heavier than it was.",
+    "description": "Armor eaten into: pitted, stiff, and heavier than it was.",
     "maxRounds": 5,
     "attributes": {
       "dexterity": -2
     },
     "speed": 1,
-    "cure": "Wears off. Repairing the armour prevents the next one."
+    "cure": "Wears off. Repairing the armor prevents the next one."
   },
   {
     "id": "frozen",

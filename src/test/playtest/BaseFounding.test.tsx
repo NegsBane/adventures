@@ -81,7 +81,7 @@ it('founds a base, enters it, leaves by its way out, and goes back in from the o
         id: 'hero'
     };
     /* A charter, and a tool for every kind of ground, so whatever the edge of the camp is it can be cleared. */
-    const tools = ['Hatchet', 'Pickaxe / Mattock', 'Shovel (folding or full-sized)', 'Crowbar']
+    const tools = ['Hatchet', 'Pickaxe / Mattock', 'Folding shovel', 'Crowbar']
         .map(name => ALL_ITEMS.find(item => item.name === name)!.id);
     hero.inventory = {
         ...hero.inventory,
@@ -142,6 +142,8 @@ it('founds a base, enters it, leaves by its way out, and goes back in from the o
     expect(map.entities.find(one => one.characterId === 'hero')?.position)
         .toEqual(startingLayout().exit);
     expect(table.log().join(' ')).toMatch(new RegExp(`${base.name} is founded here`));
+    /* And how to come by the first tools, said once. */
+    expect(table.log().join(' ').match(/crude stone hatchet/g)).toHaveLength(1);
     /* The log carries on: founding is not a new run (the Phase 1 playtest read "Your journey begins." here). */
     expect(table.log().join(' ')).not.toMatch(/Your journey begins/);
 

@@ -96,7 +96,7 @@ const withHazard = (partyId: string): { base: Base; site: HazardSite; P: Positio
 
 it('falls through a hollow floor two layers down, hurt but standing, and climbs the rope back up', async () => {
     resetShelf(wholeCatalogue());
-    const tools = ['Dwarven Drill', 'Shovel (folding or full-sized)', 'Hatchet', 'Crowbar'];
+    const tools = ['Dwarven Drill', 'Folding shovel', 'Hatchet', 'Crowbar'];
     [person('hero', 'Wren', tools), person('bryn', 'Bryn')].forEach(one => shelf.characters.set(one.id, one));
     const party = createParty({ name: "Wren's Journey", memberIds: ['hero', 'bryn'] });
     const { base, site, P, Q } = withHazard(party.id);

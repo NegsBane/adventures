@@ -22,6 +22,7 @@
  * map never gives up space to what is drawn around it.
  */
 
+import { withArticle } from '../../shared/utils/Words';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useGameSession, ENCOUNTER_LOCATION_ID, CAMP_LOCATION_ID } from './hooks/useGameSession';
@@ -47,7 +48,7 @@ import { OverworldView } from './components/OverworldView';
 import { RoadSpells } from './components/RoadSpells';
 import { castOnRoad } from './utils/RoadSpells';
 import { Character } from '../character-builder/types/Character';
-import { MANY_DAYS, PlayedBefore, stageOver, countryAround, LiveLand, showWork, snowLies, useLiveWorld, weatherWord, withHomes } from '../live-world';
+import { MANY_DAYS, PlayedBefore, goOn, stageOver, countryAround, LiveLand, showWork, snowLies, useLiveWorld, weatherWord, withHomes } from '../live-world';
 import { packWorth } from '../live-world/utils/Packs';
 import { spoilsOf } from './utils/Spoils';
 import { PanelMenu, ContextTab } from './components/PanelMenu';
@@ -67,6 +68,7 @@ import { JoinBanner } from '../party/components/JoinBanner';
 import { useTownWay } from './hooks/useTownWay';
 import { findPlacements, createCompanion } from './utils/Spawning';
 import { createRng } from '../../shared/utils/Rng';
+import { purposeAt, PURPOSES } from '../bases/utils/Buildings';
 import { visitorSpots, VISITOR_NAMES } from '../bases/utils/Visitors';
 import { recruitFor } from '../bases/utils/Recruits';
 import { QuestPanel } from '../quests/components/QuestPanel';
@@ -76,7 +78,8 @@ import { baseFactionAt } from '../factions/utils/Territory';
 import { MarketPanel } from '../trade/components/MarketPanel';
 import { ArchivePanel } from '../lore/components/ArchivePanel';
 import { Biome } from '../world/types/Biome';
-import { campChance, dangerAt } from '../world/utils/Danger';
+import { campChance } from '../world/utils/Danger';
+import { monsterLevelAt } from '../world/utils/MonsterLevels';
 import { focusAfterStep } from '../magic/utils/Casting';
 import { Spell } from '../magic/types/Spell';
 import { bestGatherer, gatherChance } from '../gathering/utils/Harvest';
@@ -117,6 +120,9 @@ import { partyEscape } from '../items/utils/ExplorationGear';
 import './GameMap.css';
 import { toCopper } from '../trade/utils/Pricing';
 import { PARTY_LIMITS } from '../party/types/Party';
+import { seaWithinReach } from '../world/utils/ChunkGeneration';
+import { stockOf } from '../live-world/utils/Livestock';
+import { smithsStandIn } from '../trade/utils/Services';
 
 interface GameMapProps {
     /**
@@ -393,8 +399,9 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
         const taker = members.find(one => one.id === victor?.id) ?? members[0];
         sayOnRoad(`${foe.name} is down.`, 'success');
         if (taker && session) {
-            const spoils = spoilsOf({ seed: session.seed, key: foe.id, fallen: foe, victor: taker, items, worth: packWorth(roadFoes.length) });
-            saveCharacter(spoils.victor);
+            const spoils = spoilsOf({ seed: session.seed, key: foe.id, fallen: foe, victor: taker, beside: members, items, worth: packWorth(roadFoes.length) });
+            spoils.made.forEach(mintItem);
+            [spoils.victor, ...spoils.beside].forEach(one => void saveCharacter(one));
             if (spoils.packed) refreshCollectedProgress();
             if (spoils.copper > 0) addCoin(spoils.copper);
             announceGains(spoils.gains, { over: foe.id });
@@ -402,16 +409,20 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
         }
         recordQuestDefeat({ raceId: foe.race?.id, locationId: null, id: foe.id });
         if (roadFoes.every(one => one.currentHealth <= 0)) {
-            sayOnRoad('The road is clear.', 'success');
+            sayOnRoad(overworld.landAt(overworld.partyPosition).tile.biome === Biome.Ocean ? 'The deck is clear.' : 'The road is clear.', 'success');
             /* Left lying a moment, so they fall rather than vanish. */
             window.setTimeout(() => setRoadFoes(all => all.filter(one => one.currentHealth > 0)), 9000);
         }
-    }, [members, session, items, roadFoes, setRoadFoes, saveCharacter, refreshCollectedProgress, addCoin, recordQuestDefeat, sayOnRoad]);
+    }, [members, session, items, roadFoes, setRoadFoes, saveCharacter, refreshCollectedProgress, addCoin, mintItem, recordQuestDefeat, sayOnRoad]);
     const saveOnRoad = useCallback((character: Character) => {
         if (character.controlType !== 'monster') void saveCharacter(character);
     }, [saveCharacter]);
     useEffect(() => {
-        if (roadFoes.length > 0) sayOnRoad(`On the road: ${[...new Set(roadFoes.map(one => one.name))].join(', ')}!`, 'danger');
+        if (roadFoes.length > 0) {
+            const who = [...new Set(roadFoes.map(one => one.name))].join(', ');
+            const atSea = overworld.landAt(overworld.partyPosition).tile.biome === Biome.Ocean;
+            sayOnRoad(atSea ? `Over the rail: ${who}! E lets go of the wheel.` : `On the road: ${who}!`, 'danger');
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- said once as they appear
     }, [roadFoes.length > 0]);
 
@@ -489,6 +500,20 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
             onLive={setLiveSettings}
         />
     );
+
+    /* Asked once for a town: four hundred tiles of country are looked at. */
+    const inTown = session?.currentLocation?.kind === 'city' ? session.worldPosition : null;
+    const nearSea = useMemo(
+        () => inTown !== null && world !== null && seaWithinReach(inTown, world.seed),
+        [inTown?.x, inTown?.y, world?.seed] // eslint-disable-line react-hooks/exhaustive-deps
+    );
+
+    /* What the base keeps, for the eye: new only as the base or what the party owns is. */
+    const stockHere = useMemo(
+        () => (live && baseHere ? stockOf(baseHere, conveyances) : undefined),
+        [live, baseHere, conveyances]
+    );
+    const storeHere = useMemo(() => (baseHere ? capacityOf(baseHere, items, charactersById) : null), [baseHere, items, charactersById]);
 
     /** Games that go on: the one that was played last comes first. */
     const goingOn = games.filter(game => game.session?.ended !== true);
@@ -569,6 +594,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
                     <NewGameSetup
                         characters={availableCharacters}
                         onBegin={startNewGame}
+                        defeatRule={defeatRule}
                         onCharacterCreated={noteNewCharacter}
                         onBack={startAtTitle ? back ?? toTitle : undefined}
                     />
@@ -611,9 +637,10 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
     /*
      * The season's look on a base's surface (`utils/TerrainPictures.setSeasonLook`): the day's
      * season and the base's land, while the party stands on its surface, and nothing anywhere
-     * else, where tiles draw as they always did.
+     * else, where tiles draw as they always did. In the live world a town as well: it stands in
+     * the snow, and its small map showed green lawns.
      */
-    setSeasonLook(session && mapHere && session.currentLocation?.kind === 'base' && mapHere.level === 0
+    setSeasonLook(session && mapHere && (session.currentLocation?.kind === 'base' || (live && session.currentLocation?.kind === 'city')) && mapHere.level === 0
         ? { season: seasonForDay(session.dayNumber), biome: bases.find(one => one.id === session.currentLocation?.id)?.biome ?? '' }
         : null);
     /* Whether snow lies where the party is, for the live world. */
@@ -689,15 +716,17 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
      * keeps word of who is looking for work — see `GuildPanel.hireOnly`. False rather than
      * absent once known, which is what tells the conversation to offer it.
      */
-    const guildhallHere = session && inCity
-        ? session.mapInstances
+    const tradesHere = session && inCity
+        ? new Set(session.mapInstances
             .filter(map => map.locationId === session.currentLocationId)
             .flatMap(map => findPlacements(map, templates))
-            .some(marker => marker.properties?.role === 'guildmaster')
+            .map(marker => String(marker.properties?.role ?? '')))
         : undefined;
+    const guildhallHere = tradesHere?.has('guildmaster');
 
     const townContext = session ? {
         guildhallHere,
+        standsInForSmith: tradesHere ? smithsStandIn(tradesHere) : null,
         talk: townTalk.talk,
         isHere: townTalk.isHere,
         members,
@@ -714,6 +743,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
         /* Boats and mounts hang off the party, so the stable reads and writes them there. */
         conveyances,
         shore: session.currentLocation?.shore,
+        nearSea,
         buyConveyance,
         /* Farm animals from a drover or a shepherd (`bases/data/Animals.ts`). */
         buyAnimal,
@@ -891,11 +921,12 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
             id: 'travel',
             label: 'Travel',
             count: fastTravelDestinations.length,
-            render: () => (
+            render: close => (
                 <FastTravelPanel
                     destinations={fastTravelDestinations}
+                    start={world?.origin}
                     enabled={canFastTravel}
-                    onTravel={fastTravelTo}
+                    onTravel={location => { fastTravelTo(location); close(); goOn(); }}
                     hereLabel={quarterHere}
                     cleared={clearedLocationIds}
                 />
@@ -1136,7 +1167,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
      * tent or the fire, and that is where the night's odds are rolled.
      */
     const campRisk = session
-        ? campChance(dangerAt(session.worldPosition))
+        ? campChance(monsterLevelAt(session.worldPosition, world?.origin ?? { x: 0, y: 0 }))
             * (1 - partyCamp(members, items).watch)
             * (1 - stealthAvoidance(partyStealth(members, items)))
         : 0;
@@ -1164,7 +1195,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
                 <Button
                     variant="secondary"
                     size="small"
-                    onClick={openCamp}
+                    onClick={() => { openCamp(); goOn(); }}
                     title={`Stop here for the night: a day, some health, all of your focus. Pitch the tent and make camp by it. About ${Math.max(1, Math.round(campRisk * 100))} in 100 that something finds you.`}
                 >
                     ⛺ Make camp
@@ -1235,7 +1266,9 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
                     snowy={snowLies(seasonForDay(session.dayNumber), undefined)}
                     frosty={snowyHere}
                     boat={overworld.boat?.id ?? null}
+                    partyId={session.partyId}
                     mount={overworld.mount}
+                    tows={conveyances.includes('covered_wagon') ? 'Works/Wagon' : conveyances.includes('hand_cart') ? 'Works/Cart' : null}
                     chosen={chosenSpells}
                     onArrive={overworld.arriveAt}
                     onChange={saveOnRoad}
@@ -1429,11 +1462,12 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
                     ? { chance: partyEscape(members, items), onEscaped: leaveLocation }
                     : undefined}
                 banner={session.currentLocationId === ENCOUNTER_LOCATION_ID
-                    ? 'Ambushed while travelling'
+                    ? 'Ambushed while traveling'
                     : session.currentLocationId === CAMP_LOCATION_ID
                         ? 'Camped by the road'
-                        : baseHere && capacityOf(baseHere, items, charactersById).over
-                            ? `${baseHere.name} is over capacity: production slows`
+                        : storeHere?.over
+                            /* What is too much, and of what: "over capacity" sounded like too many people. */
+                            ? `The store is ${storeHere.overBy} over what it holds: production runs at half`
                             /* Why the Builders have stopped, while they have (`bases/utils/CatchUp.ts`). */
                             : baseHere?.workNote ?? null}
                 motionOf={baseHere && mapHere ? position => motionAt(baseHere, mapHere.level, position, placing?.mode === 'build' ? placing.recipeId : undefined) : undefined}
@@ -1443,9 +1477,20 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
                 onOpenPeople={baseHere && !partyDefeated ? () => setPeopleOpen({ only: null }) : undefined}
                 onOpenProduction={baseHere && !partyDefeated ? () => setProductionOpen(true) : undefined}
                 gather={baseHere && !partyDefeated ? { at: gatherableAt, take: position => { gatherAtBase(position); } } : undefined}
+                calling={baseHere && mapHere && !partyDefeated ? {
+                    at: position => {
+                        const found = purposeAt(baseHere, mapHere.level, position);
+                        return found ? { label: `Make this ${withArticle(PURPOSES[found.purpose].name.toLowerCase())}`, title: PURPOSES[found.purpose].gives } : null;
+                    },
+                    take: position => {
+                        const found = purposeAt(baseHere, mapHere.level, position);
+                        if (found) setBuildingPurpose(found.building, found.purpose);
+                    }
+                } : undefined}
                 stairs={baseHere && !partyDefeated ? { at: stairsLabelAt, take: position => { takeBaseStairs(position); } } : undefined}
                 waypoint={baseHere && !partyDefeated ? { at: waypointChoicesAt, go: choice => { travelByWaypoint(choice); } } : undefined}
                 hazardHints={baseHere && mapHere ? hazardHints(baseHere, mapHere.level) : undefined}
+                stock={stockHere}
                 stationed={baseHere && mapHere?.level === 0 ? {
                     /* Not while they defend: then they are on the map as fighters (`bases/utils/Defenders.ts`). */
                     people: new Map([
@@ -1464,7 +1509,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
                         const done = Math.round((100 * job.progress) / job.needed);
                         const nextRecipe = job.next ? tileRecipe(job.next.recipe) : undefined;
                         const then = nextRecipe && job.next ? materialChoice(nextRecipe, job.next.variant)?.name : undefined;
-                        const title = `Planned: ${job.choice.name.toLowerCase()}${then ? `, then a ${then.toLowerCase()}` : ''}`
+                        const title = `Planned: ${job.choice.name.toLowerCase()}${then ? `, then ${withArticle(then.toLowerCase())}` : ''}`
                             + `${done > 0 ? ` (${done}% built)` : ''}. Click to work on it.`;
                         return footprintOf(job.recipe, job.position)
                             .map((at): [string, { cell: CellType; title: string }] => [`${at.x},${at.y}`, { cell: job.choice.cell, title }]);

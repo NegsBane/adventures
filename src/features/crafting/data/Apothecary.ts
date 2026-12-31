@@ -46,16 +46,16 @@ export const APOTHECARY: Blueprint[] = [
     apothecary('Draught of Mending', 'alchemy', [['Healing Moss', 3], ['Feverfew', 1], ['Honey', 1], [VIAL, 1]], ['alchemy', 'boiling', 'mortar']),
     apothecary('Vial of Venom', 'alchemy', [['Nightshade', 2], [VIAL, 1]], ['alchemy', 'mortar']),
     apothecary('Flask of Lamp Oil', 'alchemy', [['Lard', 2], [VIAL, 1]], ['boiling']),
-    apothecary('Exploding Potion', 'alchemy', [['Coal', 2], ['Salt (for curing meat)', 1], [VIAL, 1]], ['alchemy', 'mortar']),
+    apothecary('Exploding Potion', 'alchemy', [['Coal', 2], ['Curing salt', 1], [VIAL, 1]], ['alchemy', 'mortar']),
     apothecary('Greek Fire', 'alchemy', [['Lard', 2], ['Coal', 1], [VIAL, 1]], ['alchemy', 'boiling']),
-    apothecary('Alcohol (cleaning wounds)', 'alchemy', [['Grapes', 2], [VIAL, 1]], ['alchemy', 'boiling']),
+    apothecary('Alcohol', 'alchemy', [['Grapes', 2], [VIAL, 1]], ['alchemy', 'boiling']),
 
     // === SALVES AND DRESSINGS ===
-    apothecary('Salves & poultices (herbal only)', 'herbalism', [['Healing Moss', 1], ['Lard', 1], ['Herbal Mixes', 1]], ['mortar']),
+    apothecary('Salves & poultices', 'herbalism', [['Healing Moss', 1], ['Lard', 1], ['Herbal Mixes', 1]], ['mortar']),
     apothecary('Bandages', 'medicine', [['Wool', 2]], ['sewing', 'boiling']),
     apothecary('Tourniquet', 'medicine', [['Leather', 1], ['Timber', 1]], ['awl']),
     apothecary('Splint', 'medicine', [['Timber', 1], ['Wool', 1]], ['saw']),
-    apothecary('Sling (for arms)', 'medicine', [['Wool', 1]], ['sewing']),
+    apothecary('Arm sling', 'medicine', [['Wool', 1]], ['sewing']),
 
     // === MEDICAL KITS ===
     /*
@@ -64,12 +64,12 @@ export const APOTHECARY: Blueprint[] = [
      * the loose dressings and instruments above are for — on their own they sit in a pack,
      * rolled into a kit they are how a party's physician gets better at the work without a level.
      */
-    apothecary('Field Dressing Kit', 'medicine', [['Bandages', 2], ['Splint', 1], ['Sling (for arms)', 1], ['Tourniquet', 1]], ['sewing']),
-    apothecary("Physician's Kit", 'medicine', [['Field Dressing Kit', 1], ['Alcohol (cleaning wounds)', 1], ['Salves & poultices (herbal only)', 1], ['Sewing needle (for wounds)', 1], ['Tweezers / Forceps', 1]], []),
-    apothecary("Surgeon's Kit", 'medicine', [["Physician's Kit", 1], ['Surgical scalpel / Knife', 1], ['Bone saw', 1], ['Alcohol (cleaning wounds)', 1]], ['boiling']),
+    apothecary('Field Dressing Kit', 'medicine', [['Bandages', 2], ['Splint', 1], ['Arm sling', 1], ['Tourniquet', 1]], ['sewing']),
+    apothecary("Physician's Kit", 'medicine', [['Field Dressing Kit', 1], ['Alcohol', 1], ['Salves & poultices', 1], ['Sewing needle', 1], ['Tweezers / Forceps', 1]], []),
+    apothecary("Surgeon's Kit", 'medicine', [["Physician's Kit", 1], ['Surgical scalpel / Knife', 1], ['Bone saw', 1], ['Alcohol', 1]], ['boiling']),
 
     // === INSTRUMENTS ===
-    apothecary('Sewing needle (for wounds)', 'smithing', [[IRON, 1]], ['hearth', 'hammer', 'whetstone']),
+    apothecary('Sewing needle', 'smithing', [[IRON, 1]], ['hearth', 'hammer', 'whetstone']),
     apothecary('Tweezers / Forceps', 'smithing', [['Steel Ingot', 1]], ['hearth', 'hammer', 'whetstone']),
     apothecary('Surgical scalpel / Knife', 'smithing', [['Steel Ingot', 1], ['Timber', 1]], ['hearth', 'anvil', 'hammer', 'whetstone']),
     apothecary('Bone saw', 'smithing', [['Steel Ingot', 1], ['Timber', 1]], ['hearth', 'anvil', 'hammer', 'whetstone']),

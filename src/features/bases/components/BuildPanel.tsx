@@ -22,6 +22,7 @@
  * - the party's **templates**, to stamp down as ghosts at this base.
  */
 
+import { capital, withArticle } from '../../../shared/utils/Words';
 import React from 'react';
 import { Modal } from '../../../shared/components';
 import { Button } from '../../../shared';
@@ -131,7 +132,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
         const wants = BASE_LEVELS[MASTER_LEVEL - 1];
         const locked = decorRefusal(source.base, recipe, standings, knownRecipes)
             ?? ((choice.stationTier ?? 0) >= MASTER_TIER && levelOf(source.base).level < MASTER_LEVEL
-                ? `A ${choice.name.toLowerCase()} wants a ${wants.name} (level ${wants.level}, ${wants.at} prestige).`
+                ? `${capital(withArticle(choice.name.toLowerCase()))} wants ${withArticle(wants.name)} (level ${wants.level}, ${wants.at} prestige).`
                 : null);
         /* What it costs here: a Forge town takes less metal (`utils/Specializations.ts`). */
         const cost = costOf(source.base, choice);
@@ -157,7 +158,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
                     variant="primary"
                     size="small"
                     disabled={short.length > 0 || locked !== null}
-                    title={locked ?? (short.length > 0 ? `Still needed: ${short.join(', ')}.` : `Build a ${choice.name.toLowerCase()}.`)}
+                    title={locked ?? (short.length > 0 ? `Still needed: ${short.join(', ')}.` : `Build ${withArticle(choice.name.toLowerCase())}.`)}
                     onClick={() => { remember(recipe, choice); onChoose(recipe, choice); }}
                 >
                     Build

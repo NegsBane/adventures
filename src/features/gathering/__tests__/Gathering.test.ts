@@ -172,7 +172,7 @@ describe('the gathering slot', () => {
     it('takes picks, spades and knives, and offers every slot a thing fits', () => {
         expect(getValidSlotsForItem(named('Pickaxe / Mattock'))).toEqual(['gathering']);
         expect(getValidSlotsForItem(named('Shovel'))).toEqual(['main_hand', 'off_hand', 'gathering']);
-        expect(getValidSlotsForItem(named('Herbal pouch (foraging use)'))).toEqual(['container', 'gathering']);
+        expect(getValidSlotsForItem(named('Herbal pouch'))).toEqual(['container', 'gathering']);
         expect(getValidSlotsForItem(named('Pig-faced Bascinet'))).toEqual(['head']);
     });
 

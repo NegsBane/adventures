@@ -240,7 +240,7 @@ export const GROVE_PARTS: DungeonPart[] = [
         weight: 6,
         depthBias: -0.3,
         environment: { roots: 2.2 },
-        description: 'Light comes down here, which is why everything in it is a different colour.'
+        description: 'Light comes down here, which is why everything in it is a different color.'
     },
     {
         id: 'thorn_gate',

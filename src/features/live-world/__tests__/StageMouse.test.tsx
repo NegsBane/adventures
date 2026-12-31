@@ -28,6 +28,23 @@ describe('the mouse, and who may take it', () => {
     });
     afterEach(() => stage.endRun());
 
+    it('is taken again by a button that moves the party, and by nothing where there is no world', () => {
+        stage.takeUp();
+        expect(asked()).toBe(false);
+        const place = document.createElement('div');
+        document.body.appendChild(place);
+        const letGo = stage.show(place);
+        told = [];
+        stage.takeUp();
+        expect(asked()).toBe(true);
+        /* The camp's view follows before the engine has said that it holds the mouse. */
+        letGo();
+        told = [];
+        stage.show(view())();
+        expect(asked()).toBe(true);
+        place.remove();
+    });
+
     const view = () => {
         const box = document.createElement('div');
         document.body.appendChild(box);

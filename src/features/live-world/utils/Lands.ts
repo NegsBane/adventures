@@ -29,7 +29,14 @@ const BIOMES: Biome[] = [
 ];
 
 /** What can stand on a tile. The first is nothing. */
-export const LAND_LEGEND = ['', 'site_city', 'site_dungeon', 'site_poi', 'site_base', 'node_ore', 'node_herbs', 'node_wood', 'grain_field', 'coop'];
+export const LAND_LEGEND = ['', 'site_city', 'site_dungeon', 'site_poi', 'site_base', 'node_ore', 'node_herbs', 'node_wood', 'grain_field', 'coop',
+    'node_mushrooms', 'node_berries', 'node_game', 'node_fish', 'node_pool', 'beehives'];
+
+/** What is gathered by hand, where it does not grow like herbs do. A game trail stood there as a box of lavender. */
+const GATHERED: Record<string, string> = {
+    mushroom_ring: 'node_mushrooms', berry_thicket: 'node_berries', wild_vines: 'node_berries', game_trail: 'node_game',
+    fishing_spot: 'node_fish', oasis: 'node_pool', tar_seep: 'node_pool'
+};
 
 const siteOf = (location: WorldLocation): string => (LAND_LEGEND.includes(`site_${location.kind}`) ? `site_${location.kind}` : 'site_poi');
 
@@ -37,8 +44,8 @@ const nodeWord = (node: ResourceNode): string => {
     switch (node.kind.skill) {
         case 'mining': return 'node_ore';
         case 'woodcutting': return 'node_wood';
-        case 'farming': return /grain|garden/.test(node.kind.id) ? 'grain_field' : 'coop';
-        default: return /tree|deadfall|timber/.test(node.kind.id) ? 'node_wood' : 'node_herbs';
+        case 'farming': return node.kind.id === 'beehive' ? 'beehives' : /grain|garden/.test(node.kind.id) ? 'grain_field' : 'coop';
+        default: return GATHERED[node.kind.id] ?? (/tree|deadfall|timber/.test(node.kind.id) ? 'node_wood' : 'node_herbs');
     }
 };
 
@@ -49,9 +56,12 @@ export const heightOf = (elevation: number): number => (elevation < SEA_LEVEL
     ? Math.max(0, Math.round(128 * elevation / SEA_LEVEL))
     : Math.min(255, Math.round(128 + 127 * (elevation - SEA_LEVEL) / (1 - SEA_LEVEL))));
 
-/** To sea, or ashore. The same party has the same ship each time, whoever leads it, until it buys another. */
-export const sailOrder = (on: boolean, party: string[], boat: string | null): Order => ({
-    do: 'sail', on, ...(on && { luck: hashSeed([boat ?? '', ...[...party].sort()].join(':')) % 1000000 })
+/**
+ * To sea, or ashore. The same party has the same ship each time, whoever leads it and whoever joins, until it buys another.
+ * `ship` is the conveyance itself, so that a fishing boat looks and sails like one.
+ */
+export const sailOrder = (on: boolean, partyId: string, boat: string | null): Order => ({
+    do: 'sail', on, ...(on && { luck: hashSeed(`${boat ?? ''}:${partyId}`) % 1000000, ...(boat && { ship: boat }) })
 });
 
 export const chunkOrder = (cx: number, cy: number, landAt: LandAt): Order => {

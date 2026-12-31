@@ -100,7 +100,7 @@ describe('a skill', () => {
     it('always says something where there is nothing to try it on, on the flat map too', () => {
         [true, false].forEach(live => {
             const { view, now, said } = mount(start(), [wren()], { live });
-            ['tend', 'cow', 'pick_lock', 'disarm_trap', 'force_way', 'decipher', 'steady_nerves', 'free_them'].forEach(use => {
+            ['tend', 'cow', 'pick_lock', 'break_lock', 'disarm_trap', 'force_way', 'decipher', 'steady_nerves', 'free_them'].forEach(use => {
                 const before = said().length;
                 act(() => view.result.current.attemptSkill(use, 'athletics', { x: 6, y: 2 }));
                 now();

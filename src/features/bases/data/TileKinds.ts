@@ -144,7 +144,7 @@ export const TILE_KINDS: TileKind[] = [
     kind('flat_sand', 'Flat sand', 'sand', 'short', { skill: G, difficulty: 3, yields: [['Stone', 1]], den: 'none', open: true }),
     kind('snowfield', 'Snowfield', 'snow', 'short', { skill: G, difficulty: 3, yields: [['Stone', 1]], den: 'none', open: true }),
     kind('mudflat', 'Mudflat', 'silt', 'short', { skill: G, difficulty: 3, yields: [['Clay', 1]], den: 'none', open: true }),
-    kind('beach', 'Beach', 'sand', 'short', { skill: G, difficulty: 3, yields: [['Salt (for curing meat)', 1]], den: 'none', open: true }),
+    kind('beach', 'Beach', 'sand', 'short', { skill: G, difficulty: 3, yields: [['Curing salt', 1]], den: 'none', open: true }),
     kind('shrubs', 'Shrubs', 'hedge', 'short', { skill: W, difficulty: 7, yields: [['Timber', 1], ['Berries', 2]], den: 'low' }),
     kind('scrub', 'Scrub', 'hedge', 'short', { skill: W, difficulty: 7, yields: [['Timber', 2], ['Wild Greens', 1]], den: 'low' }),
     kind('reeds', 'Reeds', 'hedge', 'short', { skill: G, difficulty: 7, yields: [['Wild Greens', 2], ['Feathers', 1]], den: 'low' }),

@@ -24,8 +24,10 @@
 
 import React, { ComponentProps, useEffect, useMemo, useState } from 'react';
 import {
-    Quest, canHandIn, describeStep, describeHandIn
+    Quest, canHandIn, describeStep, describeHandIn, isQuestDone, isStepDone, thingsAskedFor
 } from '../../quests/types/Quest';
+import { asCarried, givenSaid, handOver, leavesShort } from '../../quests/utils/HandOver';
+import { recordSpoken } from '../../quests/utils/QuestProgress';
 import { GuildPanel } from '../../guild/components/GuildPanel';
 import { CraftingPanel } from '../../crafting/components/CraftingPanel';
 import { Character } from '../../character-builder/types/Character';
@@ -33,7 +35,7 @@ import { Item, Price, formatPrice } from '../../items/types/Item';
 import { Button, useEscape } from '../../../shared';
 import { createRng } from '../../../shared/utils/Rng';
 import { withArticle } from '../../../shared/utils/Words';
-import { TownService } from '../utils/Services';
+import { TownService, alsoSmith } from '../utils/Services';
 import { CONVEYANCES, isMadeOnly } from '../../party/types/Conveyance';
 import { ANIMALS, AnimalKind } from '../../bases/data/Animals';
 import { conveyancePicture } from '../../party/utils/ConveyancePictures';
@@ -61,6 +63,7 @@ import {
 import { describeSpell } from '../../magic/utils/Describe';
 import { isClaimedElsewhere } from '../../../shared/utils/KeyTargets';
 import { useItemTip } from './ItemTip';
+import { maxFocusOf } from '../../magic/utils/Casting';
 
 /** Everything a town conversation needs that the map itself does not know. */
 export interface TownContext {
@@ -81,6 +84,10 @@ export interface TownContext {
     conveyances: string[];
     /** On the coast or beside it (`WorldLocation.shore`); absent inland. */
     shore?: 'on' | 'beside';
+    /** The trade that sells arms here for want of a smith (`Services.smithsStandIn`). */
+    standsInForSmith?: string | null;
+    /** Whether the open sea is near enough to haul a hull to (`ChunkGeneration.seaWithinReach`). */
+    nearSea?: boolean;
     /** Buy one for the party. False when the purse is short or they have it already. */
     buyConveyance: (id: string) => boolean;
     /** A farm animal bought for the party, to pen at a base (`bases/data/Animals.ts`). Says what happened. */
@@ -144,6 +151,27 @@ interface NpcPanelProps {
 const priceLabel = (price: Price) => formatPrice(price);
 
 /**
+ * What goes out of the packs with a job that asked for something, before it is given: which things, and
+ * which other job then has too few. Nothing for a job that asked for nothing to be brought.
+ */
+const HandingOver: React.FC<{ quest: Quest; town: Pick<TownContext, 'members' | 'items' | 'quests'> }> = ({ quest, town }) => {
+    const { given } = handOver(quest, town.members, town.items);
+    if (given.length === 0) return null;
+    return (
+        <p className="offer-gives">
+            They take: <strong>{givenSaid(given)}</strong>.
+            {leavesShort(quest, town.quests, town.members, town.items).map(one => (
+                <span key={one.title} className="offer-short"> “{one.title}” needs such things too, and is left with {one.have} of {one.required}.</span>
+            ))}
+        </p>
+    );
+};
+
+/** Whether days of care would do anybody any good. */
+const needsCare = (who: Character): boolean => who.currentHealth < who.maxHealth
+    || (who.injuries ?? []).length > 0 || (who.focus ?? maxFocusOf(who)) < maxFocusOf(who);
+
+/**
  * What ends a conversation, from the keyboard.
  *
  * `Done` was the only way out of a town conversation and it had to be found with the mouse,
@@ -176,7 +204,11 @@ const useDoneKeys = (onDone: () => void): void => {
 export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose, onRecruit }) => {
     useDoneKeys(onClose);
 
-    const { service } = conversation;
+    const forSmith = conversation.role !== undefined && conversation.role === town.standsInForSmith;
+    const service = conversation.service && forSmith ? alsoSmith(conversation.service) : conversation.service;
+
+    /* A shop, or a house with beds and a kitchen. A trader has loads and no shelf, but for the smith's things where there is no smith. */
+    const sells = service?.kind === 'shop' || (service !== null && forSmith) || (service?.kind === 'rest' && service.deals.length > 0);
 
     /*
      * The two panels a conversation can open inside itself.
@@ -204,7 +236,8 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
      * And a town *beside* the coast has the water at the end of its street — the one in the
      * report had the sea on two sides of its tile and was inland by the old rule.
      */
-    const waterside = town.shore !== undefined
+    /* And one whose sea is an hour's haul away: an island's only town had a boatwright and no boats. */
+    const waterside = town.shore !== undefined || town.nearSea === true
         || town.pricing.biome === Biome.Coast || town.pricing.biome === Biome.Ocean;
 
     /** Everything true of standing here, for the hand-in rule. */
@@ -238,7 +271,18 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
         () => town.quests.filter(quest => canHandIn(quest, here)),
         [town.quests, here]
     );
+    /** Jobs of theirs that go on, and that want something brought: what is still missing is said here too. */
+    const awaited = useMemo(
+        () => town.quests.filter(quest => quest.status === 'active' && !isQuestDone(quest) && thingsAskedFor(quest) !== null
+            && canHandIn({ ...quest, at: quest.steps.length }, here)),
+        [town.quests, here]
+    );
     const [notice, setNotice] = useState<string | null>(null);
+    /* Whether everything a job asks to be brought is in the packs, and is owed to this one: it could be handed over as soon as it is taken. */
+    const couldGive = (quest: Quest): boolean => thingsAskedFor(quest) !== null && canHandIn(
+        recordSpoken([asCarried(quest, town.members, town.items)], { role: conversation.role, locationId: town.locationId })[0], here);
+    /* How many jobs were taken on in this conversation. */
+    const [takenOn, setTakenOn] = useState(0);
 
     /*
      * A job that asked the party to go and see somebody has been answered by their
@@ -266,8 +310,13 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
      */
     useEffect(
         () => town.recordConversation?.(conversation.role),
+        /*
+         * And once more for a job just taken from them. One that says to bring something and speak to the
+         * guildmaster, taken from the guildmaster with it in the packs, waited for the party to go out and
+         * come in again.
+         */
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [conversation.markerId]
+        [conversation.markerId, takenOn]
     );
 
     /**
@@ -289,7 +338,7 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
      * re-entering the building is not.
      */
     const stock: StockEntry[] = useMemo(() => {
-        if (!service || service.kind !== 'shop') return [];
+        if (!service || !sells) return [];
         return shopStock({
             rng: createRng(conversation.markerId),
             catalog: town.items,
@@ -298,7 +347,7 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
             week,
             difficulty: town.difficulty
         });
-    }, [service, conversation.markerId, town.items, town.pricing, week, town.difficulty]);
+    }, [service, sells, conversation.markerId, town.items, town.pricing, week, town.difficulty]);
 
     /** Bought items are marked here rather than removed, so the shelf shows what is gone. */
     const [sold, setSold] = useState<Record<string, number>>({});
@@ -513,6 +562,7 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
                                         </span>
                                     </div>
                                     <p className="offer-outcome">{quest.motivator.successOutcome}</p>
+                                    <HandingOver quest={quest} town={town} />
                                     <Button
                                         variant="primary"
                                         size="small"
@@ -521,8 +571,27 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
                                             setNotice(`${quest.title} — settled.`);
                                         }}
                                     >
-                                        Hand it in
+                                        {thingsAskedFor(quest) ? 'Hand it over' : 'Hand it in'}
                                     </Button>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+
+                {/* What they still wait for: asked of the party once, and easily forgotten on the way. */}
+                {awaited.length > 0 && (
+                    <div className="npc-work">
+                        <h4>What they are waiting for</h4>
+                        <ul className="quest-offers">
+                            {awaited.map(quest => (
+                                <li key={quest.id}>
+                                    <div className="offer-head"><strong>{quest.title}</strong></div>
+                                    <ol className="offer-steps">
+                                        {quest.steps.filter(step => step.kind === 'collect' || !isStepDone(step)).map((step, at) => (
+                                            <li key={at}>{describeStep(step)}</li>
+                                        ))}
+                                    </ol>
                                 </li>
                             ))}
                         </ul>
@@ -552,17 +621,21 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
                                     </div>
                                     <p className="offer-why">{quest.motivator.summary}</p>
                                     <ol className="offer-steps">
-                                        {quest.steps.map((step, at) => (
+                                        {asCarried(quest, town.members, town.items).steps.map((step, at) => (
                                             <li key={at}>{describeStep(step)}</li>
                                         ))}
                                     </ol>
                                     <p className="offer-terms">{describeHandIn(quest)}</p>
+                                    {couldGive(quest) && (
+                                        <p className="offer-carried">You carry what they ask for. Take it on, and you can hand it over right here.</p>
+                                    )}
                                     <Button
                                         variant="primary"
                                         size="small"
                                         onClick={() => {
                                             town.acceptQuest(quest.id);
-                                            setNotice(`Taken on: ${quest.title}.`);
+                                            setTakenOn(taken => taken + 1);
+                                            setNotice(`Taken on: ${quest.title}.${couldGive(quest) ? ' You can hand it over now.' : ''}`);
                                         }}
                                     >
                                         Take it on
@@ -576,7 +649,7 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
                 {service && <p className="npc-note">{saidOf(service.note, conversation)}</p>}
 
                 {/* Who carries what is bought. Only shown when there is a choice to make. */}
-                {service && (service.kind === 'shop') && town.members.length > 1 && (
+                {service && sells && town.members.length > 1 && (
                     <label className="npc-holder">
                         Carried by{' '}
                         <select value={holderId} onChange={event => setHolderId(event.target.value)}>
@@ -587,7 +660,11 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
                     </label>
                 )}
 
-                {(service?.kind === 'rest' || service?.kind === 'care') && (
+                {service?.kind === 'care' && !town.members.some(needsCare) && (
+                    <p className="npc-note">Nobody in the party is hurt or worn out.</p>
+                )}
+
+                {(service?.kind === 'rest' || (service?.kind === 'care' && town.members.some(needsCare))) && (
                     <div className="npc-service">
                         <Button variant="primary" onClick={rest}>
                             {service.offer}
@@ -618,7 +695,7 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
                                 return (
                                     <li key={kind} className="shop-row">
                                         <span className="shop-name">
-                                            {def.name}
+                                            {def.name}{' '}
                                             <span className="shop-note">{def.home === 'coop' ? 'Kept in a coop' : def.barn ? 'Kept in a pen with a barn' : 'Kept in a pen'}</span>
                                         </span>
                                         <span className="shop-meta">{formatPrice(fromCopper(def.price))}</span>
@@ -711,7 +788,7 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
                     </div>
                 )}
 
-                {service?.kind === 'shop' && (
+                {service && sells && (
                     <div className="npc-shop">
                         <h4>For sale</h4>
                         {stock.length === 0 ? (
@@ -740,8 +817,9 @@ export const NpcPanel: React.FC<NpcPanelProps> = ({ conversation, town, onClose,
                             </ul>
                         )}
 
-                        <h4>They will buy</h4>
-                        {sellable.length === 0 ? (
+                        {/* A host has a kitchen to sell from, and no use for a spare helmet. */}
+                        {service.kind === 'shop' && <h4>They will buy</h4>}
+                        {service.kind !== 'shop' ? null : sellable.length === 0 ? (
                             <p className="panel-empty">
                                 Nothing {holder?.name ?? 'you'} is carrying is any use to them.
                             </p>

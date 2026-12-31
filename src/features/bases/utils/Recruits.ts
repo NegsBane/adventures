@@ -35,6 +35,7 @@ import { comfortOf } from './Comfort';
 import { levelOf } from './Prestige';
 import { stationsAt } from './Stationing';
 import { roleOf } from './Roles';
+import { withBestWeapon } from '../../character-builder/utils/StartingEquipment';
 
 /** The level recruits come to: a Keep. */
 export const KEEP = 4;
@@ -129,6 +130,7 @@ export const recruitFor = (base: Base, visitorId: string): Character => {
     );
     made.sex = sexOfName(made.name);
     advanceToLevel(made, Math.max(1, levelOf(base).level));
+    withBestWeapon(made);
     /* The skill they lean to, theirs or newly: a few levels over what they had. */
     const skill = made.skills[leaning.skill];
     made.skills[leaning.skill] = { level: (skill?.level ?? 0) + RECRUIT_LIFT, bonus: skill?.bonus ?? 0, experience: skill?.experience ?? 0 };

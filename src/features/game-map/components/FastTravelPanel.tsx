@@ -7,7 +7,9 @@
  */
 
 import React from 'react';
+import { Position } from '../../room-editor/types/Room';
 import { WorldLocation } from '../../world/types/World';
+import { floorLevel, monsterLevelAt } from '../../world/utils/MonsterLevels';
 import { goalFor, isCleared } from '../../world/utils/DungeonGoals';
 import { monsterRoster } from '../../character-builder/data/Roster';
 import { FastTravelDestination } from '../utils/FastTravel';
@@ -72,21 +74,23 @@ const sizeOf = (location: WorldLocation): string | null => {
  * the place is that deep, and Step 6 of the dungeon plan is what makes the rest of it
  * walkable.
  */
-const scaleOf = (location: WorldLocation): string | null => {
+const scaleOf = (location: WorldLocation, start?: Position): string | null => {
     if (location.kind !== 'dungeon') return null;
 
     const scale = dungeonScaleFor(location);
-    const deepest = tierForDifficulty(
-        difficultyAtDepth(location.difficulty, scale.drawnDepth));
+    const land = start && monsterLevelAt(location.position, start);
+    const [first, last] = land ? [floorLevel(land, 1), floorLevel(land, scale.drawnDepth)] : [0, 0];
+    const deepest = tierForDifficulty(land ? last : difficultyAtDepth(location.difficulty, scale.drawnDepth));
+    const levels = land ? `${DOT}monsters of level ${first === last ? first : `${first} to ${last}`}` : '';
 
     /* The number and its unit never split: "9 floors" is one fact. */
     const floors = `${scale.drawnDepth}\u00a0${scale.drawnDepth === 1 ? 'floor' : 'floors'}`;
-    return `${scale.tier}${DOT}${floors}${DOT}${describeThreat(deepest)}`;
+    return `${scale.tier}${DOT}${floors}${DOT}${describeThreat(deepest)}${levels}`;
 };
 
 /** Whichever of the two applies. A location is one or the other. */
-const detailOf = (location: WorldLocation): string | null =>
-    sizeOf(location) ?? scaleOf(location);
+const detailOf = (location: WorldLocation, start?: Position): string | null =>
+    sizeOf(location) ?? scaleOf(location, start);
 
 /**
  * Where on the overworld the place actually is.
@@ -112,7 +116,7 @@ const whereOf = (location: WorldLocation): string =>
 const scaleValue = (location: WorldLocation): number =>
     location.kind === 'city'
         ? location.population ?? 0
-        : dungeonScaleFor(location).rooms;
+        : location.kind === 'dungeon' ? dungeonScaleFor(location).rooms : 0;
 
 type Ordering = 'near' | 'far' | 'name' | 'big';
 
@@ -149,15 +153,17 @@ const order = (entries: FastTravelDestination[], how: Ordering): FastTravelDesti
  * So "village" and "deadly" both work, and so does a bare number: a player who noted down
  * where something is can type that rather than scroll for a name they half remember.
  */
-const matches = (entry: FastTravelDestination, needle: string): boolean => {
+const matches = (entry: FastTravelDestination, needle: string, start?: Position): boolean => {
     if (needle.trim() === '') return true;
-    const hay = (`${entry.location.name} ${detailOf(entry.location) ?? ''} `
+    const hay = (`${entry.location.name} ${detailOf(entry.location, start) ?? ''} `
         + whereOf(entry.location)).toLowerCase();
     return needle.toLowerCase().split(/\s+/).every(word => hay.includes(word));
 };
 
 interface FastTravelPanelProps {
     destinations: FastTravelDestination[];
+    /** Where the world begins: how strong monsters are goes by it (`MonsterLevels.ts`). */
+    start?: Position;
     /** False inside a location or mid-encounter. */
     enabled: boolean;
     onTravel: (location: WorldLocation) => void;
@@ -195,8 +201,9 @@ const TravelEntry: React.FC<{
     hereLabel?: string | null;
     /** Dungeons the party has already finished. */
     cleared?: string[];
+    start?: Position;
 }> = ({
-    entry: { location, distance, days, here }, enabled, onTravel, hereLabel, cleared
+    entry: { location, distance, days, here }, enabled, onTravel, hereLabel, cleared, start
 }) => {
     /*
      * What this place wants, and whether it has had it.
@@ -228,8 +235,8 @@ const TravelEntry: React.FC<{
             <span className="travel-where">{whereOf(location)}</span>
         </div>
 
-        {detailOf(location) && (
-            <span className="travel-size">{detailOf(location)}</span>
+        {detailOf(location, start) && (
+            <span className="travel-size">{detailOf(location, start)}</span>
         )}
 
         {goal && (
@@ -241,7 +248,7 @@ const TravelEntry: React.FC<{
         <span className="travel-detail">
             {here
                 ? (hereLabel ? `You are here — ${hereLabel}` : 'You are here')
-                : `${distance}\u00a0tiles${DOT}${days}\u00a0${days === 1 ? 'day' : 'days'}`}
+                : `${distance}\u00a0${distance === 1 ? 'tile' : 'tiles'}${DOT}${days}\u00a0${days === 1 ? 'day' : 'days'}`}
         </span>
 
         {!here && (
@@ -275,7 +282,8 @@ export const FastTravelPanel: React.FC<FastTravelPanelProps> = ({
     enabled,
     onTravel,
     hereLabel,
-    cleared
+    cleared,
+    start
 }) => {
     /*
      * Which lists are folded away, remembered across visits.
@@ -351,11 +359,13 @@ export const FastTravelPanel: React.FC<FastTravelPanelProps> = ({
               * matters within an errand.
               */}
             {[
+                /* The party's own, first: home is the journey asked for most, and it was not on the list at all. */
+                { kind: 'base', heading: 'Your bases', empty: null },
                 { kind: 'city', heading: 'Towns', empty: 'No towns found yet.' },
                 { kind: 'dungeon', heading: 'Ruins and deeps', empty: null }
             ].map(group => {
                 const all = destinations.filter(entry => entry.location.kind === group.kind);
-                const mine = order(all.filter(entry => matches(entry, needle)), how);
+                const mine = order(all.filter(entry => matches(entry, needle, start)), how);
 
                 /*
                  * A group with nothing left after filtering still shows its heading, so the
@@ -421,6 +431,7 @@ export const FastTravelPanel: React.FC<FastTravelPanelProps> = ({
                                         onTravel={onTravel}
                                         hereLabel={hereLabel}
                                         cleared={cleared}
+                                        start={start}
                                     />
                                 ))}
                             </ul>

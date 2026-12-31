@@ -59,7 +59,7 @@ import { FACTIONS, FactionId, StandingRecord, standingLabel, standingWith } from
 import { baseFactionAt } from '../../factions/utils/Territory';
 import { Base, BaseRaid, RaidForce } from '../types/Base';
 import { clearedTiles, layersOf, layerOf, startingLayout, storedTile, tileKey } from './BaseTiles';
-import { baseStartingDanger, DANGER_PER_LAYER } from './BaseDanger';
+import { DANGER_PER_LAYER, landLevelOver, LISTED_LOOT } from './BaseDanger';
 import { UP_CELLS, layerName } from './Layers';
 import { storeItems } from './Goods';
 import { prestigeOf } from './Prestige';
@@ -126,7 +126,7 @@ export const raidStrength = (base: Base, depth = 0): { size: number; danger: num
     return {
         /* Bigger with more ground, and with more prestige (`Prestige.ts`): growth and defense go together. */
         size: Math.max(RAID_FEWEST, Math.min(RAID_MOST, RAID_FEWEST + Math.floor(grown / TILES_PER_RAIDER) + Math.floor(prestigeOf(base) / PRESTIGE_PER_RAIDER)) - raidRelief(base)),
-        danger: Math.min(MAX_DANGER, baseStartingDanger(base) + Math.floor(grown / TILES_PER_DANGER) + Math.max(0, depth) * DANGER_PER_LAYER)
+        danger: Math.min(Math.max(MAX_DANGER, landLevelOver(base)), landLevelOver(base) + Math.floor(grown / TILES_PER_DANGER) + Math.max(0, depth) * DANGER_PER_LAYER)
     };
 };
 
@@ -332,7 +332,7 @@ export const raidEntrances = (options: {
 export const raidReward = (raid: BaseRaid, items: Item[], rng: Rng): Item[] => {
     const chests = 1 + Math.floor(raid.size / 4) + (raid.force.kind === 'faction' ? 1 : 0);
     return Array.from({ length: chests }, (_, index) =>
-        rollChestContents({ rng: rng.derive(`spoils:${index}`), catalog: items, difficulty: raid.danger })).flat();
+        rollChestContents({ rng: rng.derive(`spoils:${index}`), catalog: items, difficulty: Math.min(LISTED_LOOT, raid.danger) })).flat();
 };
 
 /**

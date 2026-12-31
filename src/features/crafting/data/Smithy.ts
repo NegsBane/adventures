@@ -46,26 +46,32 @@ export type ToolRole =
  * worn, only when nothing better is to hand.
  */
 export const TOOL_ROLES: Record<ToolRole, { label: string; items: string[] }> = {
-    hearth: { label: 'A hearth', items: ['Bellows', 'Smithing tools (miniature forge kit)', 'Crude clay forge'] },
-    anvil: { label: 'An anvil', items: ['Anvil (miniature or travel)', 'Smithing tools (miniature forge kit)', 'Crude stone anvil'] },
-    hammer: { label: 'A hammer', items: ['Hammer', 'Smithing tools (miniature forge kit)', 'Crude stone hammer'] },
-    tongs: { label: 'Tongs', items: ['Forge tongs', 'Tongs', 'Smithing tools (miniature forge kit)', 'Crude wooden tongs'] },
-    whetstone: { label: 'A whetstone', items: ['Whetstone / Grindwheel', 'Whetstone (for sharpening)', 'Files / Rasps', 'Crude rubbing stone'] },
+    hearth: { label: 'A hearth', items: ['Bellows', 'Smithing tools', 'Crude clay forge'] },
+    anvil: { label: 'An anvil', items: ['Anvil', 'Smithing tools', 'Crude stone anvil'] },
+    hammer: { label: 'A hammer', items: ['Hammer', 'Smithing tools', 'Crude stone hammer'] },
+    tongs: { label: 'Tongs', items: ['Forge tongs', 'Tongs', 'Smithing tools', 'Crude wooden tongs'] },
+    whetstone: { label: 'A whetstone', items: ['Whetstone / Grindwheel', 'Whetstone', 'Files / Rasps', 'Crude rubbing stone'] },
     carpentry: { label: 'Carpenter’s tools', items: ['Carpenter\'s tools', 'Crude stone adze'] },
     leatherwork: { label: 'Leatherworking tools', items: ['Leatherworking tools', 'Crude hide scraper'] },
     pliers: { label: 'Pliers', items: ['Pliers'] },
     sewing: { label: 'Needle and thread', items: ['Sewing kit', 'Needle & thread', 'Crude thorn needle'] },
     chisel: { label: 'A chisel', items: ['Chisel', 'Crude stone chisel'] },
-    mallet: { label: 'A mallet', items: ['Mallet (wood or stone)', 'Hammer', 'Smithing tools (miniature forge kit)', 'Crude stone hammer'] },
+    mallet: { label: 'A mallet', items: ['Mallet', 'Hammer', 'Smithing tools', 'Crude stone hammer'] },
     saw: { label: 'A saw', items: ['Handsaw', "Carpenter's tools", 'Crude flint saw'] },
-    awl: { label: 'An awl', items: ['Awl (hole puncher)', 'Leatherworking tools', 'Crude stone awl'] },
+    awl: { label: 'An awl', items: ['Awl', 'Leatherworking tools', 'Crude stone awl'] },
     tinkering: { label: 'Tinker’s tools', items: ["Tinker's tools"] },
     glassblowing: { label: 'A glassblower’s pipe', items: ["Glassblower's pipe", 'Crude reed blowpipe'] },
-    alchemy: { label: 'Alchemist’s tools', items: ["Alchemist's tools (non-magical use)"] },
-    mortar: { label: 'A mortar', items: ['Mortar & pestle (grinding herbs)', 'Herb grinder', 'Crude stone mortar'] },
+    alchemy: { label: 'Alchemist’s tools', items: ["Alchemist's tools"] },
+    mortar: { label: 'A mortar', items: ['Mortar & pestle', 'Herb grinder', 'Crude stone mortar'] },
     boiling: { label: 'A pot to boil in', items: ['Water boiling pot', 'Cooking pot / Kettle', 'Crude stone pot'] },
     wagonwright: { label: 'Wagon tools', items: ['Wagon tools'] }
 };
+
+/**
+ * Somebody with a workplace beside what they carry: the stand-in for a base's store
+ * (`bases/utils/StoreHolder.ts`). What a station does the work of, by the station's name.
+ */
+export interface Workplaces { stations?: Partial<Record<ToolRole, string>> }
 
 export interface Blueprint {
     /** The item it makes, by name. */
@@ -96,7 +102,7 @@ export const REFINING: Blueprint[] = [
     { name: IRON, discipline: 'materials', skill: 'smithing', consumes: [{ item: 'Iron Ore', count: 2 }, { item: 'Coal', count: 1 }], tools: ['hearth', 'tongs'] },
     { name: 'Steel Ingot', discipline: 'materials', skill: 'smithing', consumes: [{ item: IRON, count: 1 }, { item: 'Coal', count: 2 }], tools: ['hearth', 'tongs', 'anvil', 'hammer'] },
     { name: 'Silver Ingot', discipline: 'materials', skill: 'smithing', consumes: [{ item: 'Silver Ore', count: 2 }, { item: 'Coal', count: 1 }], tools: ['hearth', 'tongs'] },
-    { name: 'Leather', discipline: 'materials', skill: 'crafting', consumes: [{ item: 'Raw Hide', count: 1 }, { item: 'Salt (for curing meat)', count: 1 }], tools: ['leatherwork'] },
+    { name: 'Leather', discipline: 'materials', skill: 'crafting', consumes: [{ item: 'Raw Hide', count: 1 }, { item: 'Curing salt', count: 1 }], tools: ['leatherwork'] },
     { name: 'Bowstring', discipline: 'materials', skill: 'crafting', consumes: [{ item: 'Raw Hide', count: 1 }], tools: ['leatherwork'] },
     /* Glass, for lanterns and marbles, and the vials every potion is bottled in. */
     { name: 'Glass', discipline: 'materials', skill: 'crafting', consumes: [{ item: 'Stone', count: 2 }, { item: 'Coal', count: 1 }], tools: ['hearth', 'glassblowing'] },
@@ -152,7 +158,7 @@ const weaponBlueprint = (item: Item): Blueprint => {
     const make = (consumes: Array<[string, number]>, tools: ToolRole[]) =>
         blueprint(item, 'weapons', 'weaponsmith', consumes, tools);
 
-    if (/broken bottle/i.test(name)) return make([['Flask (for alcohol)', 1]], []);
+    if (/broken bottle/i.test(name)) return make([['Flask', 1]], []);
     if (/catapult stone/i.test(name)) return make([['Stone', 4]], ['chisel']);
     if (/riverworn stones/i.test(name)) return make([['Stone', 2], ['Leather', 1]], ['leatherwork']);
     if (/lead shot/i.test(name)) return make([['Tin Ore', 2], ['Leather', 1]], ['hearth', 'leatherwork']);

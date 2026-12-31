@@ -125,6 +125,12 @@ export class EnhancedItemStorage {
         }
     }
 
+    /** One more item beside those that are kept: nothing else is written, or lost if the page closes meanwhile. */
+    static async keepItem(item: Item): Promise<void> {
+        await this.initialize();
+        await this.gameStorage.save('items', { ...item, createdAt: new Date(), updatedAt: new Date() } as ItemWithMetadata);
+    }
+
     /**
      * Add a new item
      */

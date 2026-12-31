@@ -21,9 +21,7 @@ import {
     travelCostWithWeather, visibilityWithWeather, encounterTagsWithWeather, describeConditions
 } from '../../world/types/Weather';
 import { createChunkManager, boundsAround, ViewportBounds } from '../../world/utils/ChunkManager';
-import {
-    TerrainTile, findSpawnTile, chunkCoordFor, chunkKey, CHUNK_SIZE
-} from '../../world/utils/ChunkGeneration';
+import { TerrainTile, findSpawnTile, chunkCoordFor, chunkKey, CHUNK_SIZE, locationById } from '../../world/utils/ChunkGeneration';
 import { Base } from '../../bases/types/Base';
 import { baseLocationAt, baseLocationsIn } from '../../bases/utils/BaseLocation';
 
@@ -37,6 +35,7 @@ import { liveNodeAt, ResourceNode, withRemoved } from '../../gathering/utils/Nod
 import {
     bestOfKind, paceFor
 } from '../../party/types/Conveyance';
+import { quarryNear } from '../../quests/utils/Quarry';
 
 /**
  * Fallback viewport size in tiles, used until the container has been measured.
@@ -56,6 +55,9 @@ export const OVERWORLD_VIEW_HEIGHT = DEFAULT_ROWS;
  * probability there: the two together are what turn ambushes back into an event.
  */
 export const ENCOUNTER_THRESHOLD = 26;
+
+/** The same, where the party is after something that is about there. */
+export const HUNT_THRESHOLD = 8;
 
 /** Accumulated travel cost that advances the calendar by one day. */
 export const DAY_TRAVEL_COST = 8;
@@ -474,7 +476,10 @@ export const useOverworld = (options: {
             onDiscover(arrived);
         }
 
-        const crossedThreshold = progress >= ENCOUNTER_THRESHOLD;
+        /* What somebody pays to be rid of roams this country: it does not take long to come upon it (`Quarry.ts`). */
+        const hunting = destinationBiome !== Biome.Ocean
+            && quarryNear(session.quests ?? [], position, id => locationById(world.seed, id)?.position ?? null) !== null;
+        const crossedThreshold = progress >= (hunting ? HUNT_THRESHOLD : ENCOUNTER_THRESHOLD);
         const travelled: GameSession = {
             ...session,
             worldPosition: position,

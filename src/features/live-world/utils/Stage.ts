@@ -91,6 +91,17 @@ class Stage {
     }
 
     /**
+     * The player has pressed a button that moves the party on: a journey, a camp, a gate. That is a click
+     * to go on, so the world takes the mouse again, here and in the next view, and does not wait for one more.
+     */
+    takeUp(): void {
+        if (!this.canvas?.isConnected) return;
+        /* Taken as done: the view often goes away with this very click, before the engine can say so. */
+        this.wanted = this.held = true;
+        this.tell({ do: 'pause', on: false, mouse: true });
+    }
+
+    /**
      * The run is over, or another one begins: nobody goes on in the next view, so it does not take
      * the mouse by itself. Whoever wants to play there clicks into it.
      */
@@ -207,6 +218,9 @@ class Stage {
 }
 
 export const stage = new Stage();
+
+/** The party goes on, by a button: the world takes the mouse again (`Stage.takeUp`). */
+export const goOn = (): void => stage.takeUp();
 
 /** The run that was played is over (`Stage.endRun`). */
 export const stageOver = (): void => stage.endRun();

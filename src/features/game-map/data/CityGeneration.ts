@@ -2725,7 +2725,7 @@ export const generateCityLevel = (options: CityOptions): CityLevel => {
         })
         : undefined;
 
-    const held = faction ? `, and ${FACTIONS[faction].adjective} colours over the gate` : '';
+    const held = faction ? `, and ${FACTIONS[faction].adjective} colors over the gate` : '';
 
     return {
         room: {

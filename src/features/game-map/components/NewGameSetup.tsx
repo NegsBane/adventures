@@ -4,6 +4,9 @@
  * A game begins with exactly ONE character (PARTY_LIMITS.STARTING_ACTIVE_MEMBERS).
  * Companions are found later through exploration and discovery, so there is deliberately
  * no party-building step here.
+ *
+ * And with one rule asked: what happens when the whole party falls. It stood in the settings only, so
+ * most players learned that death ends everything by dying.
  */
 
 import React, { useRef, useState } from 'react';
@@ -11,10 +14,14 @@ import { Character } from '../../character-builder/types/Character';
 import { CharacterCreator } from '../../character-builder/components/CharacterCreator';
 import { Button } from '../../../shared';
 import { CharacterPortrait } from '../../sprites/components/CharacterPortrait';
+import { DefeatRule } from '../types/GameSession';
+import { DEFEAT_RULES } from '../data/DefeatRules';
 
 interface NewGameSetupProps {
     characters: Character[];
-    onBegin: (characterId: string) => void;
+    onBegin: (characterId: string, defeatRule: DefeatRule) => void;
+    /** The rule that stands chosen as the page opens: that of the game before, or the usual one. */
+    defeatRule?: DefeatRule;
     /**
      * Somebody new exists. The creator has already saved them; this is so the run can
      * put them in the list without a reload.
@@ -25,9 +32,10 @@ interface NewGameSetupProps {
 }
 
 export const NewGameSetup: React.FC<NewGameSetupProps> = ({
-    characters, onBegin, onCharacterCreated, onBack
+    characters, onBegin, defeatRule = 'end', onCharacterCreated, onBack
 }) => {
     const [selectedId, setSelectedId] = useState<string | null>(null);
+    const [rule, setRule] = useState<DefeatRule>(defeatRule);
 
     /**
      * Whether the creator is open.
@@ -105,6 +113,27 @@ export const NewGameSetup: React.FC<NewGameSetupProps> = ({
                 })}
             </ul>
 
+            {/* Radio buttons underneath, so that Tab and the arrow keys work as everywhere. */}
+            <fieldset className="defeat-choices">
+                <legend>When your whole party falls</legend>
+                {DEFEAT_RULES.map(one => (
+                    <label key={one.value} className={`defeat-choice${rule === one.value ? ' selected' : ''}`}>
+                        <input
+                            type="radio"
+                            name="new-game-defeat-rule"
+                            value={one.value}
+                            checked={rule === one.value}
+                            onChange={() => setRule(one.value)}
+                        />
+                        <span className="choice-details">
+                            <span className="choice-name">{one.label}</span>
+                            <span className="choice-meta">{one.means}</span>
+                        </span>
+                    </label>
+                ))}
+                <p>It can be changed later, in the settings.</p>
+            </fieldset>
+
             <Button
                 variant="primary"
                 disabled={!selectedId}
@@ -119,7 +148,7 @@ export const NewGameSetup: React.FC<NewGameSetupProps> = ({
                 title={selectedId
                     ? 'Begin the run with this character'
                     : 'Choose who to play first — pick one of the characters above'}
-                onClick={() => selectedId && onBegin(selectedId)}
+                onClick={() => selectedId && onBegin(selectedId, rule)}
             >
                 Set out
             </Button>

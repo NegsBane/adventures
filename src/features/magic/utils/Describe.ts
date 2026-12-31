@@ -14,6 +14,7 @@
  * `description` on the record is *flavour* and is said separately. It never carries a number.
  */
 
+import { capital, withArticle } from '../../../shared/utils/Words';
 import {
     Spell, Payload, Save, Element, saveFor, reachOf, coversArea, isAtWill
 } from '../types/Spell';
@@ -54,7 +55,7 @@ export const describeDelivery = (spell: Spell): string => {
         case 'line':
             return `${where}, in a line ${cells(spell.shape.length)} long.`;
         case 'burst':
-            return `Centred on you, out to ${cells(spell.shape.radius)}.`;
+            return `Centered on you, out to ${cells(spell.shape.radius)}.`;
     }
 };
 
@@ -101,7 +102,7 @@ export const describePayload = (payload: Payload): string => {
  */
 export const describeSave = (save: Save | null): string => {
     if (!save) return 'No save — it simply lands.';
-    if (save.armour) return 'Defended by armour, like any other attack.';
+    if (save.armour) return 'Defended by armor, like any other attack.';
 
     const outcome = save.onSuccess === 'half'
         ? 'takes half'
@@ -109,7 +110,7 @@ export const describeSave = (save: Save | null): string => {
             ? 'shakes it off early'
             : 'avoids it entirely';
 
-    return `A ${save.attribute} save; a success ${outcome}.`;
+    return `${capital(withArticle(save.attribute))} save; a success ${outcome}.`;
 };
 
 /**

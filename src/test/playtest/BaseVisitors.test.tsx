@@ -1,7 +1,7 @@
 /**
  * Visitors at a base, played on screen (`bases/utils/Visitors.ts`).
  *
- * A Holdfast with a travelling trader and a wanderer waiting, and stone in its store. The party
+ * A Holdfast with a traveling trader and a wanderer waiting, and stone in its store. The party
  * walks in: both stand by the way out. In the overview's *Visitors & events*: seeds bought from
  * the trader into the store, stone sold to them, the wanderer heard out (a place told of and kept
  * on the base), and the trader sent on.
@@ -121,7 +121,7 @@ it('sees the visitors waiting at a Holdfast, trades with the trader, hears the w
 
     /* Seeds bought into the store. */
     const before = purse();
-    const wares = screen.getByRole('list', { name: "Travelling trader's wares" });
+    const wares = screen.getByRole('list', { name: "Traveling trader's wares" });
     const seedRow = within(wares).getByText(seed.name).closest('li')!;
     act(() => { fireEvent.click(within(seedRow).getByRole('button', { name: 'Buy' })); });
     await waitFor(() => expect(alpha().goods?.items[seed.id]).toBe(1));
@@ -129,7 +129,7 @@ it('sees the visitors waiting at a Holdfast, trades with the trader, hears the w
 
     /* Stone sold from it. */
     const paid = purse();
-    const selling = screen.getByRole('list', { name: 'Sell to the travelling trader' });
+    const selling = screen.getByRole('list', { name: 'Sell to the traveling trader' });
     const stoneRow = within(selling).getByText(`Sell ${stone.name}`).closest('li')!;
     act(() => { fireEvent.click(within(stoneRow).getByRole('button', { name: 'Sell' })); });
     await waitFor(() => expect(alpha().goods?.items[stone.id]).toBe(4));

@@ -147,6 +147,17 @@
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+/* This card is dark in every theme, and the plain button takes the theme's own ink: black on black. */
+.run-end-foot button:not([class*='primary']) {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(243, 231, 201, 0.45);
+  color: #f3e7c9;
+}
+
+.run-end-foot button:not([class*='primary']):hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
 .run-end-foot .run-end-hint {
   flex: 1;
   min-width: 12rem;

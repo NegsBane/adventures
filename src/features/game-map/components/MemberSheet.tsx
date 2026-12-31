@@ -56,6 +56,7 @@ import {
     getEquippedEntries, equipItem, unequipSlot, getPreferredSlot, getValidSlotsForItem,
     removeFromInventory, getInventoryQuantity
 } from '../../character-builder/utils/EquipmentManager';
+import { dressBest } from '../../character-builder/utils/BestArmor';
 import {
     awardExperience, applyAttributePoints, calculateLevelFromExperience,
     calculateTotalExperienceRequired, AttributePointAllocation
@@ -76,6 +77,7 @@ import { containerCapacity } from '../../items/utils/Containers';
 import { socialBonusFor } from '../../items/utils/SocialItems';
 import { partyCamp } from '../../items/utils/CampGear';
 import { partyStealth, stealthAvoidance, wornStealth } from '../../items/utils/StealthGear';
+import { counted, capital } from '../../../shared/utils/Words';
 
 interface MemberSheetProps {
     member: Character;
@@ -272,6 +274,8 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
         [member.inventory, byId]
     );
 
+    /** What would be better on somebody, out of all the packs — see `BestArmor.ts`. */
+    const best = useMemo(() => dressBest(party.some(one => one.id === member.id) ? party : [member], items), [party, member, items]);
     const equipped = useMemo(
         () => getEquippedEntries(member)
             .map(([slot, itemId]) => ({ slot: slot as string, item: byId.get(itemId) }))
@@ -373,7 +377,9 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
     };
 
     /** Whatever the pointer or the keyboard is on, for the detail strip. */
-    const [hovered, setHovered] = useState<Item | null>(null);
+    /* Read under the paperdoll or under the pack, wherever it is pointed at. */
+    const [hovered, readWorn] = useState<Item | null>(null);
+    const [hoveredInPack, readPacked] = useState<Item | null>(null);
 
     /*
      * Wear it, or take it off.
@@ -411,6 +417,19 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
      * here can be refused when pressed. A list that includes things that will not work
      * is worse than no list.
      */
+    /** What pointing at a piece of gear says beside the piece itself: how it stands to what is worn there now. */
+    const comparedWithWorn = (item: Item): string => {
+        const slot = getPreferredSlot(item, member);
+        const worn = slot ? byId.get(member.equipment[slot] ?? '') : undefined;
+        if (!worn || worn.id === item.id) return '';
+        if (item.damage && worn.damage) return ` In place of the ${worn.name}: ${item.damage} damage instead of ${worn.damage}.`;
+        if (item.armorValue !== undefined || worn.armorValue !== undefined) {
+            const more = (item.armorValue ?? 0) - (worn.armorValue ?? 0);
+            return ` In place of the ${worn.name}: ${more === 0 ? 'the same armor' : `${Math.abs(more)} ${more > 0 ? 'more' : 'less'} armor`}.`;
+        }
+        return ` In place of the ${worn.name}.`;
+    };
+
     const candidatesFor = (slot: EquipmentSlot) =>
         partyPacks.filter(entry => getValidSlotsForItem(entry.item).includes(slot));
 
@@ -435,8 +454,8 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
         setSpending(true);
         setNotice(result.levelsGained > 0
             ? `${member.name} reaches level ${result.newLevel}. `
-                + `${result.availableAttributePoints} point(s) to spend.`
-            : `${unspentPoints} point(s) to spend.`);
+                + `${counted(result.availableAttributePoints, 'point')} to spend.`
+            : `${counted(unspentPoints, 'point')} to spend.`);
     };
 
     /*
@@ -495,7 +514,7 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
         onCharacterChange(member);
         const left = member.availableAttributePoints ?? 0;
         if (left === 0) setSpending(false);
-        setNotice(`${key} rises. ${left} point(s) left.`);
+        setNotice(`${capital(key)} rises. ${counted(left, 'point')} left.`);
     };
 
     /**
@@ -622,7 +641,7 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
 
     /** The mechanical reading of their race’s abilities. */
     const traits = useMemo(
-        () => describeTraits(traitsOf(member), id => conditionById(id)?.name ?? id),
+        () => describeTraits(traitsOf(member), id => conditionById(id)?.name ?? id, 'someone'),
         [member]
     );
 
@@ -827,7 +846,7 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
                                     <span>
                                         {pendingLevels > 0
                                             ? `${member.name} has earned a level.`
-                                            : `${unspentPoints} attribute point(s) to spend.`}
+                                            : `${counted(unspentPoints, 'attribute point')} to spend.`}
                                     </span>
                                     {pendingLevels > 0 ? (
                                         <Button variant="primary" size="small" onClick={levelUp}>
@@ -1085,6 +1104,17 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
                                   * and this stays a list of slots in a fixed order.
                                   */}
                                 <h4>Equipped</h4>
+                                {best.said.length > 0 && !inCombat && (
+                                    <Button
+                                        variant="secondary" size="small" title={best.said.join(' · ')}
+                                        onClick={() => {
+                                            best.changed.forEach(onCharacterChange);
+                                            onSay?.(`Put on: ${best.said.join(', ')}.`, true);
+                                        }}
+                                    >
+                                        Put the best armor on everybody ({best.said.length})
+                                    </Button>
+                                )}
                                 <div className="paperdoll">
                                     {PAPERDOLL_SLOTS.map(slot => {
                                         const worn = equipped.find(entry => entry.slot === slot);
@@ -1104,10 +1134,10 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
                                                     ? `${worn.item.name} — what else fits here`
                                                     : `${SLOT_LABELS[slot] ?? slot} — ${fits} in the party’s packs fit`}
                                                 aria-expanded={choosing === slot}
-                                                onMouseEnter={() => setHovered(worn?.item ?? null)}
-                                                onFocus={() => setHovered(worn?.item ?? null)}
-                                                onMouseLeave={() => setHovered(null)}
-                                                onBlur={() => setHovered(null)}
+                                                onMouseEnter={() => readWorn(worn?.item ?? null)}
+                                                onFocus={() => readWorn(worn?.item ?? null)}
+                                                onMouseLeave={() => readWorn(null)}
+                                                onBlur={() => readWorn(null)}
                                                 onClick={() => setChoosing(choosing === slot ? null : slot)}
                                             >
                                                 <span className="doll-label">
@@ -1162,10 +1192,10 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
                                                 key={`${entry.holder.id} ${entry.item.id}`}
                                                 type="button"
                                                 className="chooser-row"
-                                                onMouseEnter={() => setHovered(entry.item)}
-                                                onFocus={() => setHovered(entry.item)}
-                                                onMouseLeave={() => setHovered(null)}
-                                                onBlur={() => setHovered(null)}
+                                                onMouseEnter={() => readWorn(entry.item)}
+                                                onFocus={() => readWorn(entry.item)}
+                                                onMouseLeave={() => readWorn(null)}
+                                                onBlur={() => readWorn(null)}
                                                 onClick={() => wear(entry.item, choosing, entry.holder)}
                                             >
                                                 <span className="shop-name">{entry.item.name}</span>
@@ -1192,7 +1222,7 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
                                   */}
                                 <p className="sheet-detail" aria-live="polite">
                                     {hovered
-                                        ? readItem(hovered)
+                                        ? `${readItem(hovered)}${comparedWithWorn(hovered)}`
                                         : 'Point at a slot or an item to read it.'}
                                 </p>
 
@@ -1210,7 +1240,7 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
                                 <h4>In a fight</h4>
                                 <ul className="attribute-grid">
                                     <li>
-                                        <span>Armour</span>
+                                        <span>Armor</span>
                                         <strong>{calculateArmorBonus(member, items)}</strong>
                                     </li>
                                     <li>
@@ -1270,7 +1300,7 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
                                     )}
                                 </p>
                                 <p className="panel-note">
-                                    Armour makes a blow miss and reduces what gets through — and
+                                    Armor makes a blow miss and reduces what gets through — and
                                     buys nothing against a blast you were meant to dodge. Attack is
                                     what your weapon and any worn magic add to a swing.
                                 </p>
@@ -1292,8 +1322,8 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
                                         <li
                                             key={entry.slot.itemId}
                                             className="pack-row"
-                                            onMouseEnter={() => setHovered(entry.item)}
-                                            onMouseLeave={() => setHovered(null)}
+                                            onMouseEnter={() => readPacked(entry.item)}
+                                            onMouseLeave={() => readPacked(null)}
                                         >
                                             <span className="shop-name">{entry.item.name}</span>
                                             <span className="pack-slot" title="Where it is worn">{wornOn(entry.item)}</span>
@@ -1484,8 +1514,8 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
 
                                                     {tab === 'pack' && pack.length > 0 && (
                                                         <p className="sheet-detail" aria-live="polite">
-                                {hovered
-                                    ? readItem(hovered)
+                                {hoveredInPack
+                                    ? `${readItem(hoveredInPack)}${comparedWithWorn(hoveredInPack)}`
                                     : 'Point at an item to read it.'}
                                                         </p>
                                                     )}
@@ -1550,7 +1580,7 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
                                                         <dd>{facts.where}</dd>
                                                         <dt>Effect</dt>
                                                         <dd>{facts.effects}</dd>
-                                                        <dt>Defence</dt>
+                                                        <dt>Defense</dt>
                                                         <dd>{facts.defence}</dd>
                                                     </dl>
                                                 </li>

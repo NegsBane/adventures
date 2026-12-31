@@ -22,6 +22,7 @@
  * happen, and nothing is lost: the day stays free for another. Numbers are placeholders. Pure.
  */
 
+import { capital, withArticle } from '../../../shared/utils/Words';
 import { Character } from '../../character-builder/types/Character';
 import { Item } from '../../items/types/Item';
 import { Season, seasonForDay, dayWithinSeason } from '../../world/types/Weather';
@@ -247,8 +248,8 @@ const supplied = (
             const next = drinking ? takeNamed(at, 'Ale', CONTEST_ALE, items) : at;
             const what = drinking ? 'drinking contest' : 'arm-wrestling match';
             return held(event, next, won
-                ? `A ${what} at ${base.name}'s tavern: ${who.name} wins it, and ${CONTEST_PURSE} copper.`
-                : `A ${what} at ${base.name}'s tavern: ${who.name} loses it, cheerfully.`, won ? { copper: CONTEST_PURSE } : {});
+                ? `${capital(withArticle(what))} at ${base.name}'s tavern: ${who.name} wins it, and ${CONTEST_PURSE} copper.`
+                : `${capital(withArticle(what))} at ${base.name}'s tavern: ${who.name} loses it, cheerfully.`, won ? { copper: CONTEST_PURSE } : {});
         }
         case 'brawl': {
             const who = bestAt(party, 'strength', 'athletics');

@@ -101,6 +101,7 @@ export const nothingFor = (use: SkillUse, field: AimField): string => {
         case 'cow': return 'There is no enemy near enough to frighten.';
         case 'disarm_trap': return 'There is no trap here that anybody has seen.';
         case 'pick_lock': return 'Nothing here is locked.';
+        case 'break_lock': return 'Nothing here is locked.';
         case 'force_way': return 'There is nothing here to lift out of the way.';
         case 'decipher': return 'There is nothing written here.';
         case 'read_ground': return 'There is no open ground here to read.';

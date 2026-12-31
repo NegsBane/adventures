@@ -7,6 +7,7 @@
  * Pure.
  */
 
+import { withArticle } from '../../../shared/utils/Words';
 import { Position } from '../../room-editor/types/Room';
 import { Biome, BIOMES } from '../../world/types/Biome';
 import { CROPS, CROP_IDS } from '../data/Crops';
@@ -68,7 +69,7 @@ export const townNear = (worldSeed: number, known: string[], from: Position): st
 export const prospectLines = (prospect: Prospect): string[] => [
     `${BIOMES[prospect.biome].name}: ${prospect.ground}. The camp's own ground is clear; the rest is cleared tile by tile.`,
     prospect.production.length > 0
-        ? `Best made here: ${listed(prospect.production.map(one => (one.endsWith('s') ? one : `a ${one}`)))}. Anywhere else those make half as much.`
+        ? `Best made here: ${listed(prospect.production.map(one => (one.endsWith('s') ? one : `${withArticle(one)}`)))}. Anywhere else those make half as much.`
         : 'No mine, quarry or lumber yard is at home here: they make half of what they could.',
     prospect.crops.length > 0 ? `Grows here: ${listed(prospect.crops)}.` : 'No crop grows here in the open.',
     ...(prospect.port ? ['There is water for boats: a dock can be built.'] : [])

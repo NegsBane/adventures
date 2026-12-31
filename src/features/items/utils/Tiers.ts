@@ -111,9 +111,8 @@ const addToDice = (dice: string, bonus: number): string | undefined => {
         : `${parsed.count}d${parsed.sides}${modifier > 0 ? '+' : '-'}${Math.abs(modifier)}`;
 };
 
-/** The item with a tier's bonus written into its own numbers. */
-const withBonus = (item: Item, tier: Tier): Item => {
-    const bonus = tierRank(tier);
+/** The item with a bonus written into its own numbers. */
+const withBonus = (item: Item, bonus: number): Item => {
     if (bonus === 0) return item;
 
     const next: Item = { ...item };
@@ -134,7 +133,7 @@ export const derive = (item: Item, tier: Tier): Item => {
         : undefined;
 
     return {
-        ...withBonus(item, tier),
+        ...withBonus(item, tierRank(tier)),
         id: variantId(item.id, tier),
         name: `${TIER_NAMES[tier]} ${item.name}`,
         tier,
@@ -156,7 +155,7 @@ export const withTiers = (catalog: Item[]): Item[] => catalog.flatMap(item => {
     }
 
     if (tierOf(item) !== 'common' && takesTier(item)) {
-        return [{ ...withBonus(item, tierOf(item)), baseId: item.id }];
+        return [{ ...withBonus(item, tierRank(tierOf(item))), baseId: item.id }];
     }
 
     return [item];
@@ -175,6 +174,65 @@ export const rollTier = (rng: Rng, difficulty: number): Tier => {
     return rng.pickWeighted(allowed.map(tier => ({ value: tier, weight: TIER_WEIGHT[tier] })));
 };
 
+/** The bonus of the finest tier that has a name. */
+const NAMED_MOST = TIERS.length - 1;
+
+/** What each point past the finest tier adds to a price, as a share of the Mythical one. */
+const PRICE_PAST = 0.5;
+
+/**
+ * A plain item with a bonus, also past the end of the ladder: "Mythical Longsword +7".
+ *
+ * The six tiers end at +5, and monsters do not: what a boss of level seven leaves behind has seven. The
+ * catalogue does not list these, since there is no last one. Whoever hands one out also adds it to what the
+ * run has made (`mintItem`), as with a relic: see `unlisted`.
+ */
+export const withPlus = (catalog: Item[], item: Item, bonus: number): Item => {
+    if (!isPlain(item) || bonus <= 0) return item;
+    const finest = atTier(catalog, item, TIERS[Math.min(NAMED_MOST, bonus)]);
+    if (bonus <= NAMED_MOST || finest === item) return finest;
+
+    const past = bonus - NAMED_MOST;
+    return {
+        ...withBonus(finest, past),
+        id: `${finest.id}${SEPARATOR}${bonus}`,
+        name: `${finest.name} +${bonus}`,
+        ...(finest.price ? { price: fromCopper(Math.round(toCopper(finest.price) * (1 + PRICE_PAST * past))) } : {})
+    };
+};
+
+/** Those of the things found that no catalogue knows: to be added to it before anybody carries one. */
+export const unlisted = (catalog: Item[], found: Item[]): Item[] => {
+    const known = new Set(catalog.map(item => item.id));
+    return found.filter((item, at) => !known.has(item.id) && found.findIndex(one => one.id === item.id) === at);
+};
+
+/** The best bonus on what is found where monsters have this level: half of it, and one in the first country. */
+export const bonusCeiling = (level: number): number => Math.max(1, Math.floor((level + 1) / 2));
+
+/** How far below the best the least of it is: past that, plain steel is no longer worth picking up. */
+const BONUS_SPREAD = 4;
+
+/** Each point of a bonus is this much rarer than the one before, and at most as common again far out. */
+const PER_POINT = 0.4;
+const LIFT_PER_LEVEL = 0.15;
+const MOST_LIFT = 2.6;
+
+/**
+ * The bonus of something found, half the monsters' level at best (`MonsterLevels.ts`).
+ *
+ * Not only the best grows: with the ceiling alone, six in ten things out of a dungeon at the end of the
+ * world were still Common. So the finer ones also become less rare, and the whole range moves up in the end.
+ */
+export const rollBonus = (rng: Rng, level: number): number => {
+    const most = bonusCeiling(level);
+    const least = Math.max(0, most - 1 - BONUS_SPREAD);
+    const lift = Math.min(MOST_LIFT, 1 + LIFT_PER_LEVEL * (Math.max(1, level) - 1));
+    return rng.pickWeighted(Array.from({ length: most - least + 1 }, (_, at) => ({
+        value: least + at, weight: Math.pow(PER_POINT * lift, at)
+    })));
+};
+
 /** Whether a named item is fine enough to be out of place at this difficulty. */
 export const withinReach = (item: Item, difficulty: number): boolean =>
     tierRank(tierOf(item)) <= tierCeiling(difficulty);
@@ -190,7 +248,7 @@ export const atTier = (catalog: Item[], item: Item, tier: Tier): Item =>
 
 /**
  * Pick an item for a drop, a chest or a shelf: authored items only, nothing named beyond the
- * ceiling, and then a tier for it if it is plain.
+ * ceiling, and then a bonus for it if it is plain.
  */
 export const chooseTiered = (
     rng: Rng,
@@ -201,5 +259,5 @@ export const chooseTiered = (
     const pool = candidates.filter(item => !isVariant(item) && withinReach(item, difficulty));
     if (pool.length === 0) return null;
     const item = rng.pick(pool);
-    return isPlain(item) ? atTier(catalog, item, rollTier(rng.derive('tier'), difficulty)) : item;
+    return withPlus(catalog, item, isPlain(item) ? rollBonus(rng.derive('tier'), difficulty) : 0);
 };

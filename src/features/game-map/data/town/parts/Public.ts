@@ -441,7 +441,7 @@ export const DEFENCE_PARTS: TownPartSpec[] = [
     },
     {
         id: 'armoury',
-        name: 'Armoury',
+        name: 'Armory',
         kind: 'building',
         category: 'defense',
         family: 'storehouse',

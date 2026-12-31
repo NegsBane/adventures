@@ -16,6 +16,7 @@
  * mystery: the last of the party cannot be left, and a full party cannot take anybody back.
  */
 
+import { withArticle } from '../../../shared/utils/Words';
 import React from 'react';
 import { Modal } from '../../../shared/components';
 import { Button } from '../../../shared';
@@ -63,10 +64,10 @@ export const PeoplePanel: React.FC<PeoplePanelProps> = ({
         const building = ROLES[role].building;
         const slots = roleSlots(base, role);
         const producers = ROLES[role].producers;
-        if (producers && slots === 0) return `needs a ${PRODUCERS[producers[0]].name.toLowerCase()}${producers.length > 1 ? ' or the like' : ''}`;
+        if (producers && slots === 0) return `needs ${withArticle(PRODUCERS[producers[0]].name.toLowerCase())}${producers.length > 1 ? ' or the like' : ''}`;
         if (producers) return `${Math.min(inRole(base, role).length, slots)} of ${slots}`;
         if (building === null) return 'no limit';
-        if (slots === 0) return `needs a ${PURPOSES[building].name.toLowerCase()}`;
+        if (slots === 0) return `needs ${withArticle(PURPOSES[building].name.toLowerCase())}`;
         return `${Math.min(inRole(base, role).length, slots)} of ${slots}`;
     };
 

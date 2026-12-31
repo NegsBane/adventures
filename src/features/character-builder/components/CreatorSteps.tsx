@@ -6,6 +6,7 @@
  * (`Creation.firstDraft`): there is no step that has to be answered before the next.
  */
 
+import { withArticle } from '../../../shared/utils/Words';
 import React, { useMemo } from 'react';
 import { RACES } from '../data/Races';
 import { CLASSES } from '../data/Classes';
@@ -240,7 +241,7 @@ const ProfessionStep: React.FC<StepProps> = ({ draft, headingRef, onChoose }) =>
                 {PROFESSIONS.map(one => (
                     <Option key={one.id} group="creator-profession" name={one.name} selected={draft.professionId === one.id}
                         onChoose={() => onChoose({ professionId: one.id })}
-                        tags={one.id === suited ? [`Suits a ${className}`] : []}>
+                        tags={one.id === suited ? [`Suits ${withArticle(className)}`] : []}>
                         <span className="creator-option-text">{one.description}</span>
                         <span className="creator-option-list">
                             <span>Sets out with {one.startingGold} gold.</span>
@@ -265,7 +266,7 @@ const BackgroundStep: React.FC<StepProps> = ({ draft, headingRef, onChoose }) =>
                 {BACKGROUNDS.map(one => (
                     <Option key={one.id} group="creator-background" name={one.name} selected={draft.backgroundId === one.id}
                         onChoose={() => onChoose({ backgroundId: one.id })}
-                        tags={one.id === suited ? [`Suits a ${className}`] : []}>
+                        tags={one.id === suited ? [`Suits ${withArticle(className)}`] : []}>
                         <span className="creator-option-text">{one.description}</span>
                         <Chips words={attributeChanges(one.skillBonuses)} />
                         {one.backgroundFeature && (

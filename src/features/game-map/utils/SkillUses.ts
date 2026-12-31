@@ -268,6 +268,22 @@ export const SKILL_USES: SkillUse[] = [
         rounds: 2
     },
     {
+        id: 'break_lock',
+        name: 'Force it open',
+        reading: 'Shoulders, a boot and something to lever with. Loud, and it wants everybody.',
+        skills: ['athletics'],
+        /* A chest told people to "put your backs into it" and offered no way to, so a party without a lockpicker went without. */
+        applies: (target, context) => target.kind === 'marker'
+            && !!context.map && isLocked(target.marker, workedCircuits(context.map)) && !spent(context.map, target.marker.id),
+        /* A little harder than the pins are for somebody who knows pins. */
+        difficulty: (target, context) => (target.kind === 'marker' ? lockOf(target.marker) ?? 12 + (context.map?.level ?? 0) : 18) + 1,
+        outcome: { kind: 'work' },
+        won: 'The hasp tears out of the wood, and the lid is only a lid.',
+        lost: 'It creaks, and it holds. Somebody has hurt their shoulder and says that they have not.',
+        rounds: 2,
+        together: true
+    },
+    {
         id: 'force_way',
         name: 'Force it',
         reading: 'Get under it and lift. It will take a while and it will take everybody.',

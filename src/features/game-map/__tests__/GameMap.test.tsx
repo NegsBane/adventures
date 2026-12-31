@@ -226,6 +226,21 @@ describe('GameMap', () => {
 
             /* And the story has not been told yet, so the run will open with it. */
             expect(savedSession.prologueRead).toBe(false);
+            expect(savedSession.onDefeat).toBe('end');
+        });
+
+        /** Asked where a game begins, and kept with that game: the settings change it there as before. */
+        it('plays the new run under the rule that was chosen for it', async () => {
+            render(<GameMap />);
+            await screen.findByText('Begin a new journey');
+
+            await userEvent.click(screen.getByText('Aldric'));
+            await userEvent.click(screen.getByRole('radio', { name: /Wake in a gaol/ }));
+            mockSessions.saveSession.mockClear();
+            await userEvent.click(screen.getByRole('button', { name: /set out/i }));
+
+            await waitFor(() => expect(mockSessions.saveSession).toHaveBeenCalled());
+            expect(mockSessions.saveSession.mock.calls[0][0].onDefeat).toBe('gaol');
         });
     });
 
@@ -838,6 +853,19 @@ describe('when the journey ends', () => {
 
         await userEvent.click(within(hall).getByRole('button', { name: /begin a new game/i }));
         expect(screen.queryByRole('dialog', { name: 'Hall of Fame' })).not.toBeInTheDocument();
+    });
+
+    /* Whoever has just learned what death costs is asked as well. */
+    it('asks for the rule on the way into the game after a fall', async () => {
+        ambushed({ ended: true });
+        const survivor = makeCharacter({ id: 'survivor', name: 'Brannoc' });
+        mockCharacters.getAllCharacters.mockResolvedValue([hero, survivor]);
+        render(<GameMap />);
+
+        const hall = await screen.findByRole('dialog', { name: 'Hall of Fame' });
+        await userEvent.click(within(hall).getByRole('button', { name: /begin a new game/i }));
+        expect(await screen.findByRole('radio', { name: /The journey ends/ })).toBeChecked();
+        expect(screen.getByRole('radio', { name: /Wake in a gaol/ })).toBeInTheDocument();
     });
 
     it('opens an ended run on the hall of fame', async () => {

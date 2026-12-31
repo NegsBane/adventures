@@ -9,7 +9,7 @@
  *   for the Crafting tab.
  */
 
-import { TOOL_TIERS, toolTierOf, bestTool, toolShortfall } from '../data/Tools';
+import { TOOL_TIERS, toolTierOf, bestTool, toolShortfall, makeshiftHint, FIRST_TOOLS } from '../data/Tools';
 import { MATERIAL_TIERS, materialTier, materialTierName } from '../data/Materials';
 import {
     storeItems, takeItems, storeLoads, takeLoads, goodsOf, capacityOf, productionRate, storesOf,
@@ -30,7 +30,7 @@ import { COMMODITIES } from '../../trade/utils/Cargo';
 import { SERVICE_BY_ROLE } from '../../trade/utils/Services';
 import { dealsIn } from '../../trade/utils/Shops';
 import { smithyFor } from '../../crafting/data/Smithy';
-import { make } from '../../crafting/utils/Workshop';
+import { make, toolFor } from '../../crafting/utils/Workshop';
 import { gatheringToolBonus } from '../../items/utils/GatheringTools';
 import { makeCharacter } from '../../../test/characterFactory';
 
@@ -68,7 +68,7 @@ describe('the tool tier table', () => {
         expect(tierOf('Pickaxe / Mattock', 'pickaxe')).toBe(1);
         expect(tierOf('Steel Pickaxe', 'pickaxe')).toBe(2);
         expect(tierOf('Dwarven Drill', 'pickaxe')).toBe(3);
-        expect(tierOf('Shovel (folding or full-sized)', 'shovel')).toBe(1);
+        expect(tierOf('Folding shovel', 'shovel')).toBe(1);
         expect(tierOf('Steel Spade', 'shovel')).toBe(2);
         expect(tierOf('Crowbar', 'crowbar')).toBe(1);
         expect(tierOf('Pry bar', 'crowbar')).toBe(1);
@@ -128,6 +128,17 @@ describe('clearing asks for the right tool', () => {
         const step = work();
         expect(step.status).toBe('refused');
         expect(step.status === 'refused' && step.reason).toMatch(/axe, a Hatchet or better/);
+    });
+
+    /* In a town with no axe to sell the first tree was the end of it: nobody told of the stone ones. */
+    it('tells of the stone tool that can be made by hand, where one would do', () => {
+        const step = work();
+        expect(step.status === 'refused' && step.reason).toMatch(/crude stone hatchet \(1 stone, 1 timber\) by hand.*Crafting tab/);
+        expect(makeshiftHint('pickaxe', 1)).toMatch(/crude stone pickaxe \(2 stone, 1 timber\)/);
+        expect(makeshiftHint('axe', 3)).toBeNull();
+        expect(makeshiftHint('crowbar', 1)).toBeNull();
+        expect(makeshiftHint(null, 0)).toBeNull();
+        expect(FIRST_TOOLS).toMatch(/crude stone hatchet.*crude stone pickaxe.*Crafting tab/);
     });
 
     it('takes an axe from a pack, a hand or the base\'s store', () => {
@@ -272,6 +283,18 @@ describe('the store on the Crafting tab', () => {
         expect(holder.inventory.items).toEqual([{ itemId: wool.id, quantity: 3 }]);
         expect(holder.equipment).toEqual({});
         expect(goodsOf(withStoreFrom(base, { ...holder, inventory: { ...holder.inventory, items: [] } })).items).toEqual({});
+    });
+
+    it('works at the forge that stands there, before any tool that wears out', () => {
+        const anvil = named('Crude stone anvil');
+        const smith = { ...crafter, inventory: { ...crafter.inventory, items: [{ itemId: anvil.id, quantity: 1 }] } };
+        expect(toolFor('anvil', [smith, storeHolder(base, crafter)], ALL_ITEMS)?.name).toBe('Crude stone anvil');
+        const withForge = setTile(base, 0, { x: 4, y: 4 }, { state: 'built', recipe: 'forge' });
+        const holder = storeHolder(withForge, crafter);
+        expect(toolFor('anvil', [smith, holder], ALL_ITEMS)).toMatchObject({ name: 'Forge', holder: { id: STORE_HOLDER_ID } });
+        expect(toolFor('sewing', [smith, holder], ALL_ITEMS)).toBeNull();
+        /* And is no thing to be used up, or carried off. */
+        expect(holder.inventory.items).toEqual([{ itemId: wool.id, quantity: 3 }]);
     });
 
     it('lets a recipe draw from what the base holds', () => {

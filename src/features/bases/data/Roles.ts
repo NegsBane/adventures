@@ -87,7 +87,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     militia: {
         id: 'militia', name: 'Militia', plural: 'Militia', building: 'barracks', posts: ['guard_post'],
         skill: 'melee_weapons', attribute: 'strength',
-        does: 'Fights in raids with more armour, and starts a raid ready at the watchtowers and guard posts. Room in a barracks or at a guard post. Better with Melee weapons.'
+        does: 'Fights in raids with more armor, and starts a raid ready at the watchtowers and guard posts. Room in a barracks or at a guard post. Better with Melee weapons.'
     },
     watch: {
         id: 'watch', name: 'Watch', plural: 'Watch', building: null, posts: ['watchtower'],
@@ -106,7 +106,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     trader: {
         id: 'trader', name: 'Trader', plural: 'Traders', building: null, posts: ['market_stall'],
         skill: 'persuasion', attribute: 'charisma',
-        does: 'Keeps the market stall: travelling traders come oftener to a base with one, and a Trader at it gets better prices from them (Visitors).'
+        does: 'Keeps the market stall: traveling traders come oftener to a base with one, and a Trader at it gets better prices from them (Visitors).'
     }
 };
 

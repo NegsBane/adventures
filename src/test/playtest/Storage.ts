@@ -128,7 +128,8 @@ export const worldShelf = {
 export const itemShelf = {
     loadItemsWithValidation: async (): Promise<Item[]> => shelf.items,
     loadItems: async (): Promise<Item[]> => shelf.items,
-    saveItems: async (items: Item[]): Promise<void> => { shelf.items = items; }
+    saveItems: async (items: Item[]): Promise<void> => { shelf.items = items; },
+    keepItem: async (item: Item): Promise<void> => { shelf.items = [...shelf.items, item]; }
 };
 
 export const baseShelf = {

@@ -1,4 +1,5 @@
-import { findPlacements, createMonster, spawnHostiles, markPlacementsConsumed } from '../Spawning';
+import { findPlacements, createMonster, spawnHostiles, markPlacementsConsumed, placeQuarry } from '../Spawning';
+import { monsterRoster } from '../../../character-builder/data/Roster';
 import { rollMonsterDrops, rollChestContents, rollFloorItem } from '../Loot';
 import { STARTER_ROOMS, buildStarterSession } from '../../data/StarterMaps';
 import { createRng } from '../../../../shared/utils/Rng';
@@ -153,6 +154,16 @@ describe('Spawning', () => {
 
             expect(twice.rooms[0].consumedPlacements).toHaveLength(result.consumed.length);
         });
+    });
+});
+
+describe('what a job sent the party for', () => {
+    it('is there on a floor too mild to send it by itself', () => {
+        /* The first floor near the start is of level two, whose worst are of the first tier; the job may name one of the third. */
+        const race = monsterRoster().find(one => one.threat === 3)!;
+        const { monsters } = placeQuarry({ instance: undercroftInstance(), templates, race, count: 3, difficulty: 2, rng: createRng('job'), from: { x: 0, y: 0 } });
+        expect(monsters.map(one => one.race?.id)).toEqual([race.id, race.id, race.id]);
+        expect(monsters.every(one => one.level === 2)).toBe(true);
     });
 });
 

@@ -21,7 +21,7 @@ import { RecipeNav } from './RecipeNav';
 import { Tracked, trackItem } from '../../gathering/utils/Tracking';
 
 const CRAFTS: Array<[Craft, string]> = [
-    ['food', 'Food'], ['weapons', 'Weapons'], ['armour', 'Armour'], ['gear', 'Tools & Gear'],
+    ['food', 'Food'], ['weapons', 'Weapons'], ['armour', 'Armor'], ['gear', 'Tools & Gear'],
     ['medicine', 'Potions & Medicine'], ['materials', 'Materials']
 ];
 

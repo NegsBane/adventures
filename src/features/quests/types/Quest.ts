@@ -195,11 +195,22 @@ export const describeProgress = (quest: Quest): string | null =>
         ? `Step ${Math.min(quest.at + 1, quest.steps.length)} of ${quest.steps.length}`
         : null;
 
-/** Where this quest has to be taken to be paid for, in words. */
-export const describeHandIn = (quest: Quest): string =>
-    quest.turnInAt === 'guild'
-        ? 'Report to any guildhall'
-        : `Report back to ${nameOfGiver(quest.giver)} in ${quest.giver.locationName}`;
+/**
+ * What a gathering job asks to be brought, as its steps name it: *"3 wild food"*. Null for a job
+ * that asks for nothing to be handed over.
+ */
+export const thingsAskedFor = (quest: Pick<Quest, 'steps'>): string | null => {
+    const asked = quest.steps.filter(step => step.kind === 'collect');
+    return asked.length === 0 ? null
+        : asked.map(step => (/^gather /i.test(step.description) ? step.description.slice('gather '.length) : 'what was asked for')).join(' and ');
+};
+
+/** Where this quest has to be taken to be paid for, in words, and what has to be brought along. */
+export const describeHandIn = (quest: Quest): string => {
+    const things = thingsAskedFor(quest);
+    if (quest.turnInAt === 'guild') return things ? `Bring ${things} to any guildhall` : 'Report to any guildhall';
+    return `${things ? `Bring ${things}` : 'Report back'} to ${nameOfGiver(quest.giver)} in ${quest.giver.locationName}`;
+};
 
 /**
  * Who wants it done, by name and trade: *"Una Longworth, the innkeeper,"*. A name alone is one of
@@ -211,7 +222,7 @@ export const nameOfGiver = (giver: QuestGiver): string =>
 /** What the log says as a job is taken on: whose it is, what comes first, and what is paid. */
 export const describeTaken = (quest: Quest): string => {
     const first = currentStep(quest);
-    return `You take on “${quest.title}” for ${nameOfGiver(quest.giver).replace(/,$/, '')}.${first ? ` First: ${first.description}.` : ''}`
+    return `You take on “${quest.title}” for ${nameOfGiver(quest.giver).replace(/,$/, '')}.${first ? ` First: ${first.description}.` : thingsAskedFor(quest) ? ' You have what it asks for already: hand it over.' : ''}`
         + ` It pays ${quest.goldReward}g.`;
 };
 

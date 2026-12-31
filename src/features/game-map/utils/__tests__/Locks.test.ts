@@ -367,3 +367,13 @@ describe('picking it actually opens it', () => {
         });
     });
 });
+
+describe('a chest whose lock nobody can pick', () => {
+    const force = SKILL_USES.find(one => one.id === 'break_lock')!;
+
+    it('can be forced by all of them together, and is a little harder that way', () => {
+        expect(force.together).toBe(true);
+        expect(force.skills).toEqual(['athletics']);
+        expect(force.outcome).toEqual({ kind: 'work' });
+    });
+});

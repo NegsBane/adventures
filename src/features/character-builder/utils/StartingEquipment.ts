@@ -6,6 +6,7 @@
 import { Character, CharacterClass, Profession, Background, Equipment } from '../types/Character';
 import { ALL_ITEMS } from '../../items/data';
 import { containerCapacity } from '../../items/utils/Containers';
+import { getValidSlotsForItem, equipItem } from './EquipmentManager';
 
 // Mapping of common item names to actual item IDs from our items system
 const ITEM_NAME_TO_ID_MAP: Record<string, string> = {
@@ -55,7 +56,7 @@ const ITEM_NAME_TO_ID_MAP: Record<string, string> = {
     'healers_kit': '479', // Bandages
     'spellbook': '655',
     'component_pouch': '412', // Empty sacks / Pouches
-    'holy_symbol': '502', // Signet ring (non-magical)
+    'holy_symbol': '502', // Signet ring
     'arrows': '400', // Using torches as placeholder (need arrow items)
 
     // Tools & Professional Equipment
@@ -149,6 +150,18 @@ export function assignStartingEquipment(
         inventoryItems.splice(inventoryItems.indexOf(best), 1);
     }
 
+    /*
+     * And in whatever else there is to wear, where nothing is worn yet. A traveler's cloak lay in
+     * the pack of everybody who came with one, and a companion never put it on.
+     */
+    [...inventoryItems].forEach(itemId => {
+        const item = ALL_ITEMS.find(one => one.id === itemId);
+        const slot = item?.category === 'Armor' ? getValidSlotsForItem(item)[0] : undefined;
+        if (!slot || equipment[slot]) return;
+        equipment[slot] = itemId;
+        inventoryItems.splice(inventoryItems.indexOf(itemId), 1);
+    });
+
     // Assign equipment to appropriate slots
     updatedCharacter.equipment = equipment;
 
@@ -174,6 +187,33 @@ export function assignStartingEquipment(
 
     return updatedCharacter;
 }
+
+/** The most a weapon deals with one blow: "1d8" is eight, "2d6+1" thirteen. */
+const mostOf = (itemId: string | undefined): number => {
+    const item = ALL_ITEMS.find(one => one.id === itemId);
+    const [, dice, sides, more] = (item?.category === 'Weapon' ? item.damage : undefined)?.match(/(\d+)d(\d+)(?:\s*\+\s*(\d+))?/) ?? [];
+    return sides ? Number(dice) * Number(sides) + Number(more ?? 0) : 0;
+};
+
+/**
+ * Somebody who joins the party has their best weapon out.
+ *
+ * A player's bard sets out with the lute in hand, which is theirs to change. A companion never
+ * changed it: two of three fell in a fight that took twelve seconds once they had drawn the swords
+ * they carried.
+ */
+export const withBestWeapon = (character: Character): Character => {
+    const held = character.equipment.main_hand;
+    const best = character.inventory.items
+        .filter(entry => mostOf(entry.itemId) > mostOf(held))
+        .sort((one, other) => mostOf(other.itemId) - mostOf(one.itemId))[0];
+    const item = best && ALL_ITEMS.find(one => one.id === best.itemId);
+    if (!item) return character;
+    const drawn = equipItem(character, item, 'main_hand').character;
+    character.equipment = drawn.equipment;
+    character.inventory = drawn.inventory;
+    return character;
+};
 
 /**
  * Categorize starting items into equipment slots and inventory items

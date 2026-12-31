@@ -32,6 +32,7 @@ import {
     currentStep
 } from '../types/Quest';
 import { QuestStep, QuestStepKind } from '../types/Step';
+import { countsFor } from './Gathering';
 
 /** Immutably replace a quest in a list. */
 const replace = (quests: Quest[], updated: Quest): Quest[] =>
@@ -219,6 +220,8 @@ export const creditCleared = (quests: Quest[], clearedLocationIds: string[]): Qu
  *
  * Recomputed from inventory rather than incremented on pickup, so dropping a required item
  * correctly un-completes the step and the player cannot bank progress then sell the goods.
+ *
+ * What counts is `Gathering.countsFor`, the same question `HandOver.ts` asks when it takes them.
  */
 export const recountCollected = (
     quests: Quest[],
@@ -226,16 +229,9 @@ export const recountCollected = (
     catalog: Item[]
 ): Quest[] => {
     const byId = new Map(catalog.map(item => [item.id, item]));
-    const held = new Map<string, number>();
-
-    carriedItemIds.forEach(itemId => {
-        const category = byId.get(itemId)?.category;
-        if (!category) return;
-        held.set(category, (held.get(category) ?? 0) + 1);
-    });
 
     return onEveryStep(quests, 'collect', step =>
-        to(step, held.get(step.itemCategory ?? '') ?? 0));
+        to(step, carriedItemIds.filter(itemId => countsFor(step, byId.get(itemId))).length));
 };
 
 /**

@@ -2675,13 +2675,13 @@
   },
   {
     "id": "387",
-    "name": "Blanket (wool or fur)",
+    "name": "Blanket",
     "weight": 3,
     "category": "General Gear"
   },
   {
     "id": "388",
-    "name": "Tent (canvas or hide)",
+    "name": "Tent",
     "weight": 20,
     "category": "General Gear"
   },
@@ -2699,13 +2699,13 @@
   },
   {
     "id": "391",
-    "name": "Rations (dried meat, hardtack, fruit)",
+    "name": "Rations",
     "weight": 2,
     "category": "Food"
   },
   {
     "id": "392",
-    "name": "Mess kit (tin cup, bowl, fork/spoon)",
+    "name": "Mess kit",
     "weight": 1,
     "category": "General Gear"
   },
@@ -2723,13 +2723,13 @@
   },
   {
     "id": "395",
-    "name": "Whetstone (for sharpening)",
+    "name": "Whetstone",
     "weight": 1,
     "category": "General Gear"
   },
   {
     "id": "396",
-    "name": "Small mirror (steel or polished bronze)",
+    "name": "Small mirror",
     "weight": 0.5,
     "category": "General Gear"
   },
@@ -2741,13 +2741,13 @@
   },
   {
     "id": "398",
-    "name": "Lantern (hooded, bullseye, shuttered)",
+    "name": "Lantern",
     "weight": 2,
     "category": "General Gear"
   },
   {
     "id": "399",
-    "name": "Oil flask (lamp fuel or trap use)",
+    "name": "Oil flask",
     "weight": 1,
     "category": "General Gear"
   },
@@ -2765,7 +2765,7 @@
   },
   {
     "id": "402",
-    "name": "Compass (rare/expensive in low-tech worlds)",
+    "name": "Compass",
     "weight": 0.5,
     "category": "General Gear"
   },
@@ -2783,7 +2783,7 @@
   },
   {
     "id": "405",
-    "name": "Chalk (marking walls or floors)",
+    "name": "Chalk",
     "weight": 0.1,
     "category": "General Gear"
   },
@@ -2831,13 +2831,13 @@
   },
   {
     "id": "413",
-    "name": "Leather belt (tool loops)",
+    "name": "Leather belt",
     "weight": 0,
     "category": "General Gear"
   },
   {
     "id": "414",
-    "name": "Rope (silk or hemp, 50 ft)",
+    "name": "Rope",
     "weight": 10,
     "category": "General Gear"
   },
@@ -2849,7 +2849,7 @@
   },
   {
     "id": "416",
-    "name": "Fishing kit (line, hooks, sinker)",
+    "name": "Fishing kit",
     "weight": 2,
     "category": "Survival Gear"
   },
@@ -2867,7 +2867,7 @@
   },
   {
     "id": "419",
-    "name": "Mallet (wood or stone)",
+    "name": "Mallet",
     "weight": 2,
     "category": "Crafting Tools"
   },
@@ -2891,7 +2891,7 @@
   },
   {
     "id": "423",
-    "name": "Awl (hole puncher)",
+    "name": "Awl",
     "weight": 0.5,
     "category": "Crafting Tools"
   },
@@ -2915,7 +2915,7 @@
   },
   {
     "id": "427",
-    "name": "Wrench (rare, for gnome/dwarf tech)",
+    "name": "Wrench",
     "weight": 2,
     "category": "Crafting Tools"
   },
@@ -2933,13 +2933,13 @@
   },
   {
     "id": "430",
-    "name": "Smithing tools (miniature forge kit)",
+    "name": "Smithing tools",
     "weight": 15,
     "category": "Crafting Tools"
   },
   {
     "id": "431",
-    "name": "Alchemist's tools (non-magical use)",
+    "name": "Alchemist's tools",
     "weight": 8,
     "category": "Crafting Tools"
   },
@@ -2987,7 +2987,7 @@
   },
   {
     "id": "439",
-    "name": "Salt (for curing meat)",
+    "name": "Curing salt",
     "weight": 2,
     "category": "Survival Gear"
   },
@@ -3000,7 +3000,7 @@
   },
   {
     "id": "441",
-    "name": "Water purifier (sand/filter cloth)",
+    "name": "Water purifier",
     "weight": 3,
     "category": "Survival Gear"
   },
@@ -3018,13 +3018,13 @@
   },
   {
     "id": "444",
-    "name": "Herbal pouch (foraging use)",
+    "name": "Herbal pouch",
     "weight": 0,
     "category": "Survival Gear"
   },
   {
     "id": "445",
-    "name": "Mortar & pestle (grinding herbs)",
+    "name": "Mortar & pestle",
     "weight": 3,
     "category": "Survival Gear"
   },
@@ -3036,13 +3036,13 @@
   },
   {
     "id": "447",
-    "name": "Scent masker (animal dung, mud, herbs)",
+    "name": "Scent masker",
     "weight": 1,
     "category": "Survival Gear"
   },
   {
     "id": "448",
-    "name": "Animal call (bird, deer, etc.)",
+    "name": "Animal call",
     "weight": 0.5,
     "category": "Survival Gear"
   },
@@ -3072,7 +3072,7 @@
   },
   {
     "id": "453",
-    "name": "10-foot pole (trap checking)",
+    "name": "10-foot pole",
     "weight": 8,
     "category": "Exploration Tools"
   },
@@ -3090,7 +3090,7 @@
   },
   {
     "id": "456",
-    "name": "Shovel (folding or full-sized)",
+    "name": "Folding shovel",
     "weight": 8,
     "category": "Exploration Tools"
   },
@@ -3102,7 +3102,7 @@
   },
   {
     "id": "458",
-    "name": "Ball bearings (detect slants/traps)",
+    "name": "Ball bearings",
     "weight": 2,
     "category": "Exploration Tools"
   },
@@ -3144,7 +3144,7 @@
   },
   {
     "id": "465",
-    "name": "Glass marbles (for checking slopes)",
+    "name": "Glass marbles",
     "weight": 1,
     "category": "Exploration Tools"
   },
@@ -3180,25 +3180,25 @@
   },
   {
     "id": "471",
-    "name": "Ear horn (to listen through walls)",
+    "name": "Ear horn",
     "weight": 2,
     "category": "Intrusion Tools"
   },
   {
     "id": "472",
-    "name": "Tripwire (to detect movement)",
+    "name": "Tripwire",
     "weight": 1,
     "category": "Intrusion Tools"
   },
   {
     "id": "473",
-    "name": "Smoke sticks (visibility manipulation)",
+    "name": "Smoke sticks",
     "weight": 2,
     "category": "Intrusion Tools"
   },
   {
     "id": "474",
-    "name": "Black cloth / Hood (stealth wear)",
+    "name": "Black cloth / Hood",
     "weight": 1,
     "category": "Intrusion Tools"
   },
@@ -3216,7 +3216,7 @@
   },
   {
     "id": "477",
-    "name": "Dust pouch (detect footprints)",
+    "name": "Dust pouch",
     "weight": 0.5,
     "category": "Intrusion Tools"
   },
@@ -3246,19 +3246,19 @@
   },
   {
     "id": "482",
-    "name": "Sewing needle (for wounds)",
+    "name": "Sewing needle",
     "weight": 0.1,
     "category": "Medical Supplies"
   },
   {
     "id": "483",
-    "name": "Alcohol (cleaning wounds)",
+    "name": "Alcohol",
     "weight": 2,
     "category": "Medical Supplies"
   },
   {
     "id": "484",
-    "name": "Salves & poultices (herbal only)",
+    "name": "Salves & poultices",
     "weight": 1,
     "category": "Medical Supplies"
   },
@@ -3276,7 +3276,7 @@
   },
   {
     "id": "487",
-    "name": "Sling (for arms)",
+    "name": "Arm sling",
     "weight": 1,
     "category": "Medical Supplies"
   },
@@ -3366,7 +3366,7 @@
   },
   {
     "id": "502",
-    "name": "Signet ring (non-magical)",
+    "name": "Signet ring",
     "weight": 0.1,
     "category": "Social Items"
   },
@@ -3390,7 +3390,7 @@
   },
   {
     "id": "506",
-    "name": "Musical instrument (lute, flute, etc.)",
+    "name": "Musical instrument",
     "weight": 3,
     "category": "Social Items"
   },
@@ -3402,7 +3402,7 @@
   },
   {
     "id": "508",
-    "name": "Flask (for alcohol)",
+    "name": "Flask",
     "weight": 1,
     "category": "Social Items"
   },
@@ -3426,7 +3426,7 @@
   },
   {
     "id": "512",
-    "name": "Perfume vial (rare)",
+    "name": "Perfume vial",
     "weight": 0.5,
     "category": "Social Items"
   },
@@ -3438,13 +3438,13 @@
   },
   {
     "id": "514",
-    "name": "Disguise materials (face paint, wigs)",
+    "name": "Disguise materials",
     "weight": 3,
     "category": "Social Items"
   },
   {
     "id": "515",
-    "name": "Anvil (miniature or travel)",
+    "name": "Anvil",
     "weight": 50,
     "category": "Worker Tools"
   },

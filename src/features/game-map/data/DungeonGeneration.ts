@@ -51,6 +51,7 @@ import { ElementLibrary, ElementDesign, buildElementLibrary } from '../../room-e
 import { MapInstance, Connection } from '../../world/types/World';
 import { Rng, createRng } from '../../../shared/utils/Rng';
 import { SIDES, Side, STEP, doorsFor, isUsableElement } from './elements/Slots';
+import { clearDoorways } from './dungeon/Doorways';
 import { DUNGEON_PARTS, DungeonPart, LAIR_PART, weightFor, designQuery } from './dungeon/DungeonParts';
 import {
     EnvironmentVector, deriveEnvironment, describeEnvironment, fillFor
@@ -1656,6 +1657,7 @@ export const generateDungeonLevel = (options: DungeonOptions): DungeonLevel => {
      * Every lock gets its **own** circuit, keyed on where it is. Two chests sharing one
      * would mean picking the first opened the second, which is a lever rather than a lock.
      */
+    clearDoorways(cells);
     const lockRng = rng.derive('locks');
 
     cells.forEach((row, y) => row.forEach((cell, x) => {

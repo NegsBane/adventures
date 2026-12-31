@@ -30,7 +30,7 @@ const RULES: Record<Attribute, string[]> = {
     ],
     dexterity: [
         'Turn order: added to initiative when a fight starts.',
-        'Defence: added to dodging every attack, and to diving clear of a spell\'s blast.',
+        'Defense: added to dodging every attack, and to diving clear of a spell\'s blast.',
         'Ranged attacks: added to every shot.'
     ],
     constitution: [

@@ -29,7 +29,8 @@ import {
 import { addToInventory, removeFromInventory } from '../../character-builder/utils/EquipmentManager';
 import { variantId } from '../../items/utils/Tiers';
 import { wearOne, wearsOut } from '../../items/utils/Wear';
-import { Blueprint, ToolRole, TOOL_ROLES } from '../data/Smithy';
+import { Blueprint, ToolRole, TOOL_ROLES, Workplaces } from '../data/Smithy';
+import { oneOf } from '../../../shared/utils/Words';
 
 /** A roll this far past what was needed makes an Uncommon piece. Five points, twenty-five on the die. */
 export const FINER_MARGIN = 5 * CHECK_STEP;
@@ -57,12 +58,17 @@ export const stockOf = (party: Character[], items: Item[]): Map<string, Holding[
 export const countOf = (stock: Map<string, Holding[]>, name: string): number =>
     (stock.get(name) ?? []).reduce((total, one) => total + one.quantity, 0);
 
-/** Who has a tool that fills this role, carried or in hand, and which it is. */
+/**
+ * Who has a tool that fills this role, carried or in hand, and which it is. A station that somebody
+ * has built comes first: it is the best there is, and nothing wears out on it.
+ */
 export const toolFor = (
     role: ToolRole,
     party: Character[],
     items: Item[]
 ): { name: string; holder: Character } | null => {
+    const placed = party.find(one => (one as Workplaces).stations?.[role]);
+    if (placed) return { name: (placed as Workplaces).stations![role]!, holder: placed };
     const byId = new Map(items.map(item => [item.id, item]));
     for (const name of TOOL_ROLES[role].items) {
         for (const holder of party) {
@@ -273,7 +279,7 @@ export const make = (options: {
         entry: (check.success && blueprint.conveyance
             ? `${crafter.name} builds the ${blueprint.name}, and it is the party’s (${arithmetic}).`
             : made
-            ? `${crafter.name} makes ${made.id === plain?.id ? 'a' : 'a fine'} ${made.name} (${arithmetic}).`
+            ? `${crafter.name} makes ${made.id === plain?.id ? oneOf(made.name) : `a fine ${made.name}`} (${arithmetic}).`
             : spoiled
                 ? `It goes wrong, and one ${spoiled} is ruined (${arithmetic}). The rest is kept.`
                 : `It goes wrong (${arithmetic}).`) + breaks

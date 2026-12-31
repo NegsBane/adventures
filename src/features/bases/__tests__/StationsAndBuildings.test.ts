@@ -12,7 +12,7 @@ import {
 } from '../data/TileRecipes';
 import { stationsOf, stationShortfall, STATION_REACH } from '../utils/Stations';
 import {
-    detectBuildings, buildingAt, purposeRefusal, assignPurpose, servingBuildings, hasPurpose,
+    detectBuildings, buildingAt, purposeAt, PURPOSES, purposeRefusal, assignPurpose, servingBuildings, hasPurpose,
     storehouseCapacity, barracksSlots, STOREHOUSE_BASE, STOREHOUSE_PER_TILE, SMITHY_WORK, MAX_BUILDING
 } from '../utils/Buildings';
 import { buildStep, buildWorkPerAction, takeDownTile, buildRefusal } from '../utils/Construction';
@@ -263,5 +263,26 @@ describe('purposes', () => {
         const hall = detectBuildings(barracks)[0];
         expect(purposeRefusal(barracks, 0, hall, 'barracks')).toBeNull();
         expect(barracksSlots(hall)).toBe(2);
+    });
+});
+
+describe('what a house could be', () => {
+    const hut = (): Base => room(founded(), { x: 2, y: 2 }, { x: 6, y: 6 }, { x: 4, y: 6 });
+    const taproom = (): Base => [['counter', 3, 3], ['barrel', 4, 3], ['hearth', 5, 3], ['table', 5, 4]]
+        .reduce((base, [cell, x, y]) => put(base, { x: x as number, y: y as number }, built(cell as string)), hut());
+
+    it('is offered inside it, the one that asks for the most first', () => {
+        expect(purposeAt(taproom(), 0, { x: 4, y: 5 })?.purpose).toBe('tavern');
+        expect(purposeAt(taproom(), 0, { x: 10, y: 10 })).toBeNull();
+    });
+
+    it('is not offered for an empty house, nor for one that has a purpose', () => {
+        expect(purposeAt(hut(), 0, { x: 4, y: 4 })).toBeNull();
+        const base = taproom();
+        expect(purposeAt(assignPurpose(base, detectBuildings(base)[0].id, 'kitchen'), 0, { x: 4, y: 5 })).toBeNull();
+    });
+
+    it('says what it gives without a word about files', () => {
+        Object.values(PURPOSES).forEach(one => expect(one.gives).not.toMatch(/\.ts/));
     });
 });

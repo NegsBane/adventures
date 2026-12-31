@@ -137,6 +137,8 @@ export interface GameSession extends StoredEntity {
         kind: string;
         seed: number;
         difficulty: number;
+        /** For a dungeon: the level of the monsters on the land over it, which those below go by (`utils/FloorLevels.ts`). */
+        landLevel?: number;
         /**
          * Who held it when its map was built.
          *

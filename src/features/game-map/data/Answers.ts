@@ -13,7 +13,7 @@
  */
 
 import { hashSeed } from '../../../shared/utils/Rng';
-import { listed, withArticle } from '../../../shared/utils/Words';
+import { capital, listed, withArticle } from '../../../shared/utils/Words';
 import { Moment } from '../utils/Greeting';
 import { Temper } from './Greetings';
 
@@ -66,7 +66,7 @@ export interface Question {
 /** One of several ways to say it: always the same one for the same person. */
 const oneOf = <T>(talk: TalkContext, about: string, ways: T[]): T => ways[hashSeed(`${about}:${talk.who.name}`) % ways.length];
 
-const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
 
 /** *the Black Bastion*, *Yewdale*, and how to get there. */
 const wayThere = ({ name, tiles, bearing }: PlaceNear): string =>
@@ -160,7 +160,7 @@ const work = (talk: TalkContext): string[] => {
     return [
         oneOf(talk, 'work', ['There is always somebody who wants something.', 'Work? There is some about.', 'If you have hands and no sense, there is.']),
         ...told.map(job => `${job.name}, ${job.trade}, is asking for help with a thing. “${job.title}.” That is ${job.way} from here.`),
-        ...(talk.jobs.length > told.length ? ['The board has the rest.'] : [])
+        ...(talk.jobs.length > told.length ? ['There are others who want something. They will tell you themselves, at length.'] : [])
     ];
 };
 
@@ -176,7 +176,8 @@ const saidOfRuin = (place: PlaceNear): string => {
 
 const road = (talk: TalkContext): string[] => {
     const towns = talk.near.filter(one => one.kind === 'city').slice(0, 2);
-    const ruins = talk.near.filter(one => one.kind === 'dungeon').slice(0, talk.who.temper === 'curt' ? 1 : 2);
+    /* One that is still worth going to comes before one that somebody has seen to, however near that is. */
+    const ruins = talk.near.filter(one => one.kind === 'dungeon').sort((a, b) => Number(a.cleared === true) - Number(b.cleared === true)).slice(0, talk.who.temper === 'curt' ? 1 : 2);
     if (towns.length + ruins.length === 0) {
         return ['The road goes out, and after a while it stops being ours. I have never met anybody who had been to the end of it.'];
     }
@@ -255,7 +256,9 @@ const rumors = (talk: TalkContext): string[] => {
     if (holder) told.push(`That ${moment.holderName ?? 'somebody new'} has the town now. People are being careful with their opinions, for a week or two.`);
     if (raid) told.push(`That there was fighting at ${raid}, and that you were in it. I heard it with twice as many raiders.`);
     if (cleared) told.push(`That ${cleared} is finished. Somebody went all the way down and came up again. There is a good deal of drinking on the strength of it.`);
-    if (job) told.push(`That you did right by ${job}. It goes around faster than you would think. So would the other thing.`);
+    if (job) told.push(job === who.name
+        ? 'That you did right by me. I may have mentioned it to one or two people. It goes around faster than you would think.'
+        : `That you did right by ${job}. It goes around faster than you would think. So would the other thing.`);
 
     const ruin = talk.near.find(one => one.kind === 'dungeon' && !one.cleared && one.goal);
     if (ruin && told.length < 2) told.push(`About ${ruin.name}? ${saidOfRuin(ruin)}`);

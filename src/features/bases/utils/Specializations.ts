@@ -51,7 +51,7 @@ export const SPECIALIZATIONS: Record<SpecializationId, Specialization> = {
     lumber: { id: 'lumber', name: 'Lumber camp', earnedBy: '2 lumber yards and a sawmill', gives: 'more Timber, regrowing faster', best: [Biome.Forest] },
     farmstead: { id: 'farmstead', name: 'Farmstead', earnedBy: '6 fields (a greenhouse counts 2 more), a pen or a coop, and a granary', gives: 'more crops and animal goods', best: [Biome.Grassland] },
     forge: { id: 'forge', name: 'Forge town', earnedBy: 'a forge, a smelter and 2 Artisans', gives: 'a quarter less metal in tile recipes', best: [] },
-    fortress: { id: 'fortress', name: 'Fortress', earnedBy: 'the camp walled in, a watchtower and a barracks', gives: 'one raider fewer, and Militia better armoured', best: [] },
+    fortress: { id: 'fortress', name: 'Fortress', earnedBy: 'the camp walled in, a watchtower and a barracks', gives: 'one raider fewer, and Militia better armored', best: [] },
     trading: { id: 'trading', name: 'Trading post', earnedBy: 'a storehouse, a road from the store to the way out, and the overland road', gives: 'traders and better prices, when traders come', best: [Biome.Grassland, Biome.Coast] }
 };
 

@@ -25,6 +25,7 @@ import { Character } from '../../character-builder/types/Character';
 import { Item } from '../../items/types/Item';
 import { ClearingTool } from './TileKinds';
 import { wearsOut } from '../../items/utils/Wear';
+import { GEAR } from '../../crafting/data/Gear';
 
 export interface ToolTier {
     tier: number;
@@ -151,3 +152,26 @@ export const toolShortfall = (
         ? `${TOOL_NAMES[tool]}, a ${least?.name ?? tool} or better`
         : `${TOOL_NAMES[tool]} of tier ${tier}: a ${least?.name ?? tool} or better`;
 };
+
+/** Where the crude tools are made, in the words on the screen. */
+const BY_HAND = 'on the Crafting tab of a character\'s sheet, under Tools & Gear';
+
+/** *"a crude stone hatchet (1 stone, 1 timber)"*: the makeshift tool of a kind, or `null` where there is none. */
+const makeshiftOf = (tool: ClearingTool): string | null => {
+    const made = GEAR.find(one => /^crude /i.test(one.name) && TOOL_TIERS[tool].some(tier => tier.words.test(one.name)));
+    return made ? `a ${made.name.toLowerCase()} (${made.consumes.map(({ item, count }) => `${count} ${item.toLowerCase()}`).join(', ')})` : null;
+};
+
+/**
+ * What a party without this tool can make for itself with bare hands, in a sentence; `null` where it
+ * would not do: harder ground than a crude tool clears, or a tool that has no crude one. Nothing told
+ * a player of them, and in a town with no axe to sell the first tree was the end of it.
+ */
+export const makeshiftHint = (tool: ClearingTool | null, tier: number): string | null => {
+    const made = tool && tier <= 1 ? makeshiftOf(tool) : null;
+    return made ? `You can make ${made} by hand, ${BY_HAND}.` : null;
+};
+
+/** Said once, as a base is founded. */
+export const FIRST_TOOLS = `Trees and rock take tools, and no shop is needed for the first ones: with bare hands you can make ${
+    (['axe', 'pickaxe'] as const).map(makeshiftOf).join(' and ')}, ${BY_HAND}. Brush gives timber, and small rocks give stone. Better ones are sold in towns: axes by a sawyer, pickaxes by a smith.`;

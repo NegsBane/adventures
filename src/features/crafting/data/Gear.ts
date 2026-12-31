@@ -25,7 +25,7 @@
 import type { Blueprint, ToolRole } from './Smithy';
 
 const IRON = 'Iron ingots / Bars';
-const ROPE = 'Rope (silk or hemp, 50 ft)';
+const ROPE = 'Rope';
 const PAPER = 'Paper sheets / Scrolls';
 const NAILS = 'Nails / Rivets';
 
@@ -73,17 +73,17 @@ export const GEAR: Blueprint[] = [
     // === CAMP AND TRAVEL ===
     gear('Backpack', 'crafting', [['Leather', 3], ['Wool', 1]], ['leatherwork', 'sewing']),
     gear('Bedroll', 'crafting', [['Wool', 3], ['Leather', 1]], ['sewing']),
-    gear('Blanket (wool or fur)', 'crafting', [['Wool', 3]], ['sewing']),
-    gear('Tent (canvas or hide)', 'crafting', [['Raw Hide', 4], ['Timber', 2], [ROPE, 1]], ['sewing', 'saw']),
+    gear('Blanket', 'crafting', [['Wool', 3]], ['sewing']),
+    gear('Tent', 'crafting', [['Raw Hide', 4], ['Timber', 2], [ROPE, 1]], ['sewing', 'saw']),
     gear('Bed mat / Sleeping pad', 'crafting', [['Wool', 2], ['Raw Hide', 1]], ['sewing']),
     gear('Waterskin / Canteen', 'crafting', [['Leather', 2]], ['leatherwork', 'awl']),
-    gear('Mess kit (tin cup, bowl, fork/spoon)', 'smithing', [['Copper Ingot', 1], ['Tin Ore', 1]], ['hearth', 'hammer']),
+    gear('Mess kit', 'smithing', [['Copper Ingot', 1], ['Tin Ore', 1]], ['hearth', 'hammer']),
     gear('Cooking pot / Kettle', 'smithing', [[IRON, 2]], FORGE),
     gear('Flint and steel / Firestarter', 'smithing', [[IRON, 1], ['Stone', 1]], ['hearth', 'hammer']),
     gear('Tinderbox', 'smithing', [['Copper Ingot', 1], ['Wool', 1], ['Stone', 1]], ['hearth', 'hammer']),
     gear('Folding stool or camp seat', 'crafting', [['Timber', 2], ['Leather', 1], [NAILS, 1]], ['carpentry', 'saw']),
     gear('Empty sacks / Pouches', 'crafting', [['Wool', 2], ['Leather', 1]], ['sewing']),
-    gear('Leather belt (tool loops)', 'crafting', [['Leather', 2], [IRON, 1]], ['leatherwork', 'awl']),
+    gear('Leather belt', 'crafting', [['Leather', 2], [IRON, 1]], ['leatherwork', 'awl']),
     gear('Map case', 'crafting', [['Leather', 1], ['Timber', 1]], ['leatherwork']),
     gear('Scroll case', 'crafting', [['Leather', 1], ['Timber', 1]], ['carpentry']),
     gear('Sewing kit', 'crafting', [['Needle & thread', 1], ['Leather', 1], ['Wool', 1]], ['awl']),
@@ -95,68 +95,68 @@ export const GEAR: Blueprint[] = [
     // === LIGHT AND WRITING ===
     gear('Candle stubs', 'crafting', [['Lard', 1], ['Wool', 1]], ['boiling']),
     gear('Torches', 'crafting', [['Timber', 1], ['Lard', 1], ['Wool', 1]], []),
-    gear('Oil flask (lamp fuel or trap use)', 'crafting', [['Lard', 1], ['Glass Vial', 1]], ['boiling']),
-    gear('Lantern (hooded, bullseye, shuttered)', 'smithing', [[IRON, 1], ['Glass', 1], ['Candle stubs', 1]], ['hearth', 'hammer', 'pliers']),
-    gear('Chalk (marking walls or floors)', 'crafting', [['Stone', 1]], ['chisel']),
+    gear('Oil flask', 'crafting', [['Lard', 1], ['Glass Vial', 1]], ['boiling']),
+    gear('Lantern', 'smithing', [[IRON, 1], ['Glass', 1], ['Candle stubs', 1]], ['hearth', 'hammer', 'pliers']),
+    gear('Chalk', 'crafting', [['Stone', 1]], ['chisel']),
     gear('Chalk or wax pencil', 'crafting', [['Stone', 1], ['Lard', 1]], []),
     gear(PAPER, 'crafting', [['Timber', 1], ['Fresh Water', 1]], ['boiling', 'mallet']),
     gear('Notebook or field journal', 'crafting', [[PAPER, 2], ['Leather', 1]], ['sewing', 'awl']),
     gear('Spellbook', 'crafting', [[PAPER, 4], ['Leather', 2]], ['sewing', 'awl']),
     gear('Charcoal sticks / Ink and quill', 'crafting', [['Coal', 1], ['Feathers', 1], ['Glass Vial', 1]], ['mortar']),
-    gear('Compass (rare/expensive in low-tech worlds)', 'smithing', [[IRON, 1], ['Glass', 1], ['Bronze Ingot', 1]], ['hammer', 'tinkering']),
-    gear('Small mirror (steel or polished bronze)', 'smithing', [['Bronze Ingot', 1]], ['hearth', 'hammer', 'whetstone']),
+    gear('Compass', 'smithing', [[IRON, 1], ['Glass', 1], ['Bronze Ingot', 1]], ['hammer', 'tinkering']),
+    gear('Small mirror', 'smithing', [['Bronze Ingot', 1]], ['hearth', 'hammer', 'whetstone']),
 
     // === SURVIVAL ===
     gear('Fishing line and hook', 'crafting', [['Wool', 1], [IRON, 1]], ['pliers']),
-    gear('Fishing kit (line, hooks, sinker)', 'crafting', [['Fishing line and hook', 1], ['Leather', 1], ['Tin Ore', 1]], ['awl']),
+    gear('Fishing kit', 'crafting', [['Fishing line and hook', 1], ['Leather', 1], ['Tin Ore', 1]], ['awl']),
     gear('Hunting knife / Skinning knife', 'smithing', [[IRON, 1], ['Leather', 1]], [...FORGE, 'whetstone']),
     gear('Game snare / Traps', 'smithing', [[IRON, 1], ['Wool', 1]], ['pliers']),
     gear('Meat hooks', 'smithing', [[IRON, 1]], FORGE),
     gear('Bait pouch', 'crafting', [['Leather', 1]], ['awl']),
-    gear('Salt (for curing meat)', 'crafting', [['Salt', 2]], ['boiling']),
-    gear('Water purifier (sand/filter cloth)', 'crafting', [['Wool', 1], ['Stone', 1], ['Coal', 1]], []),
+    gear('Curing salt', 'crafting', [['Salt', 2]], ['boiling']),
+    gear('Water purifier', 'crafting', [['Wool', 1], ['Stone', 1], ['Coal', 1]], []),
     gear('Raincatcher', 'crafting', [['Raw Hide', 1], ['Timber', 1]], ['awl']),
     gear('Cooking spit / Tripod', 'smithing', [[IRON, 2]], FORGE),
-    gear('Herbal pouch (foraging use)', 'crafting', [['Leather', 1], ['Wool', 1]], ['sewing']),
-    gear('Mortar & pestle (grinding herbs)', 'crafting', [['Stone', 2]], ['chisel', 'mallet']),
+    gear('Herbal pouch', 'crafting', [['Leather', 1], ['Wool', 1]], ['sewing']),
+    gear('Mortar & pestle', 'crafting', [['Stone', 2]], ['chisel', 'mallet']),
     gear('Camouflage netting', 'crafting', [['Wool', 3], ['Wild Greens', 1]], ['sewing']),
-    gear('Scent masker (animal dung, mud, herbs)', 'herbalism', [['Herbal Mixes', 1], ['Clay', 1]], ['mortar']),
-    gear('Animal call (bird, deer, etc.)', 'crafting', [['Timber', 1]], ['carpentry']),
+    gear('Scent masker', 'herbalism', [['Herbal Mixes', 1], ['Clay', 1]], ['mortar']),
+    gear('Animal call', 'crafting', [['Timber', 1]], ['carpentry']),
     gear('Snowshoes / Crampons', 'crafting', [['Timber', 2], ['Leather', 1], [IRON, 1]], ['carpentry', 'hammer']),
     gear('Ice axe or pick', 'smithing', [[IRON, 2], ['Timber', 1]], FORGE),
 
     // === TOOLS FOR MAKING THINGS ===
     gear('Hammer', 'smithing', [[IRON, 1], ['Timber', 1]], ['hearth', 'anvil', 'mallet']),
-    gear('Mallet (wood or stone)', 'crafting', [['Timber', 2]], ['saw']),
+    gear('Mallet', 'crafting', [['Timber', 2]], ['saw']),
     gear('Chisel', 'smithing', [[IRON, 1]], [...FORGE, 'whetstone']),
     gear('Tongs', 'smithing', [[IRON, 1]], FORGE),
     gear('Pliers', 'smithing', [[IRON, 1]], FORGE),
-    gear('Awl (hole puncher)', 'smithing', [[IRON, 1], ['Timber', 1]], ['hearth', 'hammer', 'whetstone']),
+    gear('Awl', 'smithing', [[IRON, 1], ['Timber', 1]], ['hearth', 'hammer', 'whetstone']),
     gear('Needle & thread', 'smithing', [[IRON, 1], ['Wool', 1]], ['hearth', 'hammer']),
     gear('Nails or iron spikes', 'smithing', [[IRON, 1]], FORGE),
     gear('Handsaw', 'smithing', [['Steel Ingot', 1], ['Timber', 1]], [...FORGE, 'whetstone']),
-    gear('Wrench (rare, for gnome/dwarf tech)', 'smithing', [[IRON, 2]], FORGE),
-    gear("Carpenter's tools", 'crafting', [['Handsaw', 1], ['Chisel', 1], ['Mallet (wood or stone)', 1], ['Leather', 1]], []),
-    gear("Tinker's tools", 'crafting', [['Pliers', 1], ['Wrench (rare, for gnome/dwarf tech)', 1], ['Files / Rasps', 1], ['Leather', 1]], []),
-    gear('Leatherworking tools', 'crafting', [['Awl (hole puncher)', 1], ['Needle & thread', 1], [IRON, 1], ['Leather', 1]], ['hearth', 'hammer']),
-    gear('Smithing tools (miniature forge kit)', 'smithing', [[IRON, 4], ['Bellows', 1], ['Hammer', 1], ['Tongs', 1]], ['hearth', 'anvil']),
-    gear("Alchemist's tools (non-magical use)", 'crafting', [['Glass', 3], ['Copper Ingot', 1], ['Mortar & pestle (grinding herbs)', 1]], ['hearth', 'glassblowing']),
+    gear('Wrench', 'smithing', [[IRON, 2]], FORGE),
+    gear("Carpenter's tools", 'crafting', [['Handsaw', 1], ['Chisel', 1], ['Mallet', 1], ['Leather', 1]], []),
+    gear("Tinker's tools", 'crafting', [['Pliers', 1], ['Wrench', 1], ['Files / Rasps', 1], ['Leather', 1]], []),
+    gear('Leatherworking tools', 'crafting', [['Awl', 1], ['Needle & thread', 1], [IRON, 1], ['Leather', 1]], ['hearth', 'hammer']),
+    gear('Smithing tools', 'smithing', [[IRON, 4], ['Bellows', 1], ['Hammer', 1], ['Tongs', 1]], ['hearth', 'anvil']),
+    gear("Alchemist's tools", 'crafting', [['Glass', 3], ['Copper Ingot', 1], ['Mortar & pestle', 1]], ['hearth', 'glassblowing']),
     gear("Glassblower's pipe", 'smithing', [[IRON, 2]], FORGE),
-    gear('Anvil (miniature or travel)', 'smithing', [[IRON, 6]], ['hearth', 'hammer', 'tongs']),
+    gear('Anvil', 'smithing', [[IRON, 6]], ['hearth', 'hammer', 'tongs']),
     gear('Bellows', 'crafting', [['Leather', 2], ['Timber', 2], [NAILS, 1]], ['carpentry', 'leatherwork']),
     gear('Forge tongs', 'smithing', [[IRON, 2]], FORGE),
     gear('Coal pouch', 'crafting', [['Coal', 3], ['Leather', 1]], ['awl']),
     gear(NAILS, 'smithing', [[IRON, 1]], FORGE),
     gear('Files / Rasps', 'smithing', [['Steel Ingot', 1]], [...FORGE, 'chisel']),
-    gear('Whetstone (for sharpening)', 'crafting', [['Stone', 1]], ['chisel']),
+    gear('Whetstone', 'crafting', [['Stone', 1]], ['chisel']),
     gear('Whetstone / Grindwheel', 'crafting', [['Stone', 3], ['Timber', 1], [IRON, 1]], ['chisel', 'carpentry']),
     gear('Bucket of sand or water', 'crafting', [['Timber', 2], [IRON, 1], ['Stone', 1]], ['carpentry']),
 
     // === EXPLORATION ===
     gear('Climbing spikes / Pitons', 'smithing', [[IRON, 1]], FORGE),
-    gear('10-foot pole (trap checking)', 'crafting', [['Timber', 2]], ['saw']),
+    gear('10-foot pole', 'crafting', [['Timber', 2]], ['saw']),
     gear('Pickaxe / Mattock', 'smithing', [[IRON, 2], ['Timber', 1]], [...FORGE, 'tongs']),
-    gear('Shovel (folding or full-sized)', 'smithing', [[IRON, 1], ['Timber', 1]], FORGE),
+    gear('Folding shovel', 'smithing', [[IRON, 1], ['Timber', 1]], FORGE),
 
     /*
      * Clearing tools for a base, by tier (`bases/data/Tools.ts`): the better tool is the next
@@ -170,34 +170,34 @@ export const GEAR: Blueprint[] = [
     gear('Sickle', 'smithing', [[IRON, 1], ['Timber', 1]], [...FORGE, 'whetstone']),
     gear('Scythe', 'smithing', [['Steel Ingot', 1], ['Timber', 2]], [...FORGE, 'whetstone']),
     gear('Hoe', 'smithing', [[IRON, 1], ['Timber', 1]], FORGE),
-    gear('Ball bearings (detect slants/traps)', 'smithing', [[IRON, 1]], ['hearth', 'tongs']),
+    gear('Ball bearings', 'smithing', [[IRON, 1]], ['hearth', 'tongs']),
     gear('Trowel', 'smithing', [[IRON, 1], ['Timber', 1]], FORGE),
     gear('Sledgehammer', 'smithing', [[IRON, 3], ['Timber', 1]], [...FORGE, 'tongs']),
     gear('Pulley system', 'crafting', [['Timber', 1], [IRON, 1], [ROPE, 1]], ['carpentry', 'hammer']),
     gear('Portable ladder or rope ladder', 'crafting', [[ROPE, 2], ['Timber', 2]], ['saw']),
     gear('Measuring cord or chain', 'crafting', [['Wool', 2]], []),
     gear('Plumb line', 'smithing', [['Tin Ore', 1], ['Wool', 1]], ['hearth']),
-    gear('Glass marbles (for checking slopes)', 'crafting', [['Glass', 1]], ['glassblowing']),
+    gear('Glass marbles', 'crafting', [['Glass', 1]], ['glassblowing']),
 
     // === GETTING IN ===
     gear('Lockpicks', 'smithing', [['Steel Ingot', 1]], ['hearth', 'hammer', 'whetstone', 'pliers']),
     gear('Glass cutter', 'smithing', [['Steel Ingot', 1], ['Rough Gems', 1], ['Timber', 1]], ['hearth', 'hammer', 'whetstone']),
     gear('Wire saw', 'smithing', [['Steel Ingot', 1]], ['hearth', 'pliers']),
     gear('Pry bar', 'smithing', [[IRON, 2]], FORGE),
-    gear('Small mirror on stick', 'crafting', [['Small mirror (steel or polished bronze)', 1], ['Timber', 1]], ['carpentry']),
-    gear('Ear horn (to listen through walls)', 'smithing', [['Copper Ingot', 2]], FORGE),
-    gear('Tripwire (to detect movement)', 'smithing', [['Copper Ingot', 1]], ['pliers']),
-    gear('Smoke sticks (visibility manipulation)', 'crafting', [['Timber', 1], ['Coal', 1], ['Lard', 1]], ['mortar']),
-    gear('Black cloth / Hood (stealth wear)', 'crafting', [['Wool', 2], ['Coal', 1]], ['sewing']),
+    gear('Small mirror on stick', 'crafting', [['Small mirror', 1], ['Timber', 1]], ['carpentry']),
+    gear('Ear horn', 'smithing', [['Copper Ingot', 2]], FORGE),
+    gear('Tripwire', 'smithing', [['Copper Ingot', 1]], ['pliers']),
+    gear('Smoke sticks', 'crafting', [['Timber', 1], ['Coal', 1], ['Lard', 1]], ['mortar']),
+    gear('Black cloth / Hood', 'crafting', [['Wool', 2], ['Coal', 1]], ['sewing']),
     gear('False keys / Skeleton keys', 'smithing', [[IRON, 1]], ['hearth', 'hammer', 'whetstone']),
     gear('Grease / Oil for squeaky hinges', 'crafting', [['Lard', 1]], ['boiling']),
-    gear('Dust pouch (detect footprints)', 'crafting', [['Stone', 1], ['Leather', 1]], ['mortar']),
+    gear('Dust pouch', 'crafting', [['Stone', 1], ['Leather', 1]], ['mortar']),
     gear('Fake coin pouch', 'crafting', [['Leather', 1], ['Tin Ore', 1]], ['awl', 'hearth']),
     /*
      * The hood, the smoke and the grease, rolled together — a belt tool for Stealth and three
      * points of party stealth (`StealthGear.ts`). What smoke sticks and hinge grease are for.
      */
-    gear("Nightrunner's Kit", 'crafting', [['Black cloth / Hood (stealth wear)', 1], ['Smoke sticks (visibility manipulation)', 2], ['Grease / Oil for squeaky hinges', 1], ['Scent masker (animal dung, mud, herbs)', 1]], ['sewing']),
+    gear("Nightrunner's Kit", 'crafting', [['Black cloth / Hood', 1], ['Smoke sticks', 2], ['Grease / Oil for squeaky hinges', 1], ['Scent masker', 1]], ['sewing']),
 
     // === HORSE AND CART ===
     gear('Saddlebags', 'crafting', [['Leather', 4], [IRON, 1]], ['leatherwork', 'awl']),
@@ -205,10 +205,10 @@ export const GEAR: Blueprint[] = [
     gear('Pack saddle', 'crafting', [['Timber', 2], ['Leather', 2], [NAILS, 1]], ['carpentry', 'leatherwork']),
     gear('Feed bag', 'crafting', [['Leather', 1], ['Wool', 1]], ['awl']),
     gear('Tether rope', 'crafting', [['Wool', 2]], []),
-    gear('Blanket roll', 'crafting', [['Blanket (wool or fur)', 1], ['Leather', 1]], ['awl']),
+    gear('Blanket roll', 'crafting', [['Blanket', 1], ['Leather', 1]], ['awl']),
     gear('Spare horseshoes', 'smithing', [[IRON, 2], [NAILS, 1]], FORGE),
     gear('Cart grease', 'crafting', [['Lard', 2]], ['boiling']),
-    gear('Wagon tools', 'smithing', [['Hammer', 1], ['Wrench (rare, for gnome/dwarf tech)', 1], [IRON, 2]], ['hearth', 'anvil']),
+    gear('Wagon tools', 'smithing', [['Hammer', 1], ['Wrench', 1], [IRON, 2]], ['hearth', 'anvil']),
     gear('Animal bell', 'smithing', [['Bronze Ingot', 1]], ['hearth', 'tongs']),
 
     // === CARTS ===
@@ -255,16 +255,16 @@ export const GEAR: Blueprint[] = [
 
     // === COMPANY AND MANNERS ===
     gear('Coin pouch', 'crafting', [['Leather', 1]], ['awl']),
-    gear('Signet ring (non-magical)', 'smithing', [['Silver Ingot', 1]], ['hearth', 'hammer', 'whetstone']),
+    gear('Signet ring', 'smithing', [['Silver Ingot', 1]], ['hearth', 'hammer', 'whetstone']),
     gear('Wax seal + candle', 'crafting', [['Candle stubs', 1], ['Lard', 1], ['Copper Ingot', 1]], ['boiling']),
     gear('Official writs / Charters', 'crafting', [[PAPER, 2], ['Charcoal sticks / Ink and quill', 1], ['Wax seal + candle', 1]], []),
-    gear('Musical instrument (lute, flute, etc.)', 'crafting', [['Timber', 2], ['Bowstring', 2]], ['carpentry', 'saw']),
+    gear('Musical instrument', 'crafting', [['Timber', 2], ['Bowstring', 2]], ['carpentry', 'saw']),
     gear('Dice / Playing cards', 'crafting', [[PAPER, 1], ['Timber', 1]], ['chisel']),
-    gear('Flask (for alcohol)', 'crafting', [['Glass', 1]], ['glassblowing']),
+    gear('Flask', 'crafting', [['Glass', 1]], ['glassblowing']),
     gear('Pipe & tobacco pouch', 'crafting', [['Timber', 1], ['Leather', 1], ['Herbal Mixes', 1]], ['carpentry', 'awl']),
     gear('Soap / Sand', 'crafting', [['Lard', 1], ['Salt', 1]], ['boiling']),
     gear('Comb / Brush', 'crafting', [['Timber', 1], ['Wool', 1]], ['carpentry']),
-    gear('Perfume vial (rare)', 'herbalism', [['Glass Vial', 1], ['Feverfew', 1], ['Honey', 1]], ['mortar']),
+    gear('Perfume vial', 'herbalism', [['Glass Vial', 1], ['Feverfew', 1], ['Honey', 1]], ['mortar']),
     gear('Handkerchief', 'crafting', [['Wool', 1]], ['sewing']),
-    gear('Disguise materials (face paint, wigs)', 'crafting', [['Wool', 2], ['Clay', 1], ['Coal', 1]], ['sewing', 'mortar'])
+    gear('Disguise materials', 'crafting', [['Wool', 2], ['Clay', 1], ['Coal', 1]], ['sewing', 'mortar'])
 ];

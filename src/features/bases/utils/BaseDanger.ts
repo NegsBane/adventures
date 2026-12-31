@@ -19,6 +19,7 @@
 
 import { Position } from '../../room-editor/types/Room';
 import { dangerAt, MAX_DANGER } from '../../world/utils/Danger';
+import { monsterLevelAt, startOf } from '../../world/utils/MonsterLevels';
 import { Base } from '../types/Base';
 import { chunkOf } from './BaseTiles';
 
@@ -31,6 +32,20 @@ export const DANGER_PER_LAYER = 2;
 /** A base's starting danger: the overland's, at its founding tile. */
 export const baseStartingDanger = (base: Pick<Base, 'position'>): number =>
     Math.max(1, dangerAt(base.position));
+
+/**
+ * The level of the monsters on the land a base stands on (`world/utils/MonsterLevels.ts`): what comes for it is of
+ * that level. Where the dens of a base are goes by `baseStartingDanger`, and stays as it was found.
+ */
+export const landLevelOver = (base: Pick<Base, 'position' | 'worldSeed'>): number =>
+    base.worldSeed === undefined ? baseStartingDanger(base) : monsterLevelAt(base.position, startOf(base.worldSeed));
+
+/** How many levels what lives there is above the danger its den was placed by. */
+export const fartherOut = (base: Pick<Base, 'position' | 'worldSeed'>): number =>
+    Math.max(0, landLevelOver(base) - baseStartingDanger(base));
+
+/** The highest level whose finds are all in the catalogue: past it, bonuses are made up as they are found (`Tiers.withPlus`). */
+export const LISTED_LOOT = 10;
 
 /** How many chunks out from the origin chunk a tile is, eight ways. */
 export const chunksFromOrigin = (position: Position): number => {

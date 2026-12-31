@@ -14,7 +14,7 @@ import * as Power from '../../magic/utils/Power';
 import { createRng } from '../../../shared/utils/Rng';
 import { Order, Report } from '../types';
 import { Player, useLiveCast } from '../hooks/useLiveCast';
-import { isOutward, isThrown, reachedBy, spellOutward } from '../utils/LiveCombat';
+import { isOutward, isThrown, reachedBy, spellOutward, worthDear } from '../utils/LiveCombat';
 
 const mockOrders: Order[] = [];
 let mockListener: ((report: Report) => void) | null = null;
@@ -199,5 +199,47 @@ describe('casting in the live world', () => {
         hook.unmount();
         jest.useRealTimers();
         jest.restoreAllMocks();
+    });
+
+    /* A playtest threw a fireball at the floor: five focus gone, and not a word. */
+    it('tells of a thrown spell once, however many it strikes, and says so when it strikes nobody', () => {
+        jest.useFakeTimers();
+        const caster = person('Wren');
+        caster.knownSpells = ['fireball'];
+        const goblin = allMonsterRaces().find(one => one.id === 'goblin')!;
+        const { hook, said } = setUp([
+            { id: 'wren', side: 'party', name: 'Wren', character: caster },
+            ...['a', 'b'].map((id, i): Player => ({ id, side: 'foes', name: 'Goblin', character: buildMonster(createRng(i + 1), 9, goblin) }))
+        ]);
+        const report = (one: object) => act(() => mockListener!(one as Report));
+        const casts = () => said.filter(line => /Wren casts Fireball/.test(line));
+        report({ say: 'cast', by: 'wren', to: 'a', spell: 'fireball' });
+        ['a', 'b'].forEach(to => report({ say: 'strike', by: 'wren', to, heavy: false, behind: false, worth: 1, shot: true, spell: 'fireball' }));
+        act(() => { jest.advanceTimersByTime(2900); });
+        expect(casts()).toEqual(['Wren casts Fireball.']);
+
+        caster.focus = 99;
+        report({ say: 'cast', by: 'wren', to: 'a', spell: 'fireball' });
+        act(() => { jest.advanceTimersByTime(2900); });
+        expect(casts()).toEqual(['Wren casts Fireball.', 'Wren casts Fireball, and it hits nobody.']);
+        hook.unmount();
+        jest.useRealTimers();
+    });
+});
+
+describe('whether a companion spends focus', () => {
+    it('is worth it for two who stand together, or for one who is strong', () => {
+        const rat = (x: number, y: number, health = 6) => ({ at: [x, y] as [number, number], health });
+        expect(worthDear([0, 0], [rat(3, 0)])).toBe(false);
+        expect(worthDear([0, 0], [rat(3, 0), rat(4, 1)])).toBe(true);
+        expect(worthDear([0, 0], [rat(3, 0), rat(8, 0)])).toBe(false);
+        expect(worthDear([0, 0], [rat(3, 0, 60)])).toBe(true);
+        expect(worthDear([0, 0], [{ ...rat(3, 0), boss: true }])).toBe(true);
+    });
+
+    it('is not, once they are down or far away', () => {
+        expect(worthDear([0, 0], [{ at: [3, 0], health: 0 }, { at: [3, 1], health: 0 }])).toBe(false);
+        expect(worthDear([0, 0], [{ at: [30, 0], health: 90 }])).toBe(false);
+        expect(worthDear([0, 0], [])).toBe(false);
     });
 });

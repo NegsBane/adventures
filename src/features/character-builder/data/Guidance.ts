@@ -46,7 +46,7 @@ export const CLASS_GUIDES: Record<string, ClassGuide> = {
     },
     barbarian: {
         role: 'Up close', simple: true, profession: 'hunter', background: 'woodlander',
-        play: 'The most health of anybody, and a battle axe. Little armour: wins by hitting hardest.'
+        play: 'The most health of anybody, and a battle axe. Little armor: wins by hitting hardest.'
     },
     bard: {
         role: 'A bit of everything', profession: 'entertainer', background: 'entertainer',
@@ -66,7 +66,7 @@ export const CLASS_GUIDES: Record<string, ClassGuide> = {
     },
     monk: {
         role: 'Up close', profession: 'healer', background: 'hermit',
-        play: 'A staff, no armour and nothing to slow them down.'
+        play: 'A staff, no armor and nothing to slow them down.'
     },
     druid: {
         role: 'Spells', profession: 'farmer', background: 'hermit',

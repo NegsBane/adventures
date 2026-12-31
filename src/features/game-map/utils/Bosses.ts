@@ -27,7 +27,7 @@ import { MapEntity, MapInstance } from '../../world/types/World';
 import { Room, CellType } from '../../room-editor/types/Room';
 import { Rng } from '../../../shared/utils/Rng';
 import { DungeonGoal } from '../../world/utils/DungeonGoals';
-import { createMonster, findPlacements, PlacementMarker } from './Spawning';
+import { buildMonster, createMonster, findPlacements, PlacementMarker } from './Spawning';
 import { monsterRoster, gargantuanRoster } from '../../character-builder/data/Roster';
 import { personName } from '../data/Names';
 import { fitFor, hasWater } from '../../world/utils/Habitat';
@@ -383,8 +383,12 @@ export const placeBoss = (options: {
      * boss ended up 33 to 39 steps apart instead of adjacent. Asking the map for its
      * stairway is the same question the generator asked.
      */
-    const arrival = instance.entities.find(entity => entity.faction === 'party')?.position
-        ?? wayIn(instance, templates)
+    /*
+     * The way in before the party: a boss placed on a later look is placed while the party stands
+     * somewhere in the middle, and furthest from *there* was the hall by the entrance.
+     */
+    const arrival = wayIn(instance, templates)
+        ?? instance.entities.find(entity => entity.faction === 'party')?.position
         ?? { x: 0, y: 0 };
 
     const markers = findPlacements(instance, templates)
@@ -448,10 +452,12 @@ export const placeBoss = (options: {
      * creature the world has already told the player about by name. Passing a roster of one
      * is how `createMonster` is asked for a particular thing without a second code path.
      */
+    /* And never through the ceiling of what a floor may send: the world has named it, so it comes. */
     const race = monsterRoster().find(one => one.id === goal.boss?.raceId);
-    const roster: Race[] = race ? [race] : [];
-
-    const monster = createMonster(rng, difficulty + BOSS_LEVELS, roster);
+    const monster = race
+        ? buildMonster(rng, difficulty + BOSS_LEVELS, race)
+        : createMonster(rng, difficulty + BOSS_LEVELS);
+    monster.dungeonBoss = true;
 
     monster.name = `${goal.boss.name}, ${goal.boss.epithet}`;
     monster.maxHealth = Math.max(1, Math.round(monster.maxHealth * BOSS_HEALTH));

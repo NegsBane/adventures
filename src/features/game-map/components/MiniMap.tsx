@@ -25,6 +25,7 @@ import {
 } from '../utils/MiniMap';
 import { useViewport } from '../hooks/useViewport';
 import { MapInLarge } from './BigMap';
+import { START_LABEL, StartStar } from './StartStar';
 import { Compass } from './Compass';
 
 interface MiniMapProps {
@@ -41,11 +42,13 @@ interface MiniMapProps {
      * it, or at the edge of the minimap the way it lies when it is past it.
      */
     beacon?: { at: Position; label: string } | null;
+    /** Where the world begins: a star there, or at the edge the way it lies. */
+    start?: Position;
     /** Whether the compass shows in its corner: in the live world, where the player can look around. */
     compass?: boolean;
 }
 
-export const MiniMap: React.FC<MiniMapProps> = ({ source, partyPosition, tracked, beacon, compass = false }) => {
+export const MiniMap: React.FC<MiniMapProps> = ({ source, partyPosition, tracked, beacon, start, compass = false }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     /*
      * In the corner of the map it is half again as large as it used to be, every tile three screen
@@ -98,15 +101,32 @@ export const MiniMap: React.FC<MiniMapProps> = ({ source, partyPosition, tracked
                 role="img"
                 aria-label={
                     `Overworld minimap, ${MINIMAP_WIDTH} by ${MINIMAP_HEIGHT} tiles, `
-                    + `centred on ${partyPosition.x}, ${partyPosition.y}. `
+                    + `centered on ${partyPosition.x}, ${partyPosition.y}. `
                     + 'Towns magenta, roads pale tan, rivers light blue, dungeons and unexplored country black, your party white.'
                 }
                 title={
                     `${MINIMAP_WIDTH} x ${MINIMAP_HEIGHT} tiles, one pixel each. `
                     + 'Magenta: town. Pale tan: road. Light blue: river. Black: dungeon, or country you have not had on screen.'
+                    + (start ? ' Gold star: where your journey began.' : '')
                     + (tracked && tracked.size > 0 ? ` Yellow rings: the marked resource, ${marks.length} in sight.` : '')
                 }
             />
+            {start && (() => {
+                const x = Math.max(corner.minX, Math.min(corner.maxX, start.x));
+                const y = Math.max(corner.minY, Math.min(corner.maxY, start.y));
+                const past = x !== start.x || y !== start.y;
+                return (
+                    <span
+                        className={`minimap-start${past ? ' past' : ''}`}
+                        role="img"
+                        title={past ? `${START_LABEL} It lies further that way.` : START_LABEL}
+                        aria-label={past ? 'Where your journey began, past the edge of the minimap' : 'Where your journey began'}
+                        style={{ left: (x - corner.minX + 0.5) * scale, top: (y - corner.minY + 0.5) * scale }}
+                    >
+                        <StartStar />
+                    </span>
+                );
+            })()}
             {beacon && (() => {
                 const x = Math.max(corner.minX, Math.min(corner.maxX, beacon.at.x));
                 const y = Math.max(corner.minY, Math.min(corner.maxY, beacon.at.y));

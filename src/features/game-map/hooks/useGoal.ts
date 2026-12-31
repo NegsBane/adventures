@@ -1,5 +1,8 @@
 import { useMemo } from 'react';
 import { useRemembered } from '../../../shared';
+import { capital } from '../../../shared/utils/Words';
+import { monsterRoster } from '../../character-builder/data/Roster';
+import { goalFor } from '../../world/utils/DungeonGoals';
 import { Room } from '../../room-editor/types/Room';
 import { World } from '../../world/types/World';
 import { locationById } from '../../world/utils/ChunkGeneration';
@@ -8,6 +11,7 @@ import { GameSession } from '../types/GameSession';
 import { tileDistance } from '../utils/FastTravel';
 import { Goal, GoalPlace, goalOf } from '../utils/Goal';
 import { bearingFrom } from '../utils/Portals';
+import { nameOfGiver } from '../../quests/types/Quest';
 import { useGoalWay } from './useGoalWay';
 
 interface GoalOptions {
@@ -52,19 +56,25 @@ export const useGoal = ({ world, session, templates, live, errand }: GoalOptions
     const quests = session?.quests;
     const goal = useMemo((): Goal | null => {
         if (!session || seed === undefined || session.ended) return null;
+        const asking = (quests ?? []).find(quest => quest.status === 'offered' && quest.giver.locationId === here?.id && quest.giver.role);
         const standing = hereId === FIRST_SQUARE
             /* Nothing ticks off talking: the sentence says what comes after it, and the way leads to the gate. */
             ? { text: nearestTown ? `${PROLOGUE_OBJECTIVE} Then go to ${nearestTown.name}.` : PROLOGUE_OBJECTIVE, place: nearestTown }
             : here?.kind === 'city'
-            /* The hall where there is one; the board and the people know of work everywhere. */
-            ? { text: 'Ask for work: at the guildhall, at the notice board, or anybody who looks harried.', role: 'guildmaster',
-                place: { id: here.id, name: here.name, position: session.worldPosition } }
+            /* Somebody who has some, by name: a village has no guildhall to be sent to, and no board. */
+            ? {
+                text: asking ? `${nameOfGiver(asking.giver)} has work.` : 'Nobody here has work just now. Other towns do.',
+                role: asking?.giver.role ?? 'guildmaster',
+                place: { id: here.id, name: here.name, position: session.worldPosition }
+            }
             : hereId !== null
                 ? { text: 'No job in hand. People in the towns have work.', place: nearestTown }
                 : { text: nearestTown ? `Go to ${nearestTown.name}. People there have work.` : PROLOGUE_OBJECTIVE, place: nearestTown };
-        return goalOf({ quests: quests ?? [], chosen: leading.job, placeOf: id => locationById(seed, id), standing });
+        const aim = here?.kind === 'dungeon' && !(session.clearedLocationIds ?? []).includes(here.id) ? goalFor(here, monsterRoster())?.title : undefined;
+        const inside = here && aim ? { id: here.id, name: capital(here.name), aim } : null;
+        return goalOf({ quests: quests ?? [], chosen: leading.job, placeOf: id => locationById(seed, id), standing, hereId, inside });
         // eslint-disable-next-line react-hooks/exhaustive-deps -- the rest of the session has no part in it
-    }, [seed, quests, leading.job, nearestTown, hereId, here?.kind, session?.ended]);
+    }, [seed, quests, leading.job, nearestTown, hereId, here?.kind, session?.ended, session?.clearedLocationIds]);
 
     /** Which way a place of the world is, in words; null for the one the party is in. */
     const wayTo = (locationId: string): string | null => {

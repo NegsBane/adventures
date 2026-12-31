@@ -15,8 +15,8 @@ export const LOG_KEPT = 40;
 const placeOf = (line: PlayLogEntry): number => Number(/(\d+)/.exec(line.id)?.[1] ?? 0);
 
 /** "3 days on the road. It is …": one line that counts on, for days with nothing in between. */
-export const roadLine = (days: number, date: string): string =>
-    `${days === 1 ? 'A day' : `${days} days`} on the road. It is ${date}.`;
+export const roadLine = (days: number, date: string, atSea = false): string =>
+    `${days === 1 ? 'A day' : `${days} days`} ${atSea ? 'at sea' : 'on the road'}. It is ${date}.`;
 
 /**
  * Everything in the order it was said, each line once, and one line for the days on the road that
@@ -29,9 +29,9 @@ export const mergeLog = (...sources: PlayLogEntry[][]): PlayLogEntry[] => {
 
     return inOrder.reduce<PlayLogEntry[]>((said, line) => {
         const before = said[said.length - 1];
-        if (line.road && before?.road) {
+        if (line.road && before?.road && !line.road.atSea === !before.road.atSea) {
             const days = before.road.days + line.road.days;
-            said[said.length - 1] = { ...line, road: { ...line.road, days }, text: roadLine(days, line.road.date) };
+            said[said.length - 1] = { ...line, road: { ...line.road, days }, text: roadLine(days, line.road.date, line.road.atSea) };
         } else said.push(line);
         return said;
     }, []);

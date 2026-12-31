@@ -28,6 +28,7 @@
  * Pure.
  */
 
+import { capital, withArticle } from '../../../shared/utils/Words';
 import { Position } from '../../room-editor/types/Room';
 import { Item } from '../../items/types/Item';
 import { FactionId } from '../../factions/types/Faction';
@@ -53,7 +54,7 @@ import { locationsForRegion, REGION_TILES } from '../../world/utils/ChunkGenerat
 export type VisitorKind = 'trader' | 'specialist' | 'envoy' | 'wanderer' | 'recruit';
 
 export const VISITOR_NAMES: Record<VisitorKind, string> = {
-    trader: 'Travelling trader', specialist: 'Specialist merchant', envoy: 'Faction envoy', wanderer: 'Wanderer', recruit: 'Recruit'
+    trader: 'Traveling trader', specialist: 'Specialist merchant', envoy: 'Faction envoy', wanderer: 'Wanderer', recruit: 'Recruit'
 };
 
 /** What a visitor is called: an envoy by whose word they carry. */
@@ -102,10 +103,10 @@ export const ENVOY_WARMTH = 2;
 /** The trader's wares, by catalogue name: seeds, and what a base cannot make. */
 export const TRADER_WARES: string[] = [
     ...CROP_IDS.map(id => CROPS[id].seed),
-    'Rough Gems', 'Silver Ingot', 'Iron ingots / Bars', 'Copper Ingot', 'Glass', 'Wool', 'Rope (silk or hemp, 50 ft)', 'Coal'
+    'Rough Gems', 'Silver Ingot', 'Iron ingots / Bars', 'Copper Ingot', 'Glass', 'Wool', 'Rope', 'Coal'
 ];
 /** The specialist's: tools. */
-export const SPECIALIST_WARES: string[] = ['Hoe', 'Felling Axe', 'Steel Pickaxe', 'Steel Spade', 'Sickle', 'Scythe', 'Crowbar', 'Shovel (folding or full-sized)'];
+export const SPECIALIST_WARES: string[] = ['Hoe', 'Felling Axe', 'Steel Pickaxe', 'Steel Spade', 'Sickle', 'Scythe', 'Crowbar', 'Folding shovel'];
 
 /** The decor recipes a specialist sells: those marked for a trader (`Decor.fromTrader`). */
 export const SPECIALIST_RECIPES: string[] = DECOR.filter(def => def.fromTrader).map(def => def.id);
@@ -223,26 +224,43 @@ export const visitorSpots = (base: Base, count: number, occupied: Set<string> = 
     const seen = new Set<string>();
     let frontier = [...network.nodes.values()].filter(node => node.depth === 0 && node.kind !== 'lift' && Math.max(Math.abs(node.at.x - exit.x), Math.abs(node.at.y - exit.y)) <= 1).map(node => node.key);
     frontier.forEach(key => seen.add(key));
-    while (frontier.length > 0 && road.length < count) {
+    while (frontier.length > 0 && road.length < count * VISITOR_GAP) {
         const next: string[] = [];
         frontier.forEach(key => {
             const node = network.nodes.get(key)!;
-            if (road.length < count && free(node.at)) road.push(node.at);
+            if (free(node.at)) road.push(node.at);
             (network.links.get(key) ?? []).forEach(link => { if (!seen.has(link)) { seen.add(link); next.push(link); } });
         });
         frontier = next;
     }
     /* Then round the way out, ring by ring, on free ground. */
     const beside: Position[] = [];
-    for (let ring = 1; ring <= VISITOR_REACH && road.length + beside.length < count; ring++) {
+    for (let ring = 1; ring <= VISITOR_REACH; ring++) {
         for (let dy = -ring; dy <= ring; dy++) for (let dx = -ring; dx <= ring; dx++) {
             if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue;
             const at = { x: exit.x + dx, y: exit.y + dy };
             if (free(at) && !road.some(one => one.x === at.x && one.y === at.y)) beside.push(at);
         }
     }
-    return [...road, ...beside].slice(0, count);
+    /*
+     * Not in a crowd: six of them stood on nine tiles before the gate, and nobody got past. First whoever
+     * has some room around them, and only where there is too little ground for that the others. The first
+     * few stand in a row along the road, as people wait.
+     */
+    const chosen: Position[] = road.slice(0, Math.min(count, IN_A_ROW));
+    const all = [...road, ...beside];
+    for (const gap of [VISITOR_GAP, 2, 1]) {
+        for (const at of all) {
+            if (chosen.length >= count) return chosen;
+            if (chosen.every(one => Math.max(Math.abs(one.x - at.x), Math.abs(one.y - at.y)) >= gap)) chosen.push(at);
+        }
+    }
+    return chosen;
 };
+
+/** Tiles from one visitor to the next, where there is room. */
+const VISITOR_GAP = 3;
+const IN_A_ROW = 3;
 
 /** How far round the way out visitors look for free ground. */
 export const VISITOR_REACH = 6;
@@ -306,7 +324,7 @@ export const rumourFor = (base: Base, worldSeed: number, discovered: string[]): 
 export const arrivalLine = (base: Base, visitor: Visitor): string => {
     const who = visitor.kind === 'envoy' && visitor.faction
         ? `An envoy of the ${visitor.faction.charAt(0).toUpperCase()}${visitor.faction.slice(1)}`
-        : `A ${VISITOR_NAMES[visitor.kind].toLowerCase()}`;
+        : `${capital(withArticle(VISITOR_NAMES[visitor.kind].toLowerCase()))}`;
     return `${who} arrives at ${base.name}, and will wait to be seen.`;
 };
 

@@ -274,6 +274,19 @@ export const shoreAt = (position: Position, worldSeed: number): Shore | undefine
     return undefined;
 };
 
+/** How far a boatwright's hull is carried to the water it was built for. */
+export const SLIP_REACH = 10;
+
+/** Whether the open sea is within that of a tile. */
+export const seaWithinReach = (position: Position, worldSeed: number, reach = SLIP_REACH): boolean => {
+    for (let y = position.y - reach; y <= position.y + reach; y++) {
+        for (let x = position.x - reach; x <= position.x + reach; x++) {
+            if (tileAtWorld(x, y, worldSeed).biome === Biome.Ocean) return true;
+        }
+    }
+    return false;
+};
+
 /**
  * How far out a tile has to be before the settlement on it counts as an island.
  *

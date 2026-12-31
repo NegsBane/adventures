@@ -22,7 +22,7 @@ import { withThoseAway } from '../utils/Company';
 import { mannerOf } from '../utils/LiveCombat';
 import { isDefender } from '../../bases/utils/Defenders';
 import { Siege } from '../../bases/utils/RaiderObjectives';
-import { lookOfCharacter, lookOfTownsperson } from '../utils/Looks';
+import { lookOfCharacter, lookOfTownsperson, lookOfMount } from '../utils/Looks';
 import { stage } from '../utils/Stage';
 import type { Country } from '../utils/Country';
 import { listenForGains } from '../../game-map/utils/Gains';
@@ -32,6 +32,7 @@ import { useWalkAlong } from '../hooks/useWalkAlong';
 import { Breath } from './Breath';
 import { LiveCanvas } from './LiveCanvas';
 import { Waiting } from './Waiting';
+import { parked, Stock } from '../utils/Livestock';
 
 /** What else can be done with a cell close by: a base's work, a bed, a waypoint. */
 export interface Offer { label: string; run: () => void }
@@ -76,6 +77,8 @@ interface LivePlaceProps {
     aheadRef?: React.MutableRefObject<Position | null>;
     /** A raid under way here, or raiders left over from one (`hooks/useLiveRaid.ts`). */
     siege?: Siege | null;
+    /** What a base keeps, and the party's horse and cart that wait there (`utils/Livestock.ts`). */
+    stock?: Stock;
 }
 
 /** How near, in cells, somebody has to be to stand on the stage, and how far before they leave it. */
@@ -104,7 +107,7 @@ const hourOf = (clock: number): number => Math.round(((7 + (clock % TOWN_DAY) / 
  */
 export const LivePlace: React.FC<LivePlaceProps> = ({
     play, map, templates, charactersById, items, townClock = 0, weather, snowy = false, country, chosen,
-    onChange, onLeave, stationed, onSpeak, offerAt, aimAt, marked, onAim, working, workReach = 1, said, overlay, castRef, aheadRef, siege
+    onChange, onLeave, stationed, onSpeak, offerAt, aimAt, marked, onAim, working, workReach = 1, said, overlay, castRef, aheadRef, siege, stock
 }) => {
     /* Which map the stage has up. Another one is not standing yet: whoever is there would come on in the old. */
     const [standsFor, setStandsFor] = useState<string | null>(null);
@@ -119,7 +122,10 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
     const snow = useRef<{ mapId: string; lies: boolean } | null>(null);
     if (snow.current?.mapId !== map.id) snow.current = { mapId: map.id, lies: openToSky(map) && snowy };
     const snowed = snow.current.lies;
-    const layout = useMemo(() => withYards(map, templates, layoutOf(map, templates, snowed), snowed), [map, templates, snowed]);
+    const { layout, mountAt } = useMemo(
+        () => parked(withYards(map, templates, layoutOf(map, templates, snowed), snowed), stock),
+        [map, templates, snowed, stock]
+    );
     const laid = useRef<{ mapId: string; layout: Layout } | null>(null);
     /* Whether the stage has this place up yet: until then it still speaks of the one before. */
     const up = useRef(false);
@@ -210,8 +216,13 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
                 ...(one.character && one.character.currentHealth <= 0 ? {} : { goes: toStage(layout, one.place ?? { x, y }), work: one.work })
             }] : [];
         });
-        return [...fighters, ...folk, ...posted];
-    }, [map, layout, charactersById, templates, play.peopleAt, stationed, leader?.position, siege]);
+        const beasts = [
+            ...(stock?.animals ?? []).map(one => ({ ...one, at: toStage(layout, one.at), roams: one.id.includes('hens') ? 3 : 2 })),
+            ...(stock?.mount && mountAt ? [{ id: 'kept:mount', name: stock.mount.name, look: lookOfMount(stock.mount.id), at: mountAt, roams: 0.5 }] : [])
+        ].flatMap(({ id, name, look, at, roams }): Player[] => (near(id, fromStage(layout, ...at))
+            ? [{ id, side: 'others', name, look, at, roams, yaw: (hashSeed(id) % 628) / 100 }] : []));
+        return [...fighters, ...folk, ...posted, ...beasts];
+    }, [map, layout, mountAt, stock, charactersById, templates, play.peopleAt, stationed, leader?.position, siege]);
 
     /* ---- What happens ---- */
     const cells = useRef(new Map<string, Position>());
@@ -247,6 +258,13 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
         onLead: play.lead
     });
     useWalkAlong(standing, players);
+
+    /* A camp for six is for six: on the road the others are taken as read, but around the fire they are there. */
+    const camps = standing && map.locationId === 'camp';
+    const company = players.filter(one => one.side === 'party' && !one.posted).map(one => one.id).join(' ');
+    useEffect(() => {
+        if (camps && company) stage.tell({ do: 'walkalong', ids: company.split(' '), seconds: 3600 });
+    }, [camps, company]);
 
     /* ---- A raid ---- */
     const raiders = useMemo(() => players.filter(one => one.side === 'foes' && one.hunts !== undefined && one.character && one.character.currentHealth > 0)

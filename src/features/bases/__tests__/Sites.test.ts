@@ -60,6 +60,7 @@ describe('a tile to clear', () => {
         expect(site.blocked).toBe('needs an axe');
         expect(site.refusal).toMatch(/^It takes an axe/);
         expect(site.lines.some(line => line.startsWith('Needs'))).toBe(false);
+        expect(site.lines.join(' ')).toMatch(/crude stone hatchet .* by hand/);
         /* And none of it when the axe is there. */
         expect(clearStep({ ...source(base, [withAxe()]), position: EAST }).status).toBe('working');
     });

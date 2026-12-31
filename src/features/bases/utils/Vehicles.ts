@@ -28,6 +28,7 @@
  * Pure.
  */
 
+import { withArticle } from '../../../shared/utils/Words';
 import { Conveyance, ConveyanceKind, conveyanceById } from '../../party/types/Conveyance';
 import { Base, VehicleAssignment, VehicleTask } from '../types/Base';
 import { layersOf } from './BaseTiles';
@@ -82,7 +83,7 @@ export const assignRefusal = (options: { base: Base; owned: string[]; conveyance
     /* A boat sails a shipping route, and nothing else does (`Shipping.ts`). */
     if (what.kind === 'boat' && task !== 'shipping') return 'A boat works a shipping route.';
     if (what.kind !== 'boat' && task === 'shipping') return `${what.name} cannot sail a shipping route.`;
-    if (keepingRoom(base, what.kind) <= 0) return `${base.name} needs a ${KEPT_IN[what.kind].name} with room to keep it.`;
+    if (keepingRoom(base, what.kind) <= 0) return `${base.name} needs ${withArticle(KEPT_IN[what.kind].name)} with room to keep it.`;
     if (task === 'shipping') {
         const route = (base.routes ?? []).find(one => one.id === routeId);
         if (!route || route.by !== 'ship') return 'There is no such shipping route.';

@@ -286,7 +286,7 @@ export const attributeLines = (character: Character): AttributeLine[] => ATTRIBU
 export const raceGifts = (race: Pick<Race, 'specialAbilities' | 'size' | 'speed'>): string[] => {
     const traits = traitsFrom(race.specialAbilities ?? []);
     const gifts: string[] = [];
-    if (traits.toughness > 0) gifts.push(`Tough: ${traits.toughness} less from every blow, on top of armour.`);
+    if (traits.toughness > 0) gifts.push(`Tough: ${traits.toughness} less from every blow, on top of armor.`);
     if (traits.wards > 0) gifts.push('Shakes off spells more easily.');
     if (traits.elusive > 0) gifts.push('Hard to get a fix on: harder to hit.');
     if (traits.keenSenses) gifts.push('Keen senses: foes that are hard to get a fix on are not, for them.');

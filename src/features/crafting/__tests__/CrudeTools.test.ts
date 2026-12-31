@@ -88,7 +88,7 @@ describe('the way into crafting', () => {
         (Object.keys(TOOL_ROLES) as ToolRole[]).forEach(role =>
             expect(TOOL_ROLES[role].items.some(name => have.has(name))).toBe(true));
         /* The reported loop, closed: a hearth, leather, curing salt and a pot to boil in. */
-        ['Bellows', 'Leather', 'Salt (for curing meat)', 'Cooking pot / Kettle', 'Iron ingots / Bars', 'Pickaxe / Mattock']
+        ['Bellows', 'Leather', 'Curing salt', 'Cooking pot / Kettle', 'Iron ingots / Bars', 'Pickaxe / Mattock']
             .forEach(name => expect(have.has(name)).toBe(true));
     });
 
@@ -104,7 +104,7 @@ describe('the way into crafting', () => {
 describe('a crude tool offered in a recipe', () => {
     it('splits a role into its proper tools and its crude stand-in', () => {
         const hammer = toolOptions('hammer', ITEMS);
-        expect(hammer.proper).toEqual(['Hammer', 'Smithing tools (miniature forge kit)']);
+        expect(hammer.proper).toEqual(['Hammer', 'Smithing tools']);
         expect(hammer.crude?.name).toBe('Crude stone hammer');
         expect(toolOptions('pliers', ITEMS)).toEqual({ proper: ['Pliers'], crude: null });
     });

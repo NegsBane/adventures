@@ -141,6 +141,15 @@ describe('blows', () => {
         expect(pay().copper).toBe(spoils.copper);
         expect(pay(0.5).victor.experience).toBeLessThan(spoils.victor.experience);
     });
+
+    it('teaches the whole party, and most whoever struck last', () => {
+        const [striker, one, two] = ['a', 'b', 'c'].map(id => ({ ...person(), id, name: id }));
+        const spoils = spoilsOf({ seed: 11, key: 'foe', fallen: monster('goblin', 3), victor: striker, beside: [striker, one, two], items: [] });
+        expect(spoils.beside.map(who => who.id)).toEqual(['b', 'c']);
+        expect(one.experience).toBe(two.experience);
+        expect(one.experience).toBe(Math.round(spoils.victor.experience / 2));
+        expect(spoils.lines.join(' ')).toMatch(/a gains \d+ XP, and the others \d+\./);
+    });
 });
 
 describe('places', () => {
@@ -194,6 +203,13 @@ describe('places', () => {
         const layout = layoutOf(map, rooms);
         expect(layout.kinds).not.toContain('exit');
         expect(placeOrder(map, layout, { x: 9, y: 6 }, { hour: 12 }).around).toBe('sand');
+    });
+
+    it('covers the ground of a town by the sea, which is sand', () => {
+        const { map, rooms } = roadside(Biome.Coast);
+        const bare = layoutOf(map, rooms).kinds;
+        expect(bare).toContain('sand');
+        expect(layoutOf(map, rooms, true).kinds).toEqual(bare.map(kind => (/^(sand|grass|flowers)$/.test(kind) ? 'snow' : kind)));
     });
 
     it('covers grass with snow, and nothing else', () => {
@@ -344,6 +360,16 @@ describe('places', () => {
         expect(facing(layout, { x: 6, y: 0 })).toBeCloseTo(3.14);
     });
 
+
+    it('looks at the fire of a camp on arriving, not at the meadow behind it', () => {
+        const kinds = Array.from({ length: 9 * 9 }, () => 'grass');
+        kinds[2 * 9 + 4] = 'campfire';
+        const camp = { width: 9, height: 9, minX: 0, minY: 0, kinds } as unknown as Parameters<typeof facing>[0];
+        expect(facing(camp, { x: 4, y: 4 })).toBeCloseTo(0);
+        expect(facing(camp, { x: 6, y: 2 })).toBeCloseTo(1.57);
+        expect(facing(camp, { x: 2, y: 2 })).toBeCloseTo(-1.57);
+    });
+
     it('sends only what changed, and starts over for another place', () => {
         const layout = layoutOf(town, templates);
         expect(layoutChanges(layout, layout)).toEqual([]);
@@ -368,9 +394,18 @@ describe('places', () => {
 
 describe('country', () => {
     it('gives a party the same ship each time, and another one for another boat', () => {
-        expect(sailOrder(true, ['b', 'a'], 'cog')).toEqual(sailOrder(true, ['a', 'b'], 'cog'));
-        expect(sailOrder(true, ['a', 'b'], 'cog').luck).not.toBe(sailOrder(true, ['a', 'b'], 'fishing_boat').luck);
-        expect(sailOrder(false, ['a'], 'cog')).toEqual({ do: 'sail', on: false });
+        expect(sailOrder(true, 'party', 'cog')).toEqual(sailOrder(true, 'party', 'cog'));
+        expect(sailOrder(true, 'party', 'cog').luck).not.toBe(sailOrder(true, 'party', 'fishing_boat').luck);
+        expect(sailOrder(false, 'party', 'cog')).toEqual({ do: 'sail', on: false });
+    });
+
+    it('says which boat it is, so that the world does not show a fishing boat as a great ship', () => {
+        /* These are the words that `boatOf` in native/Source/Stage.cpp knows: a new boat needs one there too. */
+        const boats = CONVEYANCES.filter(one => one.kind === 'boat').map(one => one.id);
+        expect(boats).toEqual(['fishing_boat', 'coastal_cog', 'unireme', 'bireme']);
+        boats.forEach(id => expect(sailOrder(true, 'party', id).ship).toBe(id));
+        expect(sailOrder(true, 'party', null)).not.toHaveProperty('ship');
+        expect(sailOrder(false, 'party', 'bireme')).not.toHaveProperty('ship');
     });
 
     it('gives a chunk its 256 tiles, five numbers each, all in range', () => {

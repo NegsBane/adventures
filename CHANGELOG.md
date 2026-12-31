@@ -5,6 +5,43 @@ What changed in each version of Adventures, newest first. Downloads are on the
 
 ## Not released yet
 
+- **Found while playing for two hours, and mended.**
+  - **At sea.** Whoever comes aboard fights you on your own ship, among its masts and guns, and not on a bare raft. A harbor town stands in the real sea, with waves and depth. You can put out from it and land there again. A ship that has run aground is rowed off with S. From the saddle you go aboard your ship, and no longer hang in the air beside it. The camera at the wheel looks over the flag.
+  - **Your wagon and your animals are there.** A cart or a covered wagon rolls behind your horse, and waits with it at your base. Hens, sheep, cattle and pigs walk about their coops and pens.
+  - **Great monsters are great.** Those of a dangerous kind and a huge size have up to three times the health, and leave experience, coin and loot to match. The bottom of a dungeon is held by one of the most fearsome kinds the place can have, and it no longer goes missing.
+  - **Everybody learns.** Whoever strikes the last blow gets all of its experience, and the others of the party half as much.
+  - **Spells.** One flies at the foe near the middle of the picture, without a bow in your hands too. Each keeps its number, the card knows when focus has come back, and a spell that hits nobody says so.
+  - **Jobs.** What you gather counts, and is handed over at the end. A hunt that names no place is around the town of whoever asked: the job says so, the light leads there, and that is where they turn up.
+  - **Companions** draw the best weapon they carry when they join, and "Wear" puts a sword in the hand that strikes. Somebody hired keeps their own coin. A day on the road heals a little. Around the camp's fire the whole party is there.
+  - **Your base** is on the Travel list, and says when it grows onto new land. You can leave from there. Its houses keep their doors and roofs as it grows. Somebody who stands where something is built steps aside.
+  - **E does what you mean:** it helps up a friend who lies in a doorway, mounts the horse you look at, and enters a town from the saddle.
+  - **Leaves and grass right before the camera give way.** In a dungeon where nobody is left on the way up, you can leave from anywhere. Pointing at a piece of gear compares it with what you wear. Names of things are shorter, and many sentences are mended.
+- **From a second evening of playing.**
+  - **Relics are guarded.** What you came for is no longer handed to you at the door of a dungeon. One of its most dangerous dwellers guards it at the far end. Halls that stood empty have somebody or something in them.
+  - **Overboard.** When the one you lead falls into the sea, the crew takes in the sails, and "Hail the ship" has you fished out.
+  - **Storms are dark.** A storm at noon is a dusk under gray clouds, with lamps in the windows, instead of a bright day with rain. White hair no longer glows beside a torch.
+  - **Your forge counts.** The stations of your base serve as tools when you craft there.
+  - **Armor looks like what it is:** steel plate, mail, brigandine and leather, the same on everybody who wears it.
+  - **Where to look.** A hunt begins sooner near the quarry's town. A job to gather says what counts and where to find it. In a town without a smith the farrier sells a smith's goods.
+  - **Windows** all have the colors of the game, and the Travel panel closes when you set out. Leaves give way along the whole view, with a wagon too. A horse no longer waits inside a tree.
+- **From a third night of playing.**
+  - **Nobody disappears any more.** After a long evening companions could become invisible, with only their weapons in the air. There is room for all of them now, in the largest town too.
+  - **The first village has work for everybody.** It offered the same job four times. Now its elder, host, keeper and trader each have something of their own to ask for, and the next goal says who. Hosts and innkeepers sell meals.
+  - **A lost fight stays lost.** Whoever killed your last character no longer waits for the next one.
+  - **Dungeons.** The next goal says what a place is about while you are in it. The chest that holds it is guarded, and can be forced open by all of you together. No chest blocks a door. Hoards are worth their danger, and giants leave more than a blanket roll. A giant fits its hall. A spell of light lasts a minute.
+  - **Light and weather.** Rain and storms are gray in towns too. A campfire lights the people around it, and they look at it. The far country is dark at night. Snow in the shade is blue.
+  - **Companions** keep a costly spell for groups and strong foes. One button on the Pack page puts the best armor on everybody.
+  - **Your base** offers a finished house its purpose while you stand in it: "Make this a tavern". Visitors no longer crowd the gate.
+  - **On the road** foes come for you, and do not wait behind a tent. The light leads to a town's gate. Mushrooms, berries, game trails and fishing spots look like what they are. "Set out" and "Make camp" go on without another click, and that click is no longer a shot.
+- **The farther, the more dangerous.** Monsters have a level that you can work out on the map: 1 where your journey began, and one more for every four chunks (64 tiles) from there, in any direction. The first floor of a dungeon is one level above the land around it, and every second floor below adds another. A gold star marks the start on the map, the bar above says how strong the monsters are where you stand, the Travel list how strong they are in each dungeon, and foes carry their level over their heads. What you find grows with them, at half their pace, and the boss of a dungeon may leave something as good as itself, beyond Mythical too. Towns far out pay more for their jobs. The country around the start stays easy, however strong you have become.
+- **Every boat is its own ship.** An open fishing boat, a cog with a hold and a cabin, a unireme and a bireme that really row, instead of one great ship with guns for all. You can go below: one deck down in the cog and the unireme, two in the bireme, with benches, stores, bedding and lanterns. Whoever boards you follows you there. Nobody climbs over the rail any more when a ship rolls.
+- **Living water.** Rivers flow the way the land falls, with lines of light that run with the current and foam along the banks. Ponds, canals and fountains mirror the sky, and pools in dungeons lie dark under the torches. Whoever wades leaves rings, and in winter the banks freeze.
+- **You always see whom you lead.** Tents, awnings, arches and trees open where they are in the way. When you arrive in a dungeon the view looks into the room, and near walls, pillars and doors it glides instead of jumping.
+- **Winter plants.** Flowers, herbs, reeds and grass are dry and carry snow. No more purple lavender in the white.
+- **You choose what death means.** A new game asks what happens when your whole party falls: the journey ends, or you wake in a gaol and break out.
+- **Hand it over.** A job to gather things counts what you already carry, and is finished by giving it to whoever asked. You see what goes before you give it.
+- **Tools to begin with.** Sawyers and carpenters always sell an axe, smiths and ironmongers a pickaxe, and your first base tells you how to make stone tools by hand.
+- **From a short fourth round.** The creatures a job sends you to hunt in a dungeon are really there. The log announced them, and the next save forgot them, so the job had no end. "Set out" also takes you to a place right next to you. A step of a job that wants a skill says how to try it, once you are there. Beaches and towns by the sea are white in winter. In a camp the button to sleep is called "Rest for the night".
 - **The world is drawn.** Everything in the three-dimensional world now looks like a detailed anime: ink lines, light and shadow in clear shapes, fur in tufts, faces with drawn eyes, painted clouds, stars at night and foam along the shore. Shapes and sizes are as they were. Who prefers the old look finds it in the settings: The world, Art style, Realistic.
 - **Or built of pixels.** The settings have a third art style, Pixel Art: the same world in visible squares of one size, with dark lines one square wide, few and rich colors, and light in clear steps. Names, bars and panels stay sharp. On large screens it runs faster than Anime.
 - **People have eyes.** In the realistic picture you looked into empty sockets, because the eyes were built inside out. The long ears of elves and goblins had holes, and are whole now.

@@ -62,6 +62,16 @@ describe('how many times its unit a minimap in the corner is drawn', () => {
 });
 
 describe('the overland minimap', () => {
+    it('has a star where the journey began, at the edge the way it lies when that is further off', () => {
+        const { container, rerender } = render(<MiniMap source={source} partyPosition={{ x: 0, y: 0 }} start={{ x: 4, y: -3 }} />);
+        expect(container.querySelector('.minimap-start svg')).not.toBeNull();
+        expect(container.querySelector('.minimap-start.past')).toBeNull();
+        rerender(<MiniMap source={source} partyPosition={{ x: 0, y: 0 }} start={{ x: 4000, y: 0 }} />);
+        expect(container.querySelector('.minimap-start.past')).not.toBeNull();
+        rerender(<MiniMap source={source} partyPosition={{ x: 0, y: 0 }} />);
+        expect(container.querySelector('.minimap-start')).toBeNull();
+    });
+
     it('is half again as wide and as high in the corner, with every tile three pixels', () => {
         resize(...WINDOWS.wide);
         const { container } = render(<MiniMap source={source} partyPosition={{ x: 0, y: 0 }} compass />);

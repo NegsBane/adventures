@@ -55,7 +55,7 @@ import {
     placeQuarry,
 } from '../utils/Spawning';
 import {
-    rollChestContents, rollFloorItem
+    rollChestContents, rollChestCoin, rollFloorItem
 } from '../utils/Loot';
 import {
     addToInventory, equipItem, unequipSlot, getValidSlotsForItem
@@ -64,6 +64,7 @@ import { toolBonusFor } from '../../items/utils/Tools';
 import { socialWornBy } from '../../items/utils/SocialItems';
 import { COMBAT_EXPERIENCE_BASE, spoilsOf } from '../utils/Spoils';
 import { announceGains, gainsOf } from '../utils/Gains';
+import { ROUND } from '../../live-world/utils/LiveCombat';
 import { packEntities, packFor, packWorth } from '../../live-world/utils/Packs';
 import { partitionCoin, asPrice } from '../../items/utils/Coin';
 import {
@@ -80,10 +81,10 @@ import {
     reachOf, canStrike, isRanged, tracerFor, stride, engagedWith, flankedFrom
 } from '../utils/Reach';
 import { distinctEntities, nearestCellOf, occupies, spanOf } from '../utils/Footprint';
-import {
-    goalFor, bossTitle, relicItemFor, startingWith, carriesRelic
-} from '../../world/utils/DungeonGoals';
+import { goalFor, bossTitle, relicItemFor, startingWith, carriesRelic, guardianTitle } from '../../world/utils/DungeonGoals';
 import { placeBoss, isDeepestFloor, placeCaptains, bossKey } from '../utils/Bosses';
+import { levelOnFloor } from '../utils/FloorLevels';
+import { unlisted } from '../../items/utils/Tiers';
 import { monsterRoster } from '../../character-builder/data/Roster';
 import { layGround, burnDown, groundAt } from '../../magic/utils/Ground';
 import {
@@ -143,6 +144,7 @@ import { isDeckRoom, createBiomeMonster, campAmbushSpots } from '../data/Wildern
 import { encounterSize } from '../../world/utils/EncounterTables';
 import type { CampTerms } from './useGameSession';
 import { serviceFor, TownService } from '../../trade/utils/Services';
+import { overlandOffsetAt } from '../../bases/utils/Overland';
 
 /**
  * How a cell flashes when a blow is struck there.
@@ -252,7 +254,7 @@ export interface PlayLogEntry {
     text: string;
     tone: 'info' | 'combat' | 'danger' | 'success';
     /** Days that passed on the road: such lines are joined into one that counts on (`utils/LogLines.ts`). */
-    road?: { days: number; date: string };
+    road?: { days: number; date: string; atSea?: boolean };
 }
 
 /**
@@ -736,7 +738,8 @@ export const usePlaySession = (options: {
     templates: Map<string, Room>;
     charactersById: Map<string, Character>;
     items: Item[];
-    onSessionChange: (session: GameSession) => void;
+    /** Save the run. `from` is the copy it was made from, so nothing saved since is lost (`Rebase`). */
+    onSessionChange: (session: GameSession, from?: GameSession) => void;
     onCharacterChange: (character: Character) => void;
     /**
      * Recruit a found companion. Returns false when the party is full.
@@ -1112,7 +1115,9 @@ export const usePlaySession = (options: {
             return;
         }
 
-        append(entry(arrival, 'success'));
+        /* Nor after a stair or a street has just said where it leads: "You descend into the Undercroft" is an arrival. */
+        const walkedIn = lines.slice(-3).some(line => /^You (climb up to|descend into|cross into) /.test(line.text) && line.text.endsWith(`${map.name}.`));
+        if (!walkedIn) append(entry(arrival, 'success'));
         if (template?.description) append(entry(template.description));
 
         /*
@@ -1323,6 +1328,31 @@ export const usePlaySession = (options: {
      * from the map it was handed. `recordSeen` returns the instance unchanged when
      * there is nothing new, so a turn where nobody moved does not re-render the floor.
      */
+    /** A round goes by for spells that shine and ground that burns. */
+    const burnLower = useCallback((at: MapInstance): MapInstance => {
+        let updated = at;
+        if ((updated.glows?.length ?? 0) > 0) {
+            const dimmed = dimGlows(updated);
+            updated = dimmed.instance;
+            dimmed.guttered.forEach(entityId => {
+                const who = charactersById.get(updated.entities.find(one => one.id === entityId)?.characterId ?? '');
+                append(entry(`${who?.name ?? 'The light'} is out of light.`, 'info'));
+            });
+        }
+        if ((updated.ground?.length ?? 0) > 0) {
+            const burnt = burnDown(updated, charactersById, items);
+            updated = burnt.instance;
+            if (burnt.entries.length > 0) {
+                append(...burnt.entries.map(line => entry(line, 'danger')));
+                updated.entities.forEach(e => {
+                    const who = charactersById.get(e.characterId);
+                    if (who) onCharacterChange(who);
+                });
+            }
+        }
+        return updated;
+    }, [charactersById, items, append, onCharacterChange]);
+
     const commitMap = useCallback((updated: MapInstance) => {
         if (!session) return;
 
@@ -1358,7 +1388,7 @@ export const usePlaySession = (options: {
                 ...updateMapInstance(session, seen),
                 townClock: after,
                 ...(days > 0 ? { dayNumber: today + days } : {})
-            });
+            }, session);
             return;
         }
 
@@ -1397,12 +1427,24 @@ export const usePlaySession = (options: {
                 ...updateMapInstance(session, seen),
                 townClock: after,
                 ...(days > 0 ? { dayNumber: (Number.isFinite(session.dayNumber) ? session.dayNumber : 0) + days } : {})
-            });
+            }, session);
             return;
         }
 
-        onSessionChange(updateMapInstance(session, seen));
+        onSessionChange(updateMapInstance(session, seen), session);
     }, [session, onSessionChange, templates, charactersById, items, append, live]);
+
+    /* In the live world nobody takes turns and everybody walks all the time: there a round is a time, as it is for wounds. */
+    const burnRound = useRef(() => {});
+    burnRound.current = () => {
+        if (map && (map.glows?.length ?? 0) + (map.ground?.length ?? 0) > 0) commitMap(burnLower(map));
+    };
+    useEffect(() => {
+        if (!live) return undefined;
+        const clock = window.setInterval(() => burnRound.current(), ROUND * 1000);
+        return () => window.clearInterval(clock);
+    }, [live]);
+    const toldOfDark = useRef<string | null>(null);
 
     /*
      * The party's last step in a fight, to take back — `docs/Combat-Experience.md`, 4e.
@@ -1479,7 +1521,7 @@ export const usePlaySession = (options: {
 
         /* Everything this visit adds to the floor, committed once at the end. */
         const added: MapEntity[] = [];
-        const difficulty = templates.get(mapRoomTemplateId(map))?.difficulty ?? map.level + 1;
+        const difficulty = levelOnFloor(here, map) ?? templates.get(mapRoomTemplateId(map))?.difficulty ?? map.level + 1;
         const party = map.entities.find(one => one.faction === 'party');
 
         /*
@@ -1567,7 +1609,7 @@ export const usePlaySession = (options: {
             const unopened = findPlacements(map, templates).some(marker =>
                 marker.placement === 'treasure_chest' && !hasBeenResolved(map, marker.id));
 
-            if (relic && !unopened) {
+            if (relic) {
                 const members = map.entities
                     .filter(one => one.faction === 'party')
                     .map(one => charactersById.get(one.characterId))
@@ -1580,7 +1622,38 @@ export const usePlaySession = (options: {
                  * Found is not finished: *"Find it and come back up."* The place is finished when
                  * the party leaves it carrying this — see `useGameSession.leaveLocation`.
                  */
-                if (!carried && finder) {
+                /*
+                 * And somebody guards it. It used to be handed over in the moment the party came in,
+                 * so a dungeon of one floor was finished by turning around in its door. Whoever
+                 * puts the guardian down has it (`freeRelic`); one who is dead or gone guards nothing.
+                 */
+                const title = guardianTitle(goal);
+                const guards = title === null ? [] : map.entities.filter(one => charactersById.get(one.characterId)?.name === title);
+                const key = bossKey(here.id, map.level);
+                const placed = title !== null && !carried && guards.length === 0 && !(session.bossesPlaced ?? []).includes(key)
+                    ? placeBoss({
+                        location: { id: here.id, kind: here.kind },
+                        goal: { ...goal, boss: goal.guardian },
+                        instance: map,
+                        siblings: session.mapInstances,
+                        templates,
+                        rng: createRng(session.seed).derive(`boss:${map.id}`),
+                        difficulty,
+                        alreadyPlaced: session.bossesPlaced,
+                        occupied: [...map.entities, ...added].map(one => one.position)
+                    })
+                    : null;
+                if (placed) {
+                    onCharacterChange(placed.monster);
+                    onBossPlaced?.(placed.key);
+                    added.push(placed.entity);
+                    append(entry(`What you came for is down here, and it is guarded: ${placed.monster.name}.`, 'danger'));
+                }
+                const guarded = placed !== null || guards.some(one =>
+                    !one.incapacitated && !isDowned(charactersById.get(one.characterId)!));
+
+                /* In a chest it waits for whoever opens that, or puts the guardian down: past them unseen is a way too. */
+                if (!carried && finder && !guarded && !unopened) {
                     onItemMinted?.(relic);
                     onCharacterChange(addToInventory(finder, relic.id, 1));
                     onInventoryChanged?.();
@@ -1606,7 +1679,7 @@ export const usePlaySession = (options: {
         } else if (bosses.length === 0) {
             const key = bossKey(here.id, map.level);
             if ((session.bossesPlaced ?? []).includes(key)) {
-                finish(`Nothing of ${title} is left down here. ${here.name} is finished.`);
+                finish(`Nothing of ${title} is left down here. ${startingWith(here.name)} is finished.`);
             } else {
                 const boss = placeBoss({
                     location: { id: here.id, kind: here.kind },
@@ -1799,8 +1872,26 @@ export const usePlaySession = (options: {
         const here = session?.currentLocation;
         if (here?.kind !== 'dungeon') return false;
         const goal = goalFor(here, monsterRoster());
-        return goal !== null && goal !== undefined && bossTitle(goal) === who.name;
+        return goal !== null && goal !== undefined && (bossTitle(goal) === who.name || guardianTitle(goal) === who.name);
     }, [session?.captains, session?.currentLocation]);
+
+    /** The guardian of a relic is down: what it guarded is the party's, to be carried out. Says so, if that is who it was. */
+    const freeRelic = useCallback((who: Character): PlayLogEntry[] => {
+        const here = session?.currentLocation;
+        const goal = here?.kind === 'dungeon' ? goalFor(here, monsterRoster()) : null;
+        const relic = here && goal && guardianTitle(goal) === who.name ? relicItemFor(here, goal) : null;
+        const members = (map?.entities ?? []).filter(one => one.faction === 'party' && !isDefender(one.id))
+            .flatMap(one => charactersById.get(one.characterId) ?? []);
+        const finder = members.find(one => !isDowned(one)) ?? members[0];
+        if (!here || !relic || !finder || carriesRelic(members, relic)) return [];
+        onItemMinted?.(relic);
+        /* In place: the spoils of the same blow are shared out next, from these same people. */
+        finder.inventory = addToInventory(finder, relic.id, 1).inventory;
+        onCharacterChange(finder);
+        onInventoryChanged?.();
+        announceGains(gainsOf([relic]));
+        return [entry(`${who.name} guarded it: ${relic.name}. ${finder.name} takes it. Now to carry it out of ${here.name}.`, 'success')];
+    }, [session?.currentLocation, map, charactersById, onItemMinted, onCharacterChange, onInventoryChanged]);
 
     /*
      * An enemy put down out of the party's own turn — by a blow for walking away, or a readied
@@ -1820,11 +1911,12 @@ export const usePlaySession = (options: {
             const goal = goalFor(here, monsterRoster());
             if (goal && bossTitle(goal) === who.name) {
                 onLocationCleared?.(here.id);
-                said.push(entry(`${here.name} is finished. ${goal.title} — done.`, 'success'));
+                said.push(entry(`${startingWith(here.name)} is finished. ${goal.title} — done.`, 'success'));
             }
         }
+        said.push(...freeRelic(who));
         return said;
-    }, [onEnemyDefeated, onQuarterCleared, onLocationCleared, session?.captains,
+    }, [onEnemyDefeated, onQuarterCleared, onLocationCleared, freeRelic, session?.captains,
         session?.currentLocation, session?.currentLocationId]);
 
     /**
@@ -1832,14 +1924,17 @@ export const usePlaySession = (options: {
      * Hands back what to say of it.
      */
     const takeSpoils = useCallback((key: string, fallen: Character, victor: Character, worth = 1): PlayLogEntry[] => {
-        const spoils = spoilsOf({ seed: session?.seed ?? 0, key, fallen, victor, items, worth });
-        onCharacterChange(spoils.victor);
+        const beside = (map?.entities ?? []).filter(one => one.faction === 'party' && !isDefender(one.id))
+            .flatMap(one => charactersById.get(one.characterId) ?? []);
+        const spoils = spoilsOf({ seed: session?.seed ?? 0, key, fallen, victor, beside, items, worth });
+        spoils.made.forEach(item => onItemMinted?.(item));
+        [spoils.victor, ...spoils.beside].forEach(onCharacterChange);
         if (spoils.packed) onInventoryChanged?.();
         if (spoils.copper > 0) onCoinFound?.(spoils.copper);
         /* Over the one who fell, by the id they have on the map: the same as their key. */
         announceGains(spoils.gains, { over: key });
         return spoils.lines.map(line => entry(line, 'success'));
-    }, [session?.seed, items, onCharacterChange, onInventoryChanged, onCoinFound]);
+    }, [session?.seed, map, charactersById, items, onCharacterChange, onInventoryChanged, onCoinFound, onItemMinted]);
 
     /**
      * Run hostile turns until it is a party member's turn again, or the fight ends.
@@ -2090,8 +2185,8 @@ export const usePlaySession = (options: {
                             onCharacterChange(selfCharacter);
                         }
                         entries.push(entry(sprung.holds
-                            ? `${selfCharacter.name} is caught in a ${sprung.name.toLowerCase()}!`
-                            : `${selfCharacter.name} falls into a ${sprung.name.toLowerCase()} for ${sprung.damage} damage!`, 'success'));
+                            ? `${selfCharacter.name} is caught in ${withArticle(sprung.name.toLowerCase())}!`
+                            : `${selfCharacter.name} falls into ${withArticle(sprung.name.toLowerCase())} for ${sprung.damage} damage!`, 'success'));
                         if (selfCharacter.currentHealth <= 0) {
                             current = { ...current, entities: current.entities.map(e => (e.id === self.id ? { ...e, incapacitated: true } : e)) };
                             entries.push(...creditDefeat(selfCharacter));
@@ -3085,9 +3180,11 @@ export const usePlaySession = (options: {
                  * about *where* the dungeon is — so the second floor of a frontier ruin was
                  * no worse than the second floor of one outside the starting town. The
                  * generator already worked the right number out (`difficultyAtDepth` over
-                 * the location's difficulty) and recorded it on the template.
+                 * the location's difficulty) and recorded it on the template. In a dungeon the
+                 * rule for monsters' levels goes before it (`MonsterLevels.ts`).
                  */
                 const targetRoom = templates.get(mapRoomTemplateId(targetMap));
+                const levelBelow = levelOnFloor(session.currentLocation, targetMap) ?? targetRoom?.difficulty ?? targetMap.level + 1;
 
                 /*
                  * ---- Who is on this floor, in the order they choose where to stand -----
@@ -3144,7 +3241,7 @@ export const usePlaySession = (options: {
                         siblings: session.mapInstances,
                         templates,
                         rng: createRng(session.seed).derive(`boss:${targetMap.id}`),
-                        difficulty: targetRoom?.difficulty ?? targetMap.level + 1,
+                        difficulty: levelBelow,
                         alreadyPlaced: session.bossesPlaced
                     })
                     : null;
@@ -3170,7 +3267,7 @@ export const usePlaySession = (options: {
                     siblings: session.mapInstances,
                     templates,
                     rng: createRng(session.seed).derive(`captains:${targetMap.id}`),
-                    difficulty: targetRoom?.difficulty ?? targetMap.level + 1,
+                    difficulty: levelBelow,
                     alreadyPlaced: session.bossesPlaced
                 });
 
@@ -3191,8 +3288,9 @@ export const usePlaySession = (options: {
                 const spawn = spawnHostiles({
                     instance: targetMap,
                     templates,
+                    fill: session.currentLocation?.kind === 'dungeon',
                     rng: createRng(session.seed).derive(`map:${targetMap.id}`),
-                    difficulty: targetRoom?.difficulty ?? targetMap.level + 1,
+                    difficulty: levelBelow,
                     claimed: [
                         ...(boss ? [boss.markerId] : []),
                         ...captains.map(captain => captain.markerId)
@@ -3228,7 +3326,7 @@ export const usePlaySession = (options: {
                     && isDeepestFloor(targetMap, session.mapInstances)) {
                     onLocationCleared?.(session.currentLocation.id);
                     arrivalLines.current.push({
-                        text: `${session.currentLocation.name} — the bottom, and the way is shut.`,
+                        text: `${startingWith(session.currentLocation.name)} — the bottom, and the way is shut.`,
                         tone: 'success'
                     });
                 }
@@ -3353,7 +3451,7 @@ export const usePlaySession = (options: {
                 const descended = connection.kind !== 'district' && arriving.level > map.level;
 
                 if (descended && onDescend) onDescend(arriving.level, next);
-                else onSessionChange(next);
+                else onSessionChange(next, session);
                 return;
             }
         }
@@ -3492,30 +3590,8 @@ export const usePlaySession = (options: {
          * time is made of outside a fight, so anything counted in rounds has to be
          * counted here or it never runs down at all.
          */
-        if (!turnState && (updated.glows?.length ?? 0) > 0) {
-            const dimmed = dimGlows(updated);
-            updated = dimmed.instance;
-
-            dimmed.guttered.forEach(entityId => {
-                const who = charactersById.get(
-                    updated.entities.find(one => one.id === entityId)?.characterId ?? '');
-                append(entry(
-                    `${who?.name ?? 'The light'} is out of light.`,
-                    'info'
-                ));
-            });
-        }
-
-        if (!turnState && (updated.ground?.length ?? 0) > 0) {
-            const burnt = burnDown(updated, charactersById, items);
-            updated = burnt.instance;
-            if (burnt.entries.length > 0) {
-                append(...burnt.entries.map(line => entry(line, 'danger')));
-                updated.entities.forEach(e => {
-                    const who = charactersById.get(e.characterId);
-                    if (who) onCharacterChange(who);
-                });
-            }
+        if (!turnState && !live) {
+            updated = burnLower(updated);
         }
 
         /*
@@ -3933,9 +4009,10 @@ export const usePlaySession = (options: {
                 const goal = goalFor(here, monsterRoster());
                 if (goal && bossTitle(goal) === defender.name) {
                     onLocationCleared?.(here.id);
-                    entries.push(entry(`${here.name} is finished. ${goal.title} — done.`, 'success'));
+                    entries.push(entry(`${startingWith(here.name)} is finished. ${goal.title} — done.`, 'success'));
                 }
             }
+            entries.push(...freeRelic(defender));
 
             /* And whatever it does on the way down — see `resolveDeathBurst`. */
             const burst = resolveDeathBurst(
@@ -4018,7 +4095,9 @@ export const usePlaySession = (options: {
                 : refusalFor(actorCharacter, spell),
             reading: describeSpell(spell)
         }));
-    }, [actorCharacter, turnState]);
+        /* A fight changes the person and does not make another: only the list of all is new each time.
+           Without it the card said "has 0" for minutes to somebody whose focus had come back. */
+    }, [actorCharacter, charactersById, turnState]); // eslint-disable-line react-hooks/exhaustive-deps
 
     /**
      * Weapons the active character is carrying, and which one is in their hand.
@@ -4147,7 +4226,7 @@ export const usePlaySession = (options: {
 
     const focus = useMemo(() => (actorCharacter
         ? { now: focusOf(actorCharacter), most: maxFocusOf(actorCharacter) }
-        : null), [actorCharacter]);
+        : null), [actorCharacter, charactersById]); // eslint-disable-line react-hooks/exhaustive-deps
 
     /**
      * Cast a known spell at a cell.
@@ -4749,11 +4828,17 @@ export const usePlaySession = (options: {
                 entries.push(entry(`${npc.name} would come with you, if you asked.`, 'success'));
             }
         } else {
+            /* As dangerous as the place is, and not as deep as its floor: the first floor of a hard place is no cellar. */
+            const below = session.currentLocation?.kind === 'dungeon';
+            const danger = levelOnFloor(session.currentLocation, map)
+                ?? (below ? templates.get(mapRoomTemplateId(map))?.difficulty : undefined) ?? map.level + 1;
+            const inside = below && marker.placement === 'treasure_chest' ? rollChestCoin({ rng: markerRng, difficulty: danger }) : 0;
             const found = marker.placement === 'treasure_chest'
-                ? rollChestContents({ rng: markerRng, catalog: items, difficulty: map.level + 1 })
+                ? rollChestContents({ rng: markerRng, catalog: items, difficulty: danger })
                 : marker.itemId
                     ? items.filter(candidate => candidate.id === marker.itemId)
-                    : [rollFloorItem({ rng: markerRng, catalog: items, difficulty: map.level + 1 })].filter(Boolean) as typeof items;
+                    : [rollFloorItem({ rng: markerRng, catalog: items, difficulty: danger })].filter(Boolean) as typeof items;
+            unlisted(items, found).forEach(item => onItemMinted?.(item));
 
             /*
              * And the thing the place was about, if this is where it was.
@@ -4795,11 +4880,12 @@ export const usePlaySession = (options: {
 
             if (broken) entries.push(entry('The chest breaks open.', 'info'));
 
-            if (found.length === 0) {
+            if (found.length === 0 && inside === 0) {
                 entries.push(entry('You find nothing of use.'));
             } else {
                 /* The same split a body gets — see `items/utils/Coin.ts`. */
-                const haul = partitionCoin(found);
+                const split = partitionCoin(found);
+                const haul = { goods: split.goods, copper: split.copper + inside };
 
                 /* And said over the chest, or the spot where it lay — see `utils/Gains.ts`. */
                 announceGains(gainsOf(haul.goods, haul.copper), { cell: marker.position });
@@ -4814,10 +4900,10 @@ export const usePlaySession = (options: {
                 if (haul.copper > 0) onCoinFound?.(haul.copper);
 
                 entries.push(entry(
-                    `You find: ${found.map(item => item.name).join(', ')}.`
-                    + (haul.copper > 0
-                        ? ` ${formatPrice(asPrice(haul.copper))} goes in the purse.`
-                        : ''),
+                    [
+                        haul.goods.length > 0 ? `You find: ${haul.goods.map(item => item.name).join(', ')}.` : '',
+                        haul.copper > 0 ? `${formatPrice(asPrice(haul.copper))} ${haul.goods.length > 0 ? 'goes in the purse.' : 'lies in it, and goes in the purse.'}` : ''
+                    ].filter(Boolean).join(' '),
                     'success'));
             }
         }
@@ -5210,6 +5296,7 @@ export const usePlaySession = (options: {
 
         const around = surroundingsAt(at, use.together === true, { who: roller, skillId, useId: use.id });
         const modifiers = modifiersFor({ character: roller, skillId, around });
+        const unlit = around.dark === true && lights.length === 0;
 
         showAction(actorEntity.id, 'skill');
 
@@ -5259,6 +5346,12 @@ export const usePlaySession = (options: {
                 .forEach(line => entries.push(entry(line, 'success')));
         }
 
+        /* The picture of a dungeon is never black, so somebody has to say why their hands are in the dark. Once a floor. */
+        if (unlit && toldOfDark.current !== map.id) {
+            toldOfDark.current = map.id;
+            entries.push(entry('Nobody here carries a light. A torch or a lantern in anybody’s pack would help, or a spell that shines.', 'info'));
+        }
+
         /* ---- a contest, where it takes more than a moment ---------------- */
         if (use.rounds) {
             const same = attempt
@@ -5274,7 +5367,8 @@ export const usePlaySession = (options: {
 
             if (state === 'going') {
                 entries.push(entry(
-                    `It shifts. ${pressed.made} of ${pressed.needed},`
+                    /* "It shifts. 0 of 17" was said of a lock that had not moved. */
+                    `${pressed.made > 0 ? `It shifts. ${pressed.made} of ${pressed.needed},` : 'It does not give yet,'}`
                     + ` ${pressed.left} more ${pressed.left === 1 ? 'try' : 'tries'} in you.`,
                     'info'
                 ));
@@ -5546,8 +5640,26 @@ export const usePlaySession = (options: {
          */
         if (exitCount === 0 && (map?.connections.length ?? 0) === 0) return true;
 
-        return grid.cellAt(activeEntity.position)?.type === 'exit';
-    }, [grid, activeEntity, exitCount, map, atSea, turnState, live]);
+        if (grid.cellAt(activeEntity.position)?.type === 'exit') return true;
+
+        /*
+         * And from anywhere on the land that a base has taken in beyond its first tile. That is open
+         * country, a hundred cells from the one way out by the camp; the party comes out where it is.
+         */
+        const place = session?.currentLocation;
+        if (place?.kind === 'base' && map?.level === 0 && place.seed !== undefined) {
+            const { x, y } = overlandOffsetAt({ seed: place.seed }, activeEntity.position);
+            return (x !== 0 || y !== 0) && !turnState && !map.entities.some(one => one.faction === 'hostile' && !one.incapacitated);
+        }
+
+        /*
+         * And from anywhere in a dungeon whose way up is clear: nobody stands on this floor or on
+         * one above it. All there is to do then is to walk, three or four minutes of empty halls.
+         */
+        return !turnState && session?.currentLocation?.kind === 'dungeon' && map !== null
+            && session.mapInstances.every(floor => floor.locationId !== map.locationId || floor.level > map.level
+                || !(floor.id === map.id ? map : floor).entities.some(one => one.faction === 'hostile' && !one.incapacitated));
+    }, [grid, activeEntity, exitCount, map, atSea, turnState, live, session?.currentLocation, session?.mapInstances]);
 
     const onExit = useMemo(() => !!grid && !!activeEntity
         && grid.cellAt(activeEntity.position)?.type === 'exit', [grid, activeEntity]);
@@ -5663,7 +5775,7 @@ export const usePlaySession = (options: {
         }));
         onSessionChange(updateMapInstance(session, {
             ...map, entities: map.entities.flatMap(one => packed.get(one.id) ?? [one])
-        }));
+        }), session);
     }, [session, map, charactersById, onCharacterChange, onSessionChange]);
 
     const breach = useCallback((cells: Position[]) => {

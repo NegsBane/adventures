@@ -62,8 +62,8 @@ export const TRADER_BY_STANDING: Record<StandingLabel, number> = { trusted: 1, w
 export const FACTION_GOODS: Record<FactionId, string[]> = {
     [FactionId.Crown]: ['Wax seal + candle', 'Paper sheets / Scrolls'],
     [FactionId.Covenant]: ['Scroll of Blessing', 'Scroll of Absolution'],
-    [FactionId.Consortium]: ['Perfume vial (rare)', 'Silk Slippers'],
-    [FactionId.Freeholders]: ['Fishing kit (line, hooks, sinker)', "Tinker's tools"]
+    [FactionId.Consortium]: ['Perfume vial', 'Silk Slippers'],
+    [FactionId.Freeholders]: ['Fishing kit', "Tinker's tools"]
 };
 
 /** The faction that holds the region a base stands in. */

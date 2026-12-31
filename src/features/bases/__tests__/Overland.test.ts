@@ -137,7 +137,7 @@ describe('clearing at the edges', () => {
         return out;
     };
     const workOut = (base: Base, at: Position, claimed?: Map<string, string>) => {
-        const members = [makeCharacter({ inventoryItems: ['Hatchet', 'Pickaxe / Mattock', 'Shovel (folding or full-sized)', 'Crowbar']
+        const members = [makeCharacter({ inventoryItems: ['Hatchet', 'Pickaxe / Mattock', 'Folding shovel', 'Crowbar']
             .map(name => ({ itemId: ALL_ITEMS.find(item => item.name === name)!.id, quantity: 1 })) })];
         let current = base;
         for (;;) {

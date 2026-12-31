@@ -8,7 +8,8 @@
  * case the game supports today; a multi-run selector belongs with the world layer (Slice 3).
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { withArticle } from '../../../shared/utils/Words';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Character } from '../../character-builder/types/Character';
 import { CharacterStorage } from '../../character-builder/utils/CharacterStorage';
 import {
@@ -46,6 +47,7 @@ import { SettlementTraits } from '../../world/utils/SettlementTraits';
 import { buildPrisonInstance, buildAllPrisonRooms } from '../data/PrisonMaps';
 import { formatDate } from '../../world/types/Calendar';
 import { entry as logEntry, PlayLogEntry, LOG_LIMIT } from './usePlaySession';
+import { useStateOf } from './useStateOf';
 import { LOG_KEPT, roadLine } from '../utils/LogLines';
 import { skillUseById } from '../utils/SkillUses';
 import { attemptAtCamp } from '../utils/Attempts';
@@ -57,10 +59,11 @@ import { bestGatherer, harvest } from '../../gathering/utils/Harvest';
 import { announceGains } from '../utils/Gains';
 import { Base, VehicleTask } from '../../bases/types/Base';
 import { withWaterways } from '../../world/utils/RiverTowns';
-import { adoptWorld } from '../../bases/utils/Overland';
+import { adoptWorld, overlandTileAt, tilesOf } from '../../bases/utils/Overland';
 import { assignRefusal, assignVehicle, releaseRefusal, releaseVehicle, TASK_NAMES } from '../../bases/utils/Vehicles';
 import { BaseStorage } from '../../bases/utils/BaseStorage';
 import { foundBase as foundBaseHere, FoundingGround, FoundingResult } from '../../bases/utils/Founding';
+import { FIRST_TOOLS } from '../../bases/data/Tools';
 import { baseLocation } from '../../bases/utils/BaseLocation';
 import { buildBaseMap, baseMapId, isBaseMapInstance, refreshBaseMap } from '../../bases/data/BaseMap';
 import { discover, chunkOf, startingLayout, layerOf, storedTile } from '../../bases/utils/BaseTiles';
@@ -91,6 +94,7 @@ import {
 } from '../../bases/utils/Stationing';
 import { clearStep, clearableAt, clearingRoute, workPerAction, ClearingStep } from '../../bases/utils/Clearing';
 import { catchUp, reportLines } from '../../bases/utils/CatchUp';
+import { withNews } from '../../bases/utils/News';
 import { withdrawRaiders, raidingFaction, raidIsDue, startRaid, raidEntrances, settleRaid, leaveRaid, announcement, forceName, raidWhere, layerCore, entranceRng } from '../../bases/utils/Raids';
 import { brokenAt, brokenTiles, breakableAt, repairChoice, repairStep, strikeTile, tileCellsAt } from '../../bases/utils/Breaking';
 import { Siege } from '../../bases/utils/RaiderObjectives';
@@ -147,6 +151,8 @@ import { clockOnArriving, turnOnLeaving } from '../utils/RoadClock';
 import { announceJoining, joiningWords } from '../../party/utils/Joining';
 import { relicBroughtOut } from '../../world/utils/DungeonGoals';
 import { questCheckBonus } from '../../quests/utils/QuestChecks';
+import { rebaseSession } from '../utils/Rebase';
+import { givenSaid, handOver, inPacks } from '../../quests/utils/HandOver';
 import { rollAgainst, describeRoll } from '../../character-builder/utils/SkillCheckSystem';
 import { reviveCharacter } from '../utils/Combat';
 import { morningAfter, morningsBetween, isNightInTown, carriedRadius } from '../utils/Light';
@@ -170,10 +176,13 @@ import {
     canFastTravel as fastTravelAllowed
 } from '../utils/FastTravel';
 import { WorldStorage } from '../../world/utils/WorldStorage';
-import { createWorld, callingHouseAt } from '../../world/utils/ChunkGeneration';
+import { createWorld, callingHouseAt, locationById, tileAtWorld } from '../../world/utils/ChunkGeneration';
 import { loadCatalogue } from '../../../shared/utils/Assets';
 import { bearingFrom } from '../utils/Portals';
-import { dangerAt, encounterChance, campChance } from '../../world/utils/Danger';
+import { quarryNear, QUARRY_CHANCE } from '../../quests/utils/Quarry';
+import { MAX_ENCOUNTER_CHANCE, encounterChance, campChance } from '../../world/utils/Danger';
+import { knowStart, monsterLevelAt } from '../../world/utils/MonsterLevels';
+import { landLevelOf, levelOnFloor, withLandLevel } from '../utils/FloorLevels';
 import { FactionId, FACTIONS, adjustStanding, standingWith, standingLabel } from '../../factions/types/Faction';
 import {
     factionForLocation, baseFactionAt, setTerritory, TerritoryOverrides
@@ -201,6 +210,8 @@ export const CAMP_LOCATION_ID = '__camp__';
 
 /** Sentinel `currentLocationId` marking the gaol the party wakes in after a defeat. */
 export const CAPTURED_LOCATION_ID = '__captured__';
+
+const NO_FOES: Character[] = [];
 
 /**
  * Standing earned for finishing a job, and half that lost with the holder's rival.
@@ -245,6 +256,18 @@ export const CLEAR_EXPERIENCE = 250;
  */
 export const CAMP_HEALTH = 0.25;
 
+/** What each of the party learns as their base grows onto another tile of the land. */
+const GROWTH_EXPERIENCE = 40;
+
+/**
+ * What a day on the road or at sea gives back by itself, and how far.
+ *
+ * Thirteen days under sail left everybody with the wounds they had put out with. Slow, and never
+ * the whole of it: a camp is quicker, and the last of a hurt still wants a bed.
+ */
+export const ROAD_HEALTH = 0.08;
+export const ROAD_HEALTH_UP_TO = 0.75;
+
 /** What a party member wakes with in the gaol after a defeat — see `recoverFromDefeat`. */
 export const GAOL_WAKE_HEALTH = 0.5;
 
@@ -281,7 +304,7 @@ export interface CampTerms {
     /** The chance something finds the camp: the night's own, less the watch and the party's stealth. */
     odds: number;
     biome: Biome;
-    /** How dangerous whatever comes is: the party's level, or the ground's danger if worse. */
+    /** The level of whatever comes: that of the land around (`MonsterLevels.ts`). */
     difficulty: number;
     season: Season;
 }
@@ -305,7 +328,8 @@ export interface GameSessionState {
     templates: Map<string, Room>;
     loading: boolean;
     error: string | null;
-    startNewGame: (characterId: string) => Promise<void>;
+    /** A new run with this character, played under this rule for a fallen party (`GameSession.onDefeat`). */
+    startNewGame: (characterId: string, onDefeat?: DefeatRule) => Promise<void>;
     /**
      * The opening story has been read, however it ended.
      *
@@ -329,7 +353,8 @@ export interface GameSessionState {
     /** Put the new-game screen in front of the player without leaving the current run. */
     foundingGame: boolean;
     setFoundingGame: (founding: boolean) => void;
-    saveSession: (session: GameSession) => Promise<void>;
+    /** `from` is the copy the save was made from, when it may be older than the newest — see `Rebase`. */
+    saveSession: (session: GameSession, from?: GameSession) => Promise<void>;
     saveCharacter: (character: Character) => Promise<void>;
     /** Add found coin, in copper, to the shared purse. */
     addCoin: (copper: number) => void;
@@ -875,7 +900,14 @@ export const useGameSession = (): GameSessionState => {
     const [session, setSession] = useState<GameSession | null>(null);
     /** The last session saved or loaded, ahead of the render — see `saveSession`. */
     const latestSession = useRef<GameSession | null>(null);
-    useEffect(() => { latestSession.current = session; }, [session]);
+    /*
+     * Before any effect of the play view inside: what the view saves on arrival is newer than what was
+     * just drawn. As a plain effect this came after it and put the older copy back, and the next save
+     * was made on top of that: a job's quarry was announced on a floor and never there.
+     */
+    useLayoutEffect(() => { latestSession.current = session; }, [session]);
+    /** Every list of floors that a later save has replaced, so an older copy cannot bring one back. */
+    const replacedFloors = useRef<WeakSet<object>>(new WeakSet());
     const [world, setWorld] = useState<World | null>(null);
     const [members, setMembers] = useState<Character[]>([]);
     const [charactersById, setCharactersById] = useState<Map<string, Character>>(new Map());
@@ -1199,9 +1231,12 @@ export const useGameSession = (): GameSessionState => {
             /* And a party whose tokens on the map no longer say who is there, or who is on their feet. */
             const mapNow = repaired && !repaired.turnState ? getCurrentMap(repaired) : null;
             const agreed = mapNow && withPurse ? partyAsItIs(mapNow, withPurse.marchingOrder.filter(id => byId.has(id)), byId) : null;
-            const settled = repaired && agreed && agreed !== mapNow ? updateMapInstance(repaired, agreed) : repaired;
+            if (activeWorld) knowStart(activeWorld);
+            const standing = repaired && agreed && agreed !== mapNow ? updateMapInstance(repaired, agreed) : repaired;
+            const settled = standing && withLandLevel(standing, activeWorld?.origin);
 
             setParty(withPurse);
+            latestSession.current = settled;
             setSession(settled);
             setKeptLog(settled?.log ?? []);
             setWorld(activeWorld);
@@ -1352,7 +1387,7 @@ export const useGameSession = (): GameSessionState => {
      */
     const [newRunId, setNewRunId] = useState<string | null>(null);
 
-    const startNewGame = useCallback(async (characterId: string) => {
+    const startNewGame = useCallback(async (characterId: string, onDefeat?: DefeatRule) => {
         const character = availableCharacters.find(c => c.id === characterId);
         if (!character) {
             setError('That character could not be found.');
@@ -1366,13 +1401,16 @@ export const useGameSession = (): GameSessionState => {
             const newWorld = createWorld({ seed: hashSeed(newParty.id) });
             await WorldStorage.saveWorld(newWorld);
 
-            await SessionStorage.saveSession(buildStarterSession({
-                partyId: newParty.id,
-                seed: hashSeed(newParty.id),
-                memberIds: newParty.memberIds,
-                worldId: newWorld.id,
-                worldPosition: newWorld.origin
-            }));
+            await SessionStorage.saveSession({
+                ...buildStarterSession({
+                    partyId: newParty.id,
+                    seed: hashSeed(newParty.id),
+                    memberIds: newParty.memberIds,
+                    worldId: newWorld.id,
+                    worldPosition: newWorld.origin
+                }),
+                ...(onDefeat ? { onDefeat } : {})
+            });
             setFoundingGame(false);
             setNewRunId(newParty.id);
             await load();
@@ -1456,7 +1494,17 @@ export const useGameSession = (): GameSessionState => {
         };
     }, [flushSession]);
 
-    const saveSession = useCallback(async (incoming: GameSession) => {
+    const saveSession = useCallback(async (made: GameSession, from?: GameSession) => {
+        const newest = latestSession.current;
+        /*
+         * What it was made from may have been saved over since: see `Rebase`. A save that does not
+         * say (`{ ...session, quests }`) meant nothing by the floors it carries, so if those have
+         * been replaced the newest stand.
+         */
+        const rebased = from ? rebaseSession(from, newest, made) : made;
+        const incoming = newest && newest.id === rebased.id && replacedFloors.current.has(rebased.mapInstances)
+            ? { ...rebased, mapInstances: newest.mapInstances }
+            : rebased;
         /*
          * Merged with the last save, not the last render: two saves in one tick — a
          * `record…` call and the play session's own — both happen before React re-renders,
@@ -1472,6 +1520,7 @@ export const useGameSession = (): GameSessionState => {
             ? { ...merged, quests: credited }
             : merged;
 
+        if (newest && newest.mapInstances !== updated.mapInstances) replacedFloors.current.add(newest.mapInstances);
         latestSession.current = updated;
         setSession(updated);
         pendingSave.current = updated;
@@ -1750,6 +1799,7 @@ export const useGameSession = (): GameSessionState => {
             locationId: here.id,
             locationName: here.name,
             partyLevel: members[0]?.level ?? 1,
+            landLevel: here.position ? monsterLevelAt(here.position, world.origin) : 1,
             faction: here.factionId,
             sites: sitesNear(where),
             towns: townsNear(where),
@@ -1920,7 +1970,8 @@ export const useGameSession = (): GameSessionState => {
             instance: target,
             templates: templatesForEntry,
             rng: createRng(session.seed).derive(`location:${location.id}`),
-            difficulty: location.difficulty
+            difficulty: levelOnFloor({ ...location, ...landLevelOf(location, world?.origin) }, { level: 1 }) ?? location.difficulty,
+            fill: location.kind === 'dungeon'
         });
         spawn.monsters.forEach(monster => {
             setCharactersById(previous => new Map(previous).set(monster.id, monster));
@@ -1993,6 +2044,7 @@ export const useGameSession = (): GameSessionState => {
                         locationId: location.id,
                         locationName: location.name,
                         partyLevel: members[0]?.level ?? 1,
+                        landLevel: world ? monsterLevelAt(location.position, world.origin) : 1,
                         faction: holder,
                         /*
                          * The dungeons actually out there, so a job can name one.
@@ -2032,6 +2084,7 @@ export const useGameSession = (): GameSessionState => {
                 kind: location.kind,
                 seed: location.seed,
                 difficulty: location.difficulty,
+                ...landLevelOf(location, world?.origin),
                 // Where it stands, so the weather over it can be worked out inside it.
                 position: location.position,
                 factionId: holder,
@@ -2268,7 +2321,7 @@ export const useGameSession = (): GameSessionState => {
          * exactly the record wanted.
          */
         const difficulty = session.currentLocation?.id === locationId
-            ? session.currentLocation.difficulty
+            ? Math.max(session.currentLocation.difficulty, session.currentLocation.landLevel ?? 1)
             : 1;
 
         awardParty(
@@ -2287,12 +2340,16 @@ export const useGameSession = (): GameSessionState => {
      *
      * Idempotent: a relic found, dropped and found again is one entry.
      */
+    /* With those that are being added: the same find may be told twice before the next render. */
+    const allItems = useRef(items);
+    useLayoutEffect(() => { allItems.current = items; }, [items]);
     const mintItem = useCallback((item: Item) => {
-        if (items.some(known => known.id === item.id)) return;
+        if (allItems.current.some(known => known.id === item.id)) return;
+        allItems.current = [...allItems.current, item];
 
         void (async () => {
             try {
-                await EnhancedItemStorage.saveItems([...items, item]);
+                await EnhancedItemStorage.keepItem(item);
                 setItems(previous => previous.some(known => known.id === item.id)
                     ? previous
                     : [...previous, item]);
@@ -2300,7 +2357,7 @@ export const useGameSession = (): GameSessionState => {
                 console.error('Failed to save a found item:', saveError);
             }
         })();
-    }, [items]);
+    }, []);
 
     /**
      * Try a skill on a companion, out on the road.
@@ -2574,6 +2631,8 @@ export const useGameSession = (): GameSessionState => {
 
         /* The same stamp a recruit gets, for the same reason. */
         const hire = belongingTo(rawHire, party.id);
+        /* A hired hand keeps their own coin: one who cost ten gold used to put eighty-five into the purse. */
+        if (cost) delete hire.gold;
 
         /*
          * Hiring is where gold finally leaves the purse.
@@ -2670,7 +2729,7 @@ export const useGameSession = (): GameSessionState => {
         const was = FACTIONS[remembered as FactionId]?.adjective ?? 'other';
         const now = FACTIONS[holder];
 
-        return `${here.name} is under ${now.name} now — ${now.adjective} colours over the `
+        return `${here.name} is under ${now.name} now — ${now.adjective} colors over the `
             + `gate where the ${was} ones were, and a good deal behind them has changed `
             + 'hands with it.';
     }, [session, world]);
@@ -3041,18 +3100,31 @@ export const useGameSession = (): GameSessionState => {
      */
     const refreshCollectedProgress = useCallback(() => {
         if (!session) return;
-        const carried = members.flatMap(member =>
-            member.inventory.items.flatMap(entry => Array(entry.quantity).fill(entry.itemId) as string[]));
-        void saveSession({ ...session, quests: recountCollected(quests, carried, items) });
+        void saveSession({ ...session, quests: recountCollected(quests, inPacks(members), items) });
     }, [session, quests, members, items]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    /*
+     * The same whenever the packs change, whoever changed them. Loot asked for the count above; what was
+     * gathered on the road, bought, cooked or found at a base did not, and "Gather 3 wild food" stood at
+     * nothing with forty wild greens in the packs. Only a count that moves is saved.
+     */
+    useEffect(() => {
+        const current = latestSession.current;
+        if (!current || members.length === 0) return;
+        const known = current.quests ?? [];
+        const counted = recountCollected(known, inPacks(members), items);
+        if (counted !== known) void saveSession({ ...current, quests: counted });
+    }, [members, items, session?.quests]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const acceptQuest = useCallback((questId: string) => {
         if (!session) return;
-        const next = acceptQuestIn(quests, questId, session.dayNumber);
-        const taken = next === quests ? undefined : next.find(quest => quest.id === questId);
+        /* What is in the packs counts from the first moment, so that whoever asked can be given it right there. */
+        const accepted = acceptQuestIn(quests, questId, session.dayNumber);
+        const next = recountCollected(accepted, inPacks(members), items);
+        const taken = accepted === quests ? undefined : next.find(quest => quest.id === questId);
         if (taken) setAwards(previous => [...previous, logEntry(describeTaken(taken), 'success')].slice(-LOG_LIMIT));
         void saveSession({ ...session, quests: next });
-    }, [session, quests]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [session, quests, members, items]); // eslint-disable-line react-hooks/exhaustive-deps
 
     /** Hand in a finished quest: reward the party, and move the giver's world on. */
     const completeQuest = useCallback((
@@ -3061,7 +3133,8 @@ export const useGameSession = (): GameSessionState => {
     ) => {
         if (!session || !party) return;
         const result = completeQuestIn({
-            quests, dispositions, questId, day: session.dayNumber, here
+            /* Counted once more: nothing is paid for things that have left the packs since. */
+            quests: recountCollected(quests, inPacks(members), items), dispositions, questId, day: session.dayNumber, here
         });
         if (!result) return;
 
@@ -3073,6 +3146,10 @@ export const useGameSession = (): GameSessionState => {
          * for work the party did together. See `awardParty`.
          */
         awardParty(result.experienceAwarded, 'for a job finished');
+        /* What they asked for is theirs now (`HandOver.ts`). After the award, which changes the same people. */
+        const over = handOver(quests.find(one => one.id === questId)!, members, items);
+        over.changed.forEach(one => void saveCharacter(one));
+        if (over.given.length > 0) noteInLog(`You hand over ${givenSaid(over.given)}.`);
         if (result.goldAwarded > 0) announceGains([{ copper: result.goldAwarded * 100 }]);
 
         const updatedParty = {
@@ -3111,7 +3188,7 @@ export const useGameSession = (): GameSessionState => {
             dispositions: result.dispositions,
             standings: earned
         });
-    }, [session, party, quests, dispositions, members, world]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [session, party, quests, dispositions, members, items, world]); // eslint-disable-line react-hooks/exhaustive-deps
 
     /**
      * Abandon a quest. A real outcome, not a cancel: the failure consequence fires and the
@@ -3245,6 +3322,11 @@ export const useGameSession = (): GameSessionState => {
          * left as an afterthought. Settled here, on the way out by any way out, in the same
          * save as the leaving, so a reload cannot land between them.
          */
+        /* Out of a base on the tile of the land that the party stands on, where the base has more than one. */
+        const floor = leftBase ? getCurrentMap(session) : null;
+        const standsAt = floor?.level === 0 ? floor.entities.find(one => one.faction === 'party' && !isDefender(one.id))?.position : undefined;
+        const cameOut = leftBase && standsAt ? overlandTileAt(leftBase, standsAt) : null;
+
         const already = session.clearedLocationIds ?? [];
         const relic = relicBroughtOut(here, already, members, monsterRoster());
         const broughtOut = relic !== null;
@@ -3258,6 +3340,7 @@ export const useGameSession = (): GameSessionState => {
             ...session,
             currentLocationId: null,
             currentLocation: null,
+            ...(cameOut ? { worldPosition: cameOut } : {}),
             /* The sun over the road goes on from where it stood over the town (`utils/RoadClock.ts`). */
             ...(here?.kind === 'city' || here?.kind === 'base' ? { roadTurn: turnOnLeaving(session) } : {}),
             knownHolders: seen,
@@ -3270,7 +3353,7 @@ export const useGameSession = (): GameSessionState => {
         });
 
         if (broughtOut && here) {
-            awardParty(CLEAR_EXPERIENCE * Math.max(1, here.difficulty), 'for finishing a dungeon');
+            awardParty(CLEAR_EXPERIENCE * Math.max(1, here.difficulty, here.landLevel ?? 1), 'for finishing a dungeon');
         }
     }, [session, world, members, quests, awardParty, charactersById, items, persistBase]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -3294,10 +3377,20 @@ export const useGameSession = (): GameSessionState => {
 
         const days = day - before.day;
         const date = formatDate(day);
+        const atSea = world !== null && tileAtWorld(session.worldPosition.x, session.worldPosition.y, world.seed).biome === Biome.Ocean;
         setAwards(previous => [
             ...previous,
-            { ...logEntry(roadLine(days, date)), road: { days, date } }
+            { ...logEntry(roadLine(days, date, atSea)), road: { days, date, ...(atSea ? { atSea } : {}) } }
         ].slice(-LOG_LIMIT));
+
+        const mending = members.filter(one => one.currentHealth > 0 && one.currentHealth < one.maxHealth * ROAD_HEALTH_UP_TO);
+        if (mending.length === 0) return;
+        mending.forEach(one => {
+            const back = Math.max(1, Math.round(one.maxHealth * ROAD_HEALTH)) * days;
+            one.currentHealth = Math.min(Math.ceil(one.maxHealth * ROAD_HEALTH_UP_TO), one.currentHealth + back);
+            void saveCharacter(one);
+        });
+        setMembers(previous => [...previous]);
     }, [session?.dayNumber, session?.currentLocationId, party?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ---- Fast travel (§7.11) ------------------------------------------------
@@ -3348,8 +3441,10 @@ export const useGameSession = (): GameSessionState => {
      * at half health and carry whatever injuries the fight left them. (A quarter, until a
      * playtest woke at 4 of 16 beside a gaoler that noticed it, and fell again on the way out.)
      */
+    const clearRoad = useRef(() => {});
     const recoverFromDefeat = useCallback(() => {
         if (!session || !party) return;
+        clearRoad.current(); // whoever took them on the road is not standing there still when they get out
 
         members.forEach(member => {
             if (member.currentHealth > 0) return;
@@ -3418,7 +3513,8 @@ export const useGameSession = (): GameSessionState => {
      * update rather than racing each other.
      */
     /** Who has set upon the party on the open road, in the live world. See below. */
-    const [roadFoes, setRoadFoes] = useState<Character[]>([]);
+    const [roadFoes, setRoadFoes] = useStateOf<Character[]>(session?.id ?? null, NO_FOES);
+    clearRoad.current = () => setRoadFoes(NO_FOES);
     const liveRoad = useRef(false);
 
     const startEncounter = useCallback((
@@ -3450,7 +3546,8 @@ export const useGameSession = (): GameSessionState => {
         const draw = uniqueSeedFor(travelled, `encounter:${position.x},${position.y}`);
         const rng = createRng(draw.seed);
 
-        const danger = dangerAt(position);
+        /* What lives here, by how far from the start it is. The party's own level has no part in it (`MonsterLevels.ts`). */
+        const danger = monsterLevelAt(position, world?.origin ?? { x: 0, y: 0 });
 
         /*
          * Enough ground covered to roll — but the roll can come up empty, and mostly does.
@@ -3474,7 +3571,21 @@ export const useGameSession = (): GameSessionState => {
         const avoids = 1 - (1 - avoidanceFor(party.conveyances, biome === Biome.Ocean))
             * (1 - stealthAvoidance(partyStealth(members, items)));
 
-        if (!rng.bool(odds ?? encounterChance(danger, avoids))) {
+        /*
+         * Live, a foe on the road is seen coming, and a rider can go around it or leave it behind; so
+         * more of them come, and a horse hides less of the party. Forty tiles on horseback without a
+         * living soul was the ride before.
+         */
+        const live3d = liveRoad.current && odds === undefined && biome !== Biome.Ocean;
+        const onRoad = live3d
+            ? Math.min(MAX_ENCOUNTER_CHANCE, encounterChance(danger, avoids / 2) * 2)
+            : encounterChance(danger, avoids);
+
+        /* And what somebody here is paying to be rid of turns up when it is looked for. */
+        const sought = odds === undefined && biome !== Biome.Ocean
+            ? quarryNear(travelled.quests ?? [], position, id => (world ? locationById(world.seed, id)?.position ?? null : null))
+            : null;
+        if (!rng.bool(odds ?? (sought ? Math.max(onRoad, QUARRY_CHANCE) : onRoad))) {
             void saveSession({ ...travelled, rngState: draw.rngState });
             return;
         }
@@ -3484,27 +3595,28 @@ export const useGameSession = (): GameSessionState => {
             rng,
             memberIds: party.marchingOrder,
             worldPosition: position,
-            // Party level sets a floor; how far out they have wandered can raise it.
-            // Walking into the frontier should be felt, not merely travelled.
-            difficulty: Math.max(1, members[0]?.level ?? 1, danger),
+            // Walking into the frontier should be felt, and so should coming home.
+            difficulty: danger,
             /*
              * And the season, here where every ambush comes through — the road's and a
              * night in camp alike: its own tag, and which seasonal creatures are about.
              * See `Weather.SEASONS`.
              */
             extraTags: [...extraTags, ...seasonEffect(seasonForDay(travelled.dayNumber)).extraEncounterTags],
-            season: seasonForDay(travelled.dayNumber)
+            season: seasonForDay(travelled.dayNumber),
+            sought: sought ? monsterRoster().find(one => one.id === sought) : undefined
         });
 
         /*
          * Live, they meet the party where it walks: no other map, no curtain. They are not saved —
-         * a road reloaded is a quiet road. At sea there is no road to meet on, and it is the deck
-         * they come over, as ever; and a night's camp (`odds`) is a place of its own.
+         * a road reloaded is a quiet road. At sea they come over the rail of the party's own ship,
+         * where there used to be a bare raft of planks to fight on; and a night's camp (`odds`) is
+         * a place of its own.
          */
-        if (liveRoad.current && odds === undefined && biome !== Biome.Ocean) {
+        if (liveRoad.current && odds === undefined) {
             const packed = build.monsters.flatMap(monster => [
                 monster, ...packFor(monster, rng.derive(`pack:${monster.id}`), 6).others
-            ]).slice(0, 12);
+            ]).slice(0, biome === Biome.Ocean ? 6 : 12); // a deck has room for so many
             setRoadFoes(previous => [...previous.filter(one => one.currentHealth > 0), ...packed].slice(0, 16));
             void saveSession({ ...travelled, rngState: draw.rngState });
             return;
@@ -3530,7 +3642,7 @@ export const useGameSession = (): GameSessionState => {
             // Commit the spent draw with the encounter it paid for.
             rngState: draw.rngState
         });
-    }, [party, members, items]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [party, members, items, world]); // eslint-disable-line react-hooks/exhaustive-deps
 
     /**
      * Stop for the night, out on the road.
@@ -3573,7 +3685,7 @@ export const useGameSession = (): GameSessionState => {
 
         setTemplates(previous => new Map(previous).set(build.room.id, build.room));
         setAwards(previous => [...previous,
-            logEntry('You leave the road and find somewhere to stop. Make camp by the tent or the fire.')
+            logEntry('You leave the road and find somewhere to stop. Rest by the tent or the fire.')
         ].slice(-LOG_LIMIT));
 
         void saveSession({
@@ -3596,11 +3708,11 @@ export const useGameSession = (): GameSessionState => {
     const campTerms = useMemo((): CampTerms | null => {
         if (!session || !world || session.currentLocationId !== CAMP_LOCATION_ID) return null;
         const camp = partyCamp(members, items);
-        const danger = dangerAt(session.worldPosition);
+        const danger = monsterLevelAt(session.worldPosition, world.origin);
         return {
             odds: campChance(danger) * (1 - camp.watch) * (1 - stealthAvoidance(partyStealth(members, items))),
             biome: createChunkManager(world.seed).biomeAt(session.worldPosition),
-            difficulty: Math.max(1, members[0]?.level ?? 1, danger),
+            difficulty: danger,
             season: seasonForDay(session.dayNumber)
         };
     }, [session, world, members, items]);
@@ -3787,7 +3899,8 @@ export const useGameSession = (): GameSessionState => {
 
         setAwards(previous => [
             ...previous,
-            logEntry(`${result.holder.name} sets the charter's seal on the ground. ${result.base.name} is founded here.`, 'success')
+            logEntry(`${result.holder.name} sets the charter's seal on the ground. ${result.base.name} is founded here.`, 'success'),
+            ...(bases.length === 0 ? [logEntry(FIRST_TOOLS, 'info')] : [])
         ].slice(-LOG_LIMIT));
 
         /* And the party walks straight onto its new ground (see the plan's *Founding a base*). */
@@ -4036,6 +4149,22 @@ export const useGameSession = (): GameSessionState => {
         return here?.kind === 'base' ? bases.find(one => one.id === here.id) ?? null : null;
     }, [session?.currentLocation, bases]);
 
+    /** A base that has grown onto another tile of the land says so: it used to happen without a word. */
+    const landOf = useRef<{ id: string; tiles: number } | null>(null);
+    useEffect(() => {
+        const tiles = baseHere ? tilesOf(baseHere).length : 0;
+        const before = landOf.current;
+        landOf.current = baseHere ? { id: baseHere.id, tiles } : null;
+        if (!baseHere || before?.id !== baseHere.id || tiles <= before.tiles) return;
+        const newest = (baseHere.absorbed ?? [])[(baseHere.absorbed ?? []).length - 1];
+        const way = newest ? bearingFrom(baseHere.position, newest) : null;
+        setAwards(previous => [...previous, logEntry(
+            `${baseHere.name} reaches onto new land${way ? ` to the ${way}` : ''}: ${tiles} tiles of the country are its own now. The party can leave from there, and come in there.`,
+            'success')].slice(-LOG_LIMIT));
+        awardParty(GROWTH_EXPERIENCE, 'for new land');
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each new tile
+    }, [baseHere?.id, baseHere?.absorbed]);
+
     /*
      * The bases' workers, caught up to the calendar — see `bases/utils/CatchUp.ts`.
      *
@@ -4092,7 +4221,7 @@ export const useGameSession = (): GameSessionState => {
                 said.push(...lines);
                 if (result.report && (result.report.built.length > 0 || result.report.settled > 0)) rebuilt = after;
             } else if (lines.length > 0) {
-                after = { ...after, news: [...(after.news ?? []), ...lines].slice(-12) };
+                after = { ...after, news: withNews(after.news, lines) };
                 /* A raid's warning cannot wait for the party to come in: it is said now, too. */
                 if (result.report?.announced) warned.push(announcement(after, result.report.announced, result.report.watched));
             }
@@ -4110,7 +4239,7 @@ export const useGameSession = (): GameSessionState => {
                 ? `A ship from ${fromName} puts in at ${to.name} and unloads ${goodsSaid(counts, items)}.`
                 : `Couriers from ${fromName} arrive at ${to.name} with ${goodsSaid(counts, items)}.`;
             if (to.id === hereId) said.push(line);
-            else filled = { ...filled, news: [...(filled.news ?? []), line].slice(-12) };
+            else filled = { ...filled, news: withNews(filled.news, [line]) };
             persistBase(filled);
         });
 
@@ -5108,7 +5237,7 @@ export const useGameSession = (): GameSessionState => {
             if (refused) return refused;
         }
         persistBase(assignPurpose(base, buildingId, purpose));
-        const said = purpose ? `The building is now a ${PURPOSES[purpose].name.toLowerCase()}.` : 'The building is left without a purpose.';
+        const said = purpose ? `The building is now ${withArticle(PURPOSES[purpose].name.toLowerCase())}.` : 'The building is left without a purpose.';
         setAwards(previous => [...previous, logEntry(said, 'info')].slice(-LOG_LIMIT));
         return said;
     }, [session, persistBase]);
@@ -5211,7 +5340,7 @@ export const useGameSession = (): GameSessionState => {
                 if (!recipesOffered(visitor, party.knownRecipes).includes(deal.recipeId)) return 'They have no such making to sell.';
                 if (have < RECIPE_PRICE) return say('The making costs more than the party has.', 'info');
                 pay(-RECIPE_PRICE, { knownRecipes: [...(party.knownRecipes ?? []), deal.recipeId] });
-                return say(`The party learns the making of a ${deal.recipeId.replace(/_/g, ' ')}: it can be built at any base now.`);
+                return say(`The party learns the making of ${withArticle(deal.recipeId.replace(/_/g, ' '))}: it can be built at any base now.`);
             }
             case 'hear': {
                 if (visitor.kind === 'wanderer') {
@@ -5343,7 +5472,7 @@ export const useGameSession = (): GameSessionState => {
         const updated = { ...party, crest: { colour, secondary }, updatedAt: new Date() };
         setParty(updated);
         void PartyStorage.saveParty(updated).catch(saveError => console.error('Failed to save the crest:', saveError));
-        return 'The party takes its colours. Its banners fly in them.';
+        return 'The party takes its colors. Its banners fly in them.';
     }, [party]);
 
     /**

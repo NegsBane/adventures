@@ -90,9 +90,9 @@ describe('what the smithy makes', () => {
 
 describe('tools', () => {
     it('lets the travelling forge kit stand in for the anvil, the hammer, the tongs and the hearth', () => {
-        const smith = makeCharacter({ inventoryItems: carrying(['Smithing tools (miniature forge kit)', 1]) });
+        const smith = makeCharacter({ inventoryItems: carrying(['Smithing tools', 1]) });
         (['hearth', 'anvil', 'hammer', 'tongs'] as const)
-            .forEach(role => expect(toolFor(role, [smith], ITEMS)?.name).toBe('Smithing tools (miniature forge kit)'));
+            .forEach(role => expect(toolFor(role, [smith], ITEMS)?.name).toBe('Smithing tools'));
         expect(toolFor('whetstone', [smith], ITEMS)).toBeNull();
     });
 
@@ -188,11 +188,11 @@ describe('tools, gear and medicine', () => {
     });
 
     it('puts each on its own bench, with the skill that suits it', () => {
-        expect(recipe('Tent (canvas or hide)').discipline).toBe('gear');
+        expect(recipe('Tent').discipline).toBe('gear');
         expect(recipe('Lockpicks').skill).toBe('smithing');
-        expect(recipe('Rope (silk or hemp, 50 ft)').skill).toBe('crafting');
+        expect(recipe('Rope').skill).toBe('crafting');
         expect(recipe('Healing Potion')).toEqual(expect.objectContaining({ discipline: 'medicine', skill: 'alchemy' }));
-        expect(recipe('Salves & poultices (herbal only)').skill).toBe('herbalism');
+        expect(recipe('Salves & poultices').skill).toBe('herbalism');
         expect(recipe('Bandages').skill).toBe('medicine');
         expect(recipe('Exploding Potion').discipline).toBe('medicine');
     });
@@ -214,13 +214,13 @@ describe('tools, gear and medicine', () => {
         const brewer = makeCharacter({
             attributes: { knowledge: 6 },
             inventoryItems: carrying(['Healing Moss', 2], ['Fresh Water', 1], ['Glass Vial', 1],
-                ["Alchemist's tools (non-magical use)", 1], ['Water boiling pot', 1])
+                ["Alchemist's tools", 1], ['Water boiling pot', 1])
         });
         const result = make({ crafter: brewer, party: [brewer], blueprint: recipe('Healing Potion'), items: ITEMS, roll: () => 0.5 });
         expect(result.succeeded).toBe(true);
         expect(result.made?.name).toBe('Healing Potion');
         expect(countOf(stockOf(result.changed, ITEMS), 'Glass Vial')).toBe(0);
-        expect(countOf(stockOf(result.changed, ITEMS), "Alchemist's tools (non-magical use)")).toBe(1);
+        expect(countOf(stockOf(result.changed, ITEMS), "Alchemist's tools")).toBe(1);
     });
 });
 
@@ -228,9 +228,9 @@ describe('medical kits and stealth gear', () => {
     /** Asked for: the loose medical and stealth items get a use, as parts of something better. */
     it('uses every loose medical instrument and both stealth sundries as an ingredient', () => {
         const used = new Set(RECIPES.flatMap(one => one.consumes.map(c => c.item)));
-        ['Tourniquet', 'Splint', 'Sewing needle (for wounds)', 'Alcohol (cleaning wounds)',
-            'Salves & poultices (herbal only)', 'Tweezers / Forceps', 'Bone saw', 'Sling (for arms)',
-            'Surgical scalpel / Knife', 'Smoke sticks (visibility manipulation)', 'Grease / Oil for squeaky hinges']
+        ['Tourniquet', 'Splint', 'Sewing needle', 'Alcohol',
+            'Salves & poultices', 'Tweezers / Forceps', 'Bone saw', 'Arm sling',
+            'Surgical scalpel / Knife', 'Smoke sticks', 'Grease / Oil for squeaky hinges']
             .forEach(name => expect(used).toContain(name));
     });
 
@@ -243,7 +243,7 @@ describe('medical kits and stealth gear', () => {
     it('makes the muffled boots and the nightrunner’s kit from the stealth sundries', () => {
         expect(recipe('Muffled Boots').consumes.map(c => c.item)).toContain('Grease / Oil for squeaky hinges');
         expect(recipe("Nightrunner's Kit").consumes.map(c => c.item))
-            .toEqual(expect.arrayContaining(['Smoke sticks (visibility manipulation)', 'Grease / Oil for squeaky hinges']));
+            .toEqual(expect.arrayContaining(['Smoke sticks', 'Grease / Oil for squeaky hinges']));
     });
 });
 

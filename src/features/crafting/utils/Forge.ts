@@ -199,7 +199,7 @@ export const forge = (request: ForgeRequest): ForgeResult | null => {
 
     const gains: string[] = [];
     if (damage + extra > 0 && base.category === 'Weapon') gains.push(`+${damage + extra} damage`);
-    if (armour + extra > 0 && base.category !== 'Weapon') gains.push(`+${armour + extra} armour`);
+    if (armour + extra > 0 && base.category !== 'Weapon') gains.push(`+${armour + extra} armor`);
     if (lightness > 0) gains.push(`${(lightness * 0.5).toFixed(1)} lb lighter`);
     if (element) {
         gains.push(base.category === 'Weapon'

@@ -570,7 +570,7 @@ const FOUNDING_PARTS: DungeonPart[] = [
     },
     {
         id: 'armoury',
-        name: 'Armoury',
+        name: 'Armory',
         kind: 'chamber',
         family: 'works',
         sizeClass: 'medium',

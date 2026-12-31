@@ -11,6 +11,7 @@
  * discipline, chosen with the tab's *Craft* selector. Who rolls is whoever's sheet is open.
  */
 
+import { withArticle } from '../../../shared/utils/Words';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Character } from '../../character-builder/types/Character';
 import { Item } from '../../items/types/Item';
@@ -21,7 +22,7 @@ import { conveyanceById } from '../../party/types/Conveyance';
 import { variantId } from '../../items/utils/Tiers';
 import { usesLeft } from '../../items/utils/Wear';
 import { Button } from '../../../shared';
-import { Blueprint, Discipline, TOOL_ROLES, smithyFor } from '../data/Smithy';
+import { Blueprint, Discipline, TOOL_ROLES, smithyFor, Workplaces } from '../data/Smithy';
 import {
     stockOf, countOf, toolFor, blueprintTier, craftDifficulty, craftChance, canMake,
     shortfallFor, describeShortfall, make, toolOptions
@@ -51,7 +52,7 @@ interface WorkshopProps {
 }
 
 const LABELS: Record<Discipline, string> = {
-    weapons: 'Weapons', armour: 'Armour', gear: 'Tools & Gear', medicine: 'Potions & Medicine', materials: 'Materials'
+    weapons: 'Weapons', armour: 'Armor', gear: 'Tools & Gear', medicine: 'Potions & Medicine', materials: 'Materials'
 };
 
 const percent = (chance: number): string => `${Math.round(chance * 100)}%`;
@@ -125,7 +126,7 @@ export const Workshop: React.FC<WorkshopProps> = ({
 
     /* The numbers that make a finer one finer: its damage, or its armour. */
     const statsOf = (item: Item): string =>
-        [item.damage ? `${item.damage} damage` : '', item.armorValue ? `${item.armorValue} armour` : '']
+        [item.damage ? `${item.damage} damage` : '', item.armorValue ? `${item.armorValue} armor` : '']
             .filter(Boolean).join(', ');
 
     const blueprint = chosen ? recipes.find(one => one.name === chosen) ?? null : null;
@@ -133,7 +134,7 @@ export const Workshop: React.FC<WorkshopProps> = ({
     const refusal = (one: Blueprint): string | null => {
         if (inCombat) return 'Not in the middle of a fight.';
         if (working) return 'Something is already on the anvil.';
-        if (one.conveyance && conveyances.includes(one.conveyance)) return `The party already has a ${one.name.toLowerCase()}.`;
+        if (one.conveyance && conveyances.includes(one.conveyance)) return `The party already has ${withArticle(one.name.toLowerCase())}.`;
         if (one.conveyance && !onConveyance) return 'This is built on the road, for a party to own.';
         const short = shortfallFor(one, everyone, items);
         return short.materials.length > 0 || short.tools.length > 0
@@ -347,7 +348,7 @@ export const Workshop: React.FC<WorkshopProps> = ({
                                                         />
                                                         <span className="shop-meta" title={TOOL_ROLES[role].items.join(' or ')}>
                                                             {found
-                                                                ? `${found.name}, ${found.holder.name}${crudeUses(found) !== null ? ` (${crudeUses(found)} uses left)` : ''}`
+                                                                ? `${found.name}, ${(found.holder as Workplaces).stations?.[role] ? 'here at the base' : found.holder.name}${crudeUses(found) !== null ? ` (${crudeUses(found)} uses left)` : ''}`
                                                                 : proper[0] ?? TOOL_ROLES[role].items[0]}
                                                         </span>
                                                     </li>

@@ -19,7 +19,7 @@ export const MATERIAL_TIERS: MaterialTier[] = [
     { tier: 1, name: 'Rough', materials: ['Timber', 'Stone', 'Clay', 'Wool', 'Raw Hide'] },
     {
         tier: 2, name: 'Worked',
-        materials: ['Leather', 'Rope (silk or hemp, 50 ft)', 'Glass', 'Coal', 'Tar', 'Copper Ingot', 'Bronze Ingot']
+        materials: ['Leather', 'Rope', 'Glass', 'Coal', 'Tar', 'Copper Ingot', 'Bronze Ingot']
     },
     { tier: 3, name: 'Forged', materials: ['Iron ingots / Bars', 'Nails / Rivets'] },
     { tier: 4, name: 'Fine', materials: ['Steel Ingot', 'Silver Ingot'] },

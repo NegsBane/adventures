@@ -25,10 +25,12 @@
 import React, { useState } from 'react';
 import {
     Quest, describeProgress, describeHandIn, describeStep, isStepDone, isQuestDone,
-    canHandIn, dispositionLabel, DispositionRecord, nameOfGiver, placeOfStep
+    canHandIn, dispositionLabel, DispositionRecord, nameOfGiver, placeOfStep, thingsAskedFor
 } from '../types/Quest';
 import { Button } from '../../../shared';
 import { FACTIONS, FactionId } from '../../factions/types/Faction';
+import { huntAround } from '../utils/Quarry';
+import { whereToGather } from '../utils/Gathering';
 
 interface QuestPanelProps {
     quests: Quest[];
@@ -225,7 +227,7 @@ export const QuestPanel: React.FC<QuestPanelProps> = ({
                                                 : at === quest.at ? 'live' : 'ahead';
 
                                             return (
-                                                <li key={at} className={`quest-step ${state}`}>
+                                                <li key={at} className={`quest-step ${state}${state === 'done' && step.kind === 'collect' ? ' kept' : ''}`}>
                                                     <span className="step-mark" aria-hidden="true">
                                                         {state === 'done' ? '✓' : state === 'live' ? '▸' : '·'}
                                                     </span>
@@ -244,6 +246,13 @@ export const QuestPanel: React.FC<QuestPanelProps> = ({
                                                             buy at {step.sourceName}
                                                         </span>
                                                     )}
+                                                    {state === 'live' && whereToGather(step) && <span className="step-hint">{whereToGather(step)}</span>}
+                                                    {/* A hunt goes on in the country around whoever asked for it. */}
+                                                    {state === 'live' && huntAround(quest) && (
+                                                        <span className="step-hint">
+                                                            in the country around {huntAround(quest)!.name}{wayTo?.(quest.giver.locationId) ? `, ${wayTo(quest.giver.locationId)}` : ''}
+                                                        </span>
+                                                    )}
                                                     {/* And which way the place is, while it is somewhere else. */}
                                                     {state === 'live' && step.locationId
                                                         && wayTo?.(step.locationId) && (
@@ -259,6 +268,8 @@ export const QuestPanel: React.FC<QuestPanelProps> = ({
                                     <p className="quest-where">
                                         {quest.turnInAt === 'guild' && `Asked for by ${nameOfGiver(quest.giver)} in ${quest.giver.locationName}. `}
                                         {describeHandIn(quest)}
+                                        {/* They count while they are carried, and stay with whoever asked. */}
+                                        {thingsAskedFor(quest) && ': it is handed over there, out of your packs'}
                                         {quest.giver.faction && ` · ${
                                             FACTIONS[quest.giver.faction as FactionId]?.name ?? 'unaligned'}`}
                                     </p>
@@ -314,8 +325,8 @@ export const QuestPanel: React.FC<QuestPanelProps> = ({
                                         {done && (
                                             <span className={`quest-ready ${settle ? 'here' : ''}`}>
                                                 {settle
-                                                    ? 'Ready — speak to them'
-                                                    : 'Ready to hand in'}
+                                                    ? thingsAskedFor(quest) ? 'Ready — speak to them and hand it over' : 'Ready — speak to them'
+                                                    : thingsAskedFor(quest) ? 'Ready to hand over' : 'Ready to hand in'}
                                             </span>
                                         )}
 

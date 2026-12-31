@@ -284,6 +284,8 @@ export interface Character {
     skills: CharacterSkills;
     currentHealth: number;
     maxHealth: number;
+    /** A monster that a dungeon is about, or that holds its lair: it may leave a prize (`Loot.rollBossPrize`). */
+    dungeonBoss?: boolean;
 
     // Character identity
     race: Race;

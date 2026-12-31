@@ -59,6 +59,7 @@
  * Pure.
  */
 
+import { withArticle } from '../../../shared/utils/Words';
 import { Position } from '../../room-editor/types/Room';
 import { Character } from '../../character-builder/types/Character';
 import { Item } from '../../items/types/Item';
@@ -159,7 +160,7 @@ export const startedRefusal = (base: Base, job: StartedBuild, items: Item[], occ
     /* A repair asks only for its materials: the tile is already there. */
     if (job.repair) {
         const short = materialShortfall(job.choice, { base, members: [], items });
-        return short.length > 0 ? `The builders are waiting for ${short.join(', ')} in the store, to mend a ${job.choice.name.toLowerCase()}.` : null;
+        return short.length > 0 ? `The builders are waiting for ${short.join(', ')} in the store, to mend ${withArticle(job.choice.name.toLowerCase())}.` : null;
     }
     const ground = buildRefusal({ base, depth: job.depth, position: job.position, choice: job.choice, recipe: job.recipe, occupied });
     if (ground) return ground;
@@ -167,7 +168,7 @@ export const startedRefusal = (base: Base, job: StartedBuild, items: Item[], occ
     const dig = digRefusal(job.recipe, job.depth, { base, members: [], items });
     if (dig) return `The builders cannot dig on: ${dig.charAt(0).toLowerCase()}${dig.slice(1)}`;
     const short = materialShortfall(job.choice, { base, members: [], items });
-    if (short.length > 0) return `The builders are waiting for ${short.join(', ')} in the store, for a ${job.choice.name.toLowerCase()}.`;
+    if (short.length > 0) return `The builders are waiting for ${short.join(', ')} in the store, for ${withArticle(job.choice.name.toLowerCase())}.`;
     return stationShortfall(base, job.depth, job.position, job.choice);
 };
 

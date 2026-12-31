@@ -16,7 +16,7 @@ import { Biome, BIOMES } from '../../world/types/Biome';
 import { Season } from '../../world/types/Weather';
 import { themeFor } from './TownThemes';
 import { MapInstance, MapEntity } from '../../world/types/World';
-import { Character } from '../../character-builder/types/Character';
+import { Character, Race } from '../../character-builder/types/Character';
 import { pickRaceForBiome, encounterSize } from '../../world/utils/EncounterTables';
 import { CharacterStorage } from '../../character-builder/utils/CharacterStorage';
 import { CLASSES } from '../../character-builder/data/Classes';
@@ -24,6 +24,7 @@ import { PROFESSIONS } from '../../character-builder/data/Professions';
 import { BACKGROUNDS } from '../../character-builder/data/Backgrounds';
 import { Rng, createRng, deriveSeed } from '../../../shared/utils/Rng';
 import { trainMonster, armMonster } from '../utils/Spawning';
+import { mightOf } from '../utils/Might';
 
 export const WILDERNESS_WIDTH = 19;
 export const WILDERNESS_HEIGHT = 13;
@@ -134,7 +135,7 @@ const generateDeckRoom = (rng: Rng): Room => {
 
             row.push(clutter
                 ? { type: rng.derive(`what:${x},${y}`).next() < 0.5 ? 'crate' : 'barrel', walkable: false }
-                : { type: 'floor', walkable: true });
+                : { type: 'planks', walkable: true });
         }
 
         cells.push(row);
@@ -231,10 +232,12 @@ export const createBiomeMonster = (
     biome: Biome,
     difficulty: number,
     extraTags: string[] = [],
-    season?: Season
+    season?: Season,
+    /** A kind the party is hunting here (`quests/utils/Quarry.ts`), in place of the draw. */
+    sought?: Race
 ): Character => {
     // Difficulty bounds what the land is allowed to send, not merely how strong it is.
-    const race = pickRaceForBiome(rng, biome, extraTags, difficulty, season);
+    const race = sought ?? pickRaceForBiome(rng, biome, extraTags, difficulty, season);
     const characterClass = rng.pick(CLASSES);
 
     const monster = CharacterStorage.createBaseCharacter(
@@ -258,7 +261,7 @@ export const createBiomeMonster = (
 
     const level = Math.max(1, Math.round(difficulty));
     monster.level = level;
-    monster.maxHealth = Math.max(1, Math.round(monster.maxHealth * (1 + (level - 1) * 0.25)));
+    monster.maxHealth = Math.max(1, Math.round(monster.maxHealth * (1 + (level - 1) * 0.25) * mightOf(race)));
     monster.currentHealth = monster.maxHealth;
     return monster;
 };
@@ -285,8 +288,10 @@ export const buildEncounter = (options: {
     extraTags?: string[];
     /** The season, which decides which seasonal creatures are about (`Race.seasons`). */
     season?: Season;
+    /** What the party is hunting in this country: the first of those met is one of them. */
+    sought?: Race;
 }): EncounterBuild => {
-    const { biome, rng, memberIds, worldPosition, difficulty = 1, extraTags = [], season } = options;
+    const { biome, rng, memberIds, worldPosition, difficulty = 1, extraTags = [], season, sought } = options;
 
     const room = generateWildernessRoom(biome, rng.derive('terrain'));
     const centre = { x: Math.floor(WILDERNESS_WIDTH / 2), y: Math.floor(WILDERNESS_HEIGHT / 2) };
@@ -349,7 +354,8 @@ export const buildEncounter = (options: {
     const count = encounterSize(rng.derive('size'), Math.max(1, memberIds.length));
 
     for (let i = 0; i < count; i++) {
-        const monster = createBiomeMonster(rng.derive(`monster:${i}`), biome, difficulty, extraTags, season);
+        const monster = createBiomeMonster(
+            rng.derive(`monster:${i}`), biome, difficulty, extraTags, season, i === 0 ? sought : undefined);
         /*
          * Kept off the party’s doorstep and off the border, with the row of fallbacks that
          * used to be implicit in "walk further out". Clamped rather than extended, because

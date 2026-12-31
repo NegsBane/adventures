@@ -29,7 +29,7 @@ import { ClearingWork, PlacingWork, PlannedWork, useBaseWork } from '../hooks/us
 import { WorkCard } from './WorkCard';
 import { TryList } from './TryList';
 import { triesOf, useTryList } from '../hooks/useTryList';
-import { AimHere, aimFrom, Country, LivePlace, Offer, withHomes, WorkKind } from '../../live-world';
+import { AimHere, aimFrom, Country, goOn, LivePlace, Offer, withHomes, WorkKind } from '../../live-world';
 import { closesOn, inReach, LIVE_REACH } from '../../bases/utils/Sites';
 import { isThrown, spellToThrow } from '../../live-world/utils/LiveCombat';
 import { decideHostileAction } from '../utils/HostileAi';
@@ -50,6 +50,8 @@ import { nameAtPower, spellOfItem } from '../../magic/utils/Power';
 import { inCatalogueOrder } from '../utils/SkillUses';
 import { isUtilitySpell, Spell } from '../../magic/types/Spell';
 import { TokenFace } from './TokenFace';
+import { Stock } from '../../live-world/utils/Livestock';
+import { listed } from '../../../shared/utils/Words';
 
 /** Contextual label for the action offered by the marker underfoot. */
 const SEARCH_LABELS: Partial<Record<PlacementType, string>> = {
@@ -201,7 +203,7 @@ interface PlayViewProps {
     templates: Map<string, Room>;
     charactersById: Map<string, Character>;
     items: Item[];
-    onSessionChange: (session: GameSession) => void;
+    onSessionChange: (session: GameSession, from?: GameSession) => void;
     onCharacterChange: (character: Character) => void;
     onRecruit?: (companion: Character, alongside?: (session: GameSession) => GameSession) => boolean;
     /** A hostile went down — credits quest "deal with" tasks. */
@@ -336,6 +338,11 @@ interface PlayViewProps {
         at: (position: Position) => string | null;
         take: (position: Position) => void;
     };
+    /** At a base, what the house around the leader could be and is not yet (`bases/utils/Buildings.ts`): offered in the header. */
+    calling?: {
+        at: (position: Position) => { label: string; title: string } | null;
+        take: (position: Position) => void;
+    };
     /**
      * At a base, its ways between layers (`bases/utils/Layers.ts`): taken by clicking one from on
      * or beside it, and offered in the header while the leader stands there.
@@ -368,6 +375,8 @@ interface PlayViewProps {
         people: Map<string, StationedFigure>;
         onSpeak: (characterId: string) => void;
     };
+    /** At a base: its animals, and the party's horse and cart, to be seen in the live world. */
+    stock?: Stock;
     /**
      * A tile chosen to build, while the map is in building: each click on the map builds one
      * there (`onPlace`), until `onStop`.
@@ -458,12 +467,14 @@ export const PlayView: React.FC<PlayViewProps> = ({
     onOpenBuild,
     onOpenPeople,
     gather,
+    calling,
     onOpenProduction,
     stairs,
     waypoint,
     hazardHints,
     planned,
     stationed,
+    stock,
     placing,
     escape,
     banner,
@@ -489,6 +500,8 @@ export const PlayView: React.FC<PlayViewProps> = ({
     useEffect(() => () => onCombatChange?.(false), [onCombatChange]);
 
     const activeEntity = play.map?.entities.find(e => e.id === play.activeEntityId) ?? null;
+
+    const callingHere = calling && activeEntity && !play.inCombat ? calling.at(activeEntity.position) : null;
 
     /* A way between a base's layers on or beside the one leading, and where it goes. */
     const stairsNear = stairs && activeEntity && !play.inCombat
@@ -687,6 +700,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
     const makeCamp = useCallback(() => {
         if (!camp || resting) return;
         if (play.makeCampHere() === 'rest') setResting(true);
+        goOn();
     }, [camp, resting, play]);
     useEffect(() => {
         if (!resting || !camp) return;
@@ -1366,14 +1380,20 @@ export const PlayView: React.FC<PlayViewProps> = ({
      */
     const liveCast = useRef<((spell: Spell) => string | null) | null>(null);
     const liveAhead = useRef<Position | null>(null);
+    const readySpell = live && actorCharacterId
+        ? chosenSpells[actorCharacterId] ?? spellToThrow(charactersById.get(actorCharacterId)!)?.id
+        : undefined;
     const castNow = useCallback((spell: Spell) => {
         if (isThrown(spell)) {
-            if (actorCharacterId) onChooseSpell?.(actorCharacterId, spell.id);
+            if (!actorCharacterId) return;
+            /* The number only makes it ready, which nobody could know who waited for it to fly. */
+            if (readySpell !== spell.id) play.say(`${nameAtPower(spell)} is ready: F throws it where you look.`);
+            onChooseSpell?.(actorCharacterId, spell.id);
             return;
         }
         const refused = liveCast.current?.(spell);
         if (refused) play.say(refused);
-    }, [actorCharacterId, onChooseSpell, play]);
+    }, [actorCharacterId, onChooseSpell, play, readySpell]);
     const applyNow = useCallback((itemId: string) => {
         const item = play.usables.find(one => one.item.id === itemId)?.item;
         const spell = item ? spellOfItem(item) : undefined;
@@ -1386,13 +1406,22 @@ export const PlayView: React.FC<PlayViewProps> = ({
     const hotkeys = useMemo(() => {
         const list: Array<{ id: string; run: () => void }> = [];
         if (!play.inCombat && !live) return list;
+        /*
+         * A hand learns where a spell is, so its number stays: the spells come first, and one that cannot
+         * be paid for now keeps its place and says why. They used to move up when the focus ran low, and
+         * down when somebody picked up a flask, and the fourth key was a web, a prayer or a fireball.
+         */
+        spellsHere.forEach(({ spell, refusal }) => list.push({
+            id: spell.id,
+            run: () => {
+                if (refusal !== null) play.say(refusal);
+                else if (live) castNow(spell);
+                else setArmed(now => (now?.id === spell.id ? null : { kind: 'spell', id: spell.id }));
+            }
+        }));
         play.usables.filter(one => one.refusal === null).forEach(({ item }) => list.push({
             id: item.id,
             run: () => (live ? applyNow(item.id) : setArmed(now => (now?.id === item.id ? null : { kind: 'item', id: item.id })))
-        }));
-        spellsHere.filter(one => one.refusal === null).forEach(({ spell }) => list.push({
-            id: spell.id,
-            run: () => (live ? castNow(spell) : setArmed(now => (now?.id === spell.id ? null : { kind: 'spell', id: spell.id })))
         }));
         if (canShove && adjacentEnemy && play.turnState?.actionAvailable) {
             list.push({ id: 'shove', run: () => play.shoveAt(adjacentEnemy.position) });
@@ -1745,14 +1774,11 @@ export const PlayView: React.FC<PlayViewProps> = ({
                 : stairs?.at(at) ?? (waypoint && waypoint.at(at).length > 0 ? 'Use the waypoint' : null)
                     ?? gather?.at(at)
                     ?? (onRest && isBedCell(type) ? 'Sleep until morning' : null)
-                    ?? (camp && (type === 'tent' || type === 'campfire') ? 'Make camp' : null)
+                    ?? (camp && (type === 'tent' || type === 'campfire') ? 'Rest for the night' : null)
                     ?? (planned?.at(at) ? planned.site?.(at)?.site.doing ?? `Work on the ${planned.at(at)}` : null)
                     ?? (clearing?.canClear(at) ? clearingLabel(at) : null);
         return label ? { label, run } : null;
     };
-    const readySpell = live && actorCharacterId
-        ? chosenSpells[actorCharacterId] ?? spellToThrow(charactersById.get(actorCharacterId)!)?.id
-        : undefined;
 
     const localMap = play.inCombat ? null : (
         <div className="local-map-overlay">
@@ -1795,7 +1821,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                         onClick={makeCamp}
                         title={`Sleep here: some health, all of your focus, and a day. About ${Math.max(1, Math.round(camp.terms.odds * 100))} in 100 that something finds the fire first. (Enter)`}
                     >
-                        ⛺ Make camp
+                        ⛺ Rest for the night
                     </Button>
                 )}
 
@@ -1842,6 +1868,13 @@ export const PlayView: React.FC<PlayViewProps> = ({
                         title="Leave members here to work the base, or take back those stationed here."
                     >
                         👥 People
+                    </Button>
+                )}
+
+                {/* The house they stand in has all that a tavern needs, and is only a house. */}
+                {callingHere && (
+                    <Button variant="primary" size="small" onClick={() => calling?.take(activeEntity!.position)} title={callingHere.title}>
+                        {callingHere.label}
                     </Button>
                 )}
 
@@ -2131,7 +2164,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                 {confirmingEnd && play.inCombat && (
                     <div className="end-turn-ask" role="alertdialog" aria-label="End the turn?">
                         <p>
-                            {confirmingEnd.join(' and ')} {confirmingEnd.length === 1 ? 'has' : 'have'} not
+                            {listed(confirmingEnd)} {confirmingEnd.length === 1 ? 'has' : 'have'} not
                             acted yet, and there is an enemy in sight. End the turn anyway?
                         </p>
                         <div className="end-turn-ask-actions">
@@ -2206,6 +2239,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                         onLeave={onLeave}
                         stationed={stationed?.people}
                         onSpeak={stationed?.onSpeak}
+                        stock={stock}
                         offerAt={offerAt}
                         aimAt={aimHere}
                         workReach={LIVE_REACH}
@@ -2366,8 +2400,8 @@ export const PlayView: React.FC<PlayViewProps> = ({
                                 icon={iconForItem(item)}
                                 name={item.name}
                                 reading={held
-                                    ? `up. Armour +${armour} \u2014 click to lower it`
-                                    : `raise it. Armour +${armour}, and the off hand is spoken`
+                                    ? `up. Armor +${armour} \u2014 click to lower it`
+                                    : `raise it. Armor +${armour}, and the off hand is spoken`
                                         + ' for. Free'}
                                 armed={held}
                                 onClick={() => play.swapShield(item.id)}

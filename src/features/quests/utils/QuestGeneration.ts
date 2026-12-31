@@ -121,12 +121,17 @@ const titleFor = (template: QuestTemplate, steps: QuestStep[]): string => {
  *
  * Per **step**, because a three-part job is three times the walking. Scaled by party level
  * the way it always was, and nudged by how far out the furthest step sends them.
+ *
+ * And by how far from the start of the world whoever asks lives: out there every road is worse
+ * (`world/utils/MonsterLevels.ts`), and people pay for it.
  */
-const rewardFor = (steps: QuestStep[], partyLevel: number, sites: QuestSite[]): {
+export const PAY_PER_LEVEL = 0.25;
+
+const rewardFor = (steps: QuestStep[], partyLevel: number, sites: QuestSite[], landLevel = 1): {
     experienceReward: number; goldReward: number
 } => {
     const reach = Math.max(1, ...sites.map(site => site.difficulty ?? 1));
-    const weight = steps.length * (1 + reach * 0.15);
+    const weight = steps.length * (1 + reach * 0.15) * (1 + PAY_PER_LEVEL * (Math.max(1, landLevel) - 1));
 
     return {
         experienceReward: Math.round(60 * weight * partyLevel),
@@ -146,6 +151,8 @@ export interface QuestGenerationOptions {
     locationName: string;
     /** Scales rewards, counts and how hard the skill checks are. */
     partyLevel?: number;
+    /** The level of the monsters around the settlement: work far from the start pays more. */
+    landLevel?: number;
     count?: number;
     /**
      * Who holds the settlement, if anyone.
@@ -191,7 +198,7 @@ export interface QuestGenerationOptions {
  */
 export const generateQuestsForLocation = (options: QuestGenerationOptions): Quest[] => {
     const {
-        rng, locationId, locationName, partyLevel = 1, count = 4, faction,
+        rng, locationId, locationName, partyLevel = 1, landLevel = 1, count = 4, faction,
         sites = [], towns = [], roster = [], roles, avoidNames = [], holders
     } = options;
 
@@ -251,6 +258,13 @@ export const generateQuestsForLocation = (options: QuestGenerationOptions): Ques
      */
     const told = new Set<string>();
     const quests: Quest[] = [];
+    /* The very same job a second time is no job: a village offered four alike, word for word. */
+    const posted = new Set<string>();
+    const wordsOf = (steps: QuestStep[]): string => steps.map(step => step.description).join('; ');
+    /* And everybody with something to ask for has their turn before anybody asks twice. */
+    const asked = new Set<string>();
+    const newVoice = (template: QuestTemplate): boolean =>
+        template.roles.some(role => (!roles || roles.includes(role)) && !asked.has(role));
 
     for (let index = 0; index < count; index += 1) {
         const stream = rng.derive(`quest:${index}`);
@@ -314,7 +328,8 @@ export const generateQuestsForLocation = (options: QuestGenerationOptions): Ques
             const order = stream.derive('order').shuffle(pool);
 
             const tries = [
-                ...order.filter(one => !told.has(one.id)),
+                ...order.filter(one => !told.has(one.id) && newVoice(one)),
+                ...order.filter(one => !told.has(one.id) && !newVoice(one)),
                 ...order.filter(one => told.has(one.id))
             ];
 
@@ -324,7 +339,7 @@ export const generateQuestsForLocation = (options: QuestGenerationOptions): Ques
                     rng: stream.derive(`steps:${template.id}`)
                 });
 
-                if (steps) {
+                if (steps && !posted.has(wordsOf(steps))) {
                     built = { template, steps };
                     fromGuild = pool === guildWork;
                     break;
@@ -334,6 +349,7 @@ export const generateQuestsForLocation = (options: QuestGenerationOptions): Ques
 
         if (!built) continue;
         told.add(built.template.id);
+        posted.add(wordsOf(built.steps));
 
         const { template, steps } = built;
 
@@ -347,13 +363,10 @@ export const generateQuestsForLocation = (options: QuestGenerationOptions): Ques
          * the town, because a template qualifies if *any* of its four trades is
          * present and the draw then picked freely among all four.
          */
-        const role = fromGuild
-            ? 'guildmaster'
-            : stream.derive('role').pick(
-                roles
-                    ? template.roles.filter(one => roles.includes(one))
-                    : template.roles
-            );
+        const here = roles ? template.roles.filter(one => roles.includes(one)) : template.roles;
+        const silent = here.filter(one => !asked.has(one));
+        const role = fromGuild ? 'guildmaster' : stream.derive('role').pick(silent.length > 0 ? silent : here);
+        asked.add(role);
         const held = holders?.get(role) ?? [];
         const giverName = held.length > 0 ? stream.derive('holder').pick(held) : drawnName;
 
@@ -373,7 +386,7 @@ export const generateQuestsForLocation = (options: QuestGenerationOptions): Ques
             at: 0,
             status: 'offered',
             turnInAt: template.turnInAt,
-            ...rewardFor(steps, partyLevel, sites)
+            ...rewardFor(steps, partyLevel, sites, landLevel)
         });
     }
 

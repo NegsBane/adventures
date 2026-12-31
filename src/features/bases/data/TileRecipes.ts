@@ -130,7 +130,7 @@ const IRON = 'Iron ingots / Bars';
 /** What each decor tile is made of, by its id: one choice, or several materials. */
 const DECOR_MATERIALS: Record<string, Array<[string, string, Array<[string, number]>, BuildSkill, StationId?]>> = {
     party_banner: [['wool', 'Woollen banner', [['Wool', 3], ['Timber', 1]], 'crafting', 'loom'], ['silk', 'Silk banner', [['Wool', 2], ['Silver Ingot', 1], ['Timber', 1]], 'crafting', 'loom']],
-    pennants: [['wool', 'Pennants', [['Wool', 2], ['Rope (silk or hemp, 50 ft)', 1]], 'crafting']],
+    pennants: [['wool', 'Pennants', [['Wool', 2], ['Rope', 1]], 'crafting']],
     crown_banner: [['wool', 'Banner of the Crown', [['Wool', 3], ['Timber', 1]], 'crafting', 'loom']],
     covenant_banner: [['wool', 'Banner of the Covenant', [['Wool', 3], ['Timber', 1]], 'crafting', 'loom']],
     consortium_banner: [['wool', 'Banner of the Consortium', [['Wool', 3], ['Timber', 1]], 'crafting', 'loom']],
@@ -149,12 +149,12 @@ const DECOR_MATERIALS: Record<string, Array<[string, string, Array<[string, numb
     guild_sign: [['wood', 'Guild sign', [['Timber', 2]], 'crafting', 'workbench']],
     fountain: [['stone', 'Stone fountain', [['Stone', 8], ['Glass', 1]], 'mining', 'workbench'], ['mosaic', 'Mosaic fountain', [['Stone', 6], ['Glass', 3]], 'mining', 'kiln']],
     ornamental_pond: [['dug', 'Ornamental pond', [['Stone', 4], ['Clay', 2]], 'mining']],
-    lantern_string: [['glass', 'Lantern string', [['Glass', 2], ['Rope (silk or hemp, 50 ft)', 1]], 'crafting']],
+    lantern_string: [['glass', 'Lantern string', [['Glass', 2], ['Rope', 1]], 'crafting']],
     crystal_lamp: [['crystal', 'Crystal lamp', [['Rough Gems', 1], ['Copper Ingot', 1]], 'smithing', 'forge']],
     harvest_wreath: [['straw', 'Harvest wreath', [['Wild Greens', 2]], 'crafting']],
     midwinter_lights: [['glass', 'Midwinter lights', [['Glass', 1], ['Timber', 1]], 'crafting']],
     spring_garland: [['flowers', 'Spring garland', [['Wild Greens', 2]], 'crafting']],
-    summer_bunting: [['wool', 'Summer bunting', [['Wool', 1], ['Rope (silk or hemp, 50 ft)', 1]], 'crafting']]
+    summer_bunting: [['wool', 'Summer bunting', [['Wool', 1], ['Rope', 1]], 'crafting']]
 };
 
 /** The decor recipes, from their data. */
@@ -178,6 +178,13 @@ const STEEL = 'Steel Ingot';
 /** What a master station (tier 3) adds to a masterwork one: gems and silver (`utils/Stations.ts`). */
 export const MASTER_EXTRA: Array<[string, number]> = [['Silver Ingot', 1], ['Rough Gems', 1]];
 
+/** The same material asked for once, not "1 Silver Ingot" twice. */
+const merged = (list: Array<[string, number]>): Array<[string, number]> => {
+    const counts = new Map<string, number>();
+    list.forEach(([item, count]) => counts.set(item, (counts.get(item) ?? 0) + count));
+    return [...counts];
+};
+
 /**
  * A station, in a plain choice (tier 1), a fine one (tier 2), and a master one (tier 3) that only
  * a Stronghold builds (`Construction.buildRefusal`), at the station it is built at.
@@ -190,7 +197,7 @@ const station = (
     materials: [
         choice('plain', name, id, plain, skill, { stationTier: 1, ...(at ? { station: at } : {}) }),
         choice('fine', `Masterwork ${name.toLowerCase()}`, id, fine, skill, { stationTier: 2, ...(at ? { station: at } : {}) }),
-        choice('master', `Master ${name.toLowerCase()}`, id, [...fine, ...MASTER_EXTRA], skill, { stationTier: 3, ...(at ? { station: at } : {}) })
+        choice('master', `Master ${name.toLowerCase()}`, id, merged([...fine, ...MASTER_EXTRA]), skill, { stationTier: 3, ...(at ? { station: at } : {}) })
     ]
 });
 
@@ -479,7 +486,7 @@ export const TILE_RECIPES: TileRecipe[] = [
     },
     {
         id: 'snare', name: 'Snare', category: 'defense', work: 'short',
-        materials: [choice('rope', 'Snare', 'snare', [['Rope (silk or hemp, 50 ft)', 1], ['Timber', 1]], 'crafting')]
+        materials: [choice('rope', 'Snare', 'snare', [['Rope', 1], ['Timber', 1]], 'crafting')]
     },
     {
         id: 'alarm_bell', name: 'Alarm bell', category: 'defense', work: 'medium',
@@ -504,7 +511,7 @@ export const TILE_RECIPES: TileRecipe[] = [
      */
     {
         id: 'winch', name: 'Winch', category: 'utility', work: 'medium',
-        materials: [choice('wood', 'Winch', 'winch', [['Timber', 4], ['Rope (silk or hemp, 50 ft)', 1], [IRON, 1]], 'crafting', { station: 'workbench' })]
+        materials: [choice('wood', 'Winch', 'winch', [['Timber', 4], ['Rope', 1], [IRON, 1]], 'crafting', { station: 'workbench' })]
     },
     {
         id: 'stable', name: 'Stable', category: 'utility', work: 'medium',
@@ -517,11 +524,11 @@ export const TILE_RECIPES: TileRecipe[] = [
     /* Built out over the sea's open water past a shore (`utils/Overland.ts`): a port for shipping (`utils/Shipping.ts`). */
     {
         id: 'pier', name: 'Pier', category: 'utility', work: 'medium', ground: 'sea',
-        materials: [choice('wood', 'Pier', 'pier', [['Timber', 6], ['Rope (silk or hemp, 50 ft)', 1]], 'crafting', { station: 'workbench' })]
+        materials: [choice('wood', 'Pier', 'pier', [['Timber', 6], ['Rope', 1]], 'crafting', { station: 'workbench' })]
     },
     {
         id: 'dock', name: 'Dock', category: 'utility', work: 'medium', ground: 'water',
-        materials: [choice('wood', 'Dock', 'dock', [['Timber', 8], ['Rope (silk or hemp, 50 ft)', 1]], 'crafting', { station: 'workbench' })]
+        materials: [choice('wood', 'Dock', 'dock', [['Timber', 8], ['Rope', 1]], 'crafting', { station: 'workbench' })]
     },
     /*
      * ---- Decor (`data/Decor.ts`, `utils/Comfort.ts`) ----

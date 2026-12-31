@@ -15,6 +15,7 @@ import { figureSexOf, wornItem } from '../../sprites/utils/Figures';
 import { npcMakings } from '../../game-map/utils/NpcFigures';
 import { hashSeed } from '../../../shared/utils/Rng';
 import { Arms, Json, Look } from '../types';
+import { AnimalKind } from '../../bases/data/Animals';
 
 type Words = { [key: string]: Json };
 
@@ -46,6 +47,13 @@ const FEATHERED = ['harpy', 'siren', 'tengu', 'valkyrie', 'gorgon'];
 const lookOf = (kind: 'folk' | 'creature', words: Words, size: number): Look => {
     const said = Object.fromEntries(Object.entries(words).filter(([, value]) => value !== undefined && value !== false));
     return { look: `${kind}-${hashSeed(JSON.stringify(said)).toString(36)}`, [kind]: said, size };
+};
+
+/** What the engine's suit of armor is made of, by the outfit of the flat drawings (`sprites/data/Outfits.ts`). */
+const SUITS: Record<string, 'plate' | 'mail' | 'leather' | 'brigandine'> = {
+    power: 'plate', crystal: 'plate', dragon_scale: 'plate', skysteel: 'plate', parade: 'plate', dwarven: 'plate', plate: 'plate', breastplate: 'plate',
+    banded: 'plate', lorica: 'plate', mail: 'mail', scale: 'mail', elf_woven: 'mail', cataphract: 'mail',
+    brigandine: 'brigandine', lamellar: 'brigandine', samurai: 'brigandine', bronze: 'leather', leather: 'leather', studded: 'leather'
 };
 
 const garmentWord = (garment: ClassDesign['garment']): string => (garment === 'armour' ? 'armor' : garment);
@@ -88,7 +96,9 @@ const personLook = (character: Character): { look: Look; arms: Arms } => {
         hornColor: race.horns ?? race.dragon?.horns,
         snout: race.dragon ? 'lizard' : undefined,
         tail: scales?.scales,
-        garment: garmentWord(garment),
+        /* Leather has a suit of its own there, where the flat drawings have a tunic. */
+        garment: SUITS[wear.outfit.id] ? 'armor' : garmentWord(garment),
+        suit: SUITS[wear.outfit.id],
         main: colours.main,
         trim: colours.trim,
         belt: colours.belt,
@@ -256,6 +266,18 @@ export const lookOfTownsperson = (person: { name: string; title?: string; role?:
 const COATS: Array<[coat: string, mane: string]> = [['#7a4a2a', '#2a1a10'], ['#4a3222', '#1a1210'], ['#a88a66', '#e8dcc0'], ['#8a8a8e', '#4a4a50'], ['#2e2a28', '#141210']];
 
 /** An animal to ride, by the id of the party's own (`gathering/data/Conveyances.ts`). */
+/** The animals of a farm, each a little unlike the next. */
+const FARM: Record<AnimalKind, { words: Words; coats: string[]; size: number }> = {
+    hens: { words: { plan: 'bird', model: 'TerrorBird', light: '#e8dcc0', eyes: '#201008' }, coats: ['#8a4a26', '#efe6d4', '#5a3a28'], size: 0.24 },
+    sheep: { words: { plan: 'beast', head: 'boar', tail: 'tuft', model: 'Goat', light: '#f4efe2', eyes: '#2a2018' }, coats: ['#ece5d6', '#ddd2bd', '#4a4038'], size: 0.8 },
+    cattle: { words: { plan: 'beast', head: 'boar', tail: 'tuft', model: 'Bull', light: '#efe6d6', eyes: '#1a1210' }, coats: ['#7a4527', '#3a2a22', '#c9a27a'], size: 0.92 },
+    pigs: { words: { plan: 'beast', head: 'boar', tail: 'tuft', model: 'Boar', light: '#eec4b2', eyes: '#2a1810' }, coats: ['#dda592', '#c98f7c', '#8a5a4a'], size: 0.66 }
+};
+export const lookOfFarmAnimal = (kind: AnimalKind, which = 0): Look => {
+    const { words, coats, size } = FARM[kind];
+    return lookOf('creature', { ...words, coat: coats[which % coats.length] }, size);
+};
+
 export const lookOfMount = (id: string, which = 0): Look => {
     const [coat, mane] = COATS[(hashSeed(id) + which) % COATS.length];
     return lookOf('creature', { plan: 'beast', head: 'horse', tail: 'bushy', coat, mane, eyes: '#1a1210', saddle: '#6a3a20', model: /mule|donkey/i.test(id) ? 'Mule' : /pony/i.test(id) ? 'Pony' : 'Horse' }, /mule|pony|donkey/i.test(id) ? 0.88 : 1);

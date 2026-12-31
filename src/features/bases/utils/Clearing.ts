@@ -50,7 +50,7 @@ import { TileKind, tileKind } from '../data/TileKinds';
 import { generatedTileAt, seenTiles } from '../data/BaseMap';
 import { isCleared, layerOf, setTile, storedTile, tileKey, visibleTiles } from './BaseTiles';
 import { WORK, WORK_PER_ACTION, putWork, workedBy } from './Work';
-import { toolShortfall, crudeToolFor } from '../data/Tools';
+import { toolShortfall, crudeToolFor, makeshiftHint } from '../data/Tools';
 import { wearOne } from '../../items/utils/Wear';
 import { absorbAt, overlandKey, overlandTileAt } from './Overland';
 import { biomeAt } from './Farming';
@@ -232,7 +232,7 @@ export const clearStep = (options: {
 
     /* The right tool, at least the tile's tier, from any pack, any hand or the base's store. */
     const short = toolShortfall(kind.tool, kind.tier, { members, items, stored: base.goods?.items });
-    if (short) return { status: 'refused', reason: `Clearing the ${kind.name.toLowerCase()} takes ${short}.` };
+    if (short) return { status: 'refused', reason: [`Clearing the ${kind.name.toLowerCase()} takes ${short}.`, makeshiftHint(kind.tool, kind.tier)].filter(Boolean).join(' ') };
 
     const layer = layerOf(base, depth)!;
     const needed = WORK[kind.work];

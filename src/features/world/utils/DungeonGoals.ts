@@ -27,10 +27,11 @@
  * That lives on the session as `clearedLocationIds`.
  */
 
+import { capital, withArticle } from '../../../shared/utils/Words';
 import { Race } from '../../character-builder/types/Character';
 import { Item } from '../../items/types/Item';
-import { createRng, deriveSeed } from '../../../shared/utils/Rng';
-import { racesUpTo, tierForDifficulty } from './Threat';
+import { createRng, deriveSeed, Rng } from '../../../shared/utils/Rng';
+import { racesUpTo, tierForDifficulty, ThreatTier } from './Threat';
 import { livesOnLand } from './Habitat';
 import { personName } from '../../game-map/data/Names';
 
@@ -53,6 +54,8 @@ export interface DungeonGoal {
     };
     /** What is down there, for `relic`. */
     relic?: string;
+    /** Who guards it, where no chest holds it: it falls to whoever puts this one down. */
+    guardian?: DungeonGoal['boss'];
 }
 
 /**
@@ -70,6 +73,10 @@ const SLAY_EPITHETS = [
 const CLEANSE_EPITHETS = [
     'the Rot at the Root', 'the Wellspring', 'the Open Wound',
     'the Thing That Dreams', 'the Breath Under the Hill'
+];
+
+const GUARDIAN_EPITHETS = [
+    'the Sleepless', 'Keeper of the Last Room', 'the One Who Stayed', 'the Hoarder', 'the Silent Watch', 'Who Lets Nobody Leave'
 ];
 
 const RELICS = [
@@ -103,6 +110,21 @@ export interface GoalSubject {
     difficulty: number;
 }
 
+/** The most dangerous kinds that a place can have at its bottom, one tier above what walks its halls. */
+const fearsomeKinds = (location: GoalSubject, roster: Race[]): Race[] => {
+    const tier = Math.min(5, tierForDifficulty(Math.max(1, location.difficulty)) + 1) as ThreatTier;
+    const allowed = racesUpTo(tier, roster);
+    const worst = Math.max(0, ...allowed.map(race => race.threat ?? 1));
+    const fearsome = allowed.filter(race => (race.threat ?? 1) === worst);
+    const grown = fearsome.filter(race => race.size !== 'tiny' && race.size !== 'small');
+    return grown.length > 0 ? grown : fearsome;
+};
+
+const fearsomeKind = (location: GoalSubject, roster: Race[], rng: Rng): Race | null => {
+    const kinds = fearsomeKinds(location, roster).filter(livesOnLand);
+    return kinds.length > 0 ? rng.pick(kinds) : null;
+};
+
 /**
  * The goal of a dungeon, derived from its seed.
  *
@@ -125,9 +147,15 @@ export const goalFor = (location: GoalSubject, roster: Race[]): DungeonGoal | nu
     if (kind === 'relic') {
         /* Picked once. Two calls would name two different things in one sentence. */
         const relic = rng.pick(RELICS);
+        /* Drawn from a stream of its own, so that no old save's goal changes for it. */
+        const drawn = rng.derive('guardian');
+        const race = fearsomeKind(location, roster, drawn);
         return {
             kind,
             relic,
+            ...(race ? { guardian: {
+                raceId: race.id, raceName: race.name, name: personName(drawn.derive('name')), epithet: drawn.pick(GUARDIAN_EPITHETS)
+            } } : {}),
             title: 'Bring back what is down there',
             description: `Somewhere at the bottom is ${relic}. Find it and come back up.`
         };
@@ -147,9 +175,12 @@ export const goalFor = (location: GoalSubject, roster: Race[]): DungeonGoal | nu
      * `tierForDifficulty` at the location's own difficulty, not at the depth: the goal is
      * decided when the world is made and the depth is not known until somebody digs. The
      * bottom of a frontier ruin therefore holds something a frontier ruin would hold.
+     *
+     * One tier above what walks its halls, and only the most dangerous kinds of it. Any kind up to
+     * the place's own tier used to do, so a hare was "the Last Warden" of a dungeon with a demon in
+     * its side hall. Still one draw, so the names and titles that old saves know stay as they were.
      */
-    const tier = tierForDifficulty(Math.max(1, location.difficulty));
-    const candidates = racesUpTo(tier, roster);
+    const candidates = fearsomeKinds(location, roster);
     const drawn = candidates.length > 0 ? rng.pick(candidates) : null;
     /*
      * Nothing that needs water holds the bottom of a dry hole. Drawn again only where the first draw
@@ -180,7 +211,7 @@ export const goalFor = (location: GoalSubject, roster: Race[]): DungeonGoal | nu
         description: kind === 'cleanse'
             ? `Whatever is wrong with this place starts with ${name}, ${epithet} — `
                 + `${race.name.toLowerCase()}, and the reason nothing grows above it.`
-            : `${name}, ${epithet}, holds the lowest floor. A ${race.name.toLowerCase()}, `
+            : `${name}, ${epithet}, holds the lowest floor. ${capital(withArticle(race.name.toLowerCase()))}, `
                 + 'and the reason the rest of them are here.'
     };
 };
@@ -271,5 +302,9 @@ export const isCleared = (cleared: string[] | undefined, locationId: string): bo
  * quest log and the name in the fight are one string. Three places inventing the same name
  * independently is how they end up disagreeing.
  */
+/** The guardian of a relic, by the name it is met under. */
+export const guardianTitle = (goal: DungeonGoal): string | null =>
+    goal.guardian ? `${goal.guardian.name}, ${goal.guardian.epithet}` : null;
+
 export const bossTitle = (goal: DungeonGoal): string | null =>
     goal.boss ? `${goal.boss.name}, ${goal.boss.epithet}` : null;

@@ -101,7 +101,7 @@ it('runs the bases from the overview, maps a base whole, and shows the work goin
     const made: { base?: Base } = {};
     const [baseTile, partyTile] = twoTiles();
     const table = await sitDown({
-        characters: [person('hero', 'Wren', ['Hatchet', 'Pickaxe / Mattock', 'Shovel (folding or full-sized)', 'Crowbar']), person('bryn', 'Bryn')],
+        characters: [person('hero', 'Wren', ['Hatchet', 'Pickaxe / Mattock', 'Folding shovel', 'Crowbar']), person('bryn', 'Bryn')],
         prepare: () => {
             const party = createParty({ name: "Wren's Journey", memberIds: ['hero'] });
             const world = createWorld({ seed: WORLD_SEED });

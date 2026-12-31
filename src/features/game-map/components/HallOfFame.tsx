@@ -16,6 +16,7 @@ import { Character } from '../../character-builder/types/Character';
 import { CharacterPortrait } from '../../sprites/components/CharacterPortrait';
 import { ScoreEntry, ScoreStorage } from '../../party/utils/HallOfFame';
 import { Button, useEscape } from '../../../shared';
+import { counted } from '../../../shared/utils/Words';
 import './RunEnd.css';
 
 interface HallOfFameProps {
@@ -101,8 +102,8 @@ export const HallOfFame: React.FC<HallOfFameProps> = ({ latestId, onNewGame, onO
                                         </span>
                                         <span>
                                             {score.stats.monstersSlain} slain
-                                            {' · '}{score.stats.townsFound} towns
-                                            {' · '}{score.stats.dungeonsCleared} dungeons cleared
+                                            {' · '}{counted(score.stats.townsFound, 'town')}
+                                            {' · '}{counted(score.stats.dungeonsCleared, 'dungeon')} cleared
                                             {' · '}{score.endedAt.toLocaleDateString()}
                                         </span>
                                     </span>

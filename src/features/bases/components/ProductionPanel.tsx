@@ -18,6 +18,7 @@ import { ROLES } from '../data/Roles';
 import { capacityOf } from '../utils/Goods';
 import { crewsOf, currentNote, dailyRate, fitRate, producersOf, seasonRate, workableForLight, STOCK_CAP } from '../utils/Production';
 import { layerName } from '../utils/Layers';
+import { withArticle } from '../../../shared/utils/Words';
 
 interface ProductionPanelProps {
     isOpen: boolean;
@@ -67,7 +68,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({ isOpen, onClos
                                         ? 'too dark to work: it needs a light within reach'
                                         : crew.length > 0
                                             ? `${crew.map(one => one.name).join(' and ')} work${crew.length === 1 ? 's' : ''} it`
-                                            : `Nobody works it: it needs ${ROLES[def.role].plural.toLowerCase()}`,
+                                            : `it needs ${withArticle(ROLES[def.role].name.toLowerCase())}`,
                                     rate > 0 ? `about ${rate.toFixed(1)} ${def.refines ? 'batches' : 'units'} a day` : null,
                                     fitRate(def, base) < 1
                                         ? `half here: it suits ${def.fits!.map(biome => BIOMES[biome]?.name ?? biome).join(' and ')}`

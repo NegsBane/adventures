@@ -27,6 +27,7 @@ int main(int argc, char** argv) {
     nt::u32 film = 0;
     if (arguments.getU32("film", film)) desc.filmFrom = film, desc.step = 1.0 / 30.0;
     desc.engine.scene.meshes.maxIndices = 3u << 22; // where many landscapes meet, there are many kinds of trees
+    desc.engine.scene.meshes.maxVertices = 7u << 19; // 168 MB: somebody in armor takes 45,000, and in a town there are twenty
 
     adventures::Stage stage;
     stage.script = nt::String(arguments.value("messages").valueOr(nt::StringView()));

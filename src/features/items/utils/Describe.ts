@@ -30,7 +30,7 @@ export const summariseItem = (item: Item, options: DescribeOptions = {}): string
 
     if (item.damage) parts.push(`${item.damage} damage`);
     if (item.damageBonus) parts.push(`+${item.damageBonus} bound`);
-    if (item.armorValue) parts.push(`${item.armorValue} armour`);
+    if (item.armorValue) parts.push(`${item.armorValue} armor`);
 
     parts.push(`${item.weight} lb`);
     if (item.price && options.price !== false) parts.push(formatPrice(item.price));

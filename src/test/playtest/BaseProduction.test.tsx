@@ -133,7 +133,7 @@ it('shows what a base makes and who makes it, brings it in overnight, and lets t
     expect(await table.press(/⚙ Production/, 'open production')).toBe(true);
     await table.settle(/'s production/, 5_000);
     expect(table.shows(/Bryn works it · about \d+\.\d units a day/)).toBe(true);
-    expect(table.shows(/Nobody works it: it needs farmhands/)).toBe(true);
+    expect(table.shows(/it needs a farmhand/)).toBe(true);
     expect(table.shows(/Keep at least/)).toBe(true);
 
     /* Keep at least some Coal for the party. */

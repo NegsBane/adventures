@@ -53,8 +53,10 @@ void Stage::ways(f32 dt) {
         m_guideDue = 1.0f;
         Vec3 at = m_land.middle(m_guideX, m_guideY);
         f32 reach = 0.0f;
-        m_land.door(m_guideX, m_guideY, at, reach); // before the gate of a town or a dungeon
-        m_guide.point(at, max(9.0f, reach + 1.5f));
+        // Before the gate of a town or a dungeon, and until one can go in there: nine meters off one may be at its side wall,
+        // and the light had gone out with no gate in sight
+        const bool gate = m_land.door(m_guideX, m_guideY, at, reach);
+        m_guide.point(at, gate ? max(reach, 2.5f) : 9.0f);
     }
     if (m_guide.leads() && m_guideIn && m_where == Where::Place) {
         i32 x = 0, y = 0;

@@ -122,4 +122,8 @@ describe('leaving a base', () => {
         expect(play(startingLayout().exit).canLeaveHere).toBe(true);
         expect(play({ x: 3, y: 3 }).canLeaveHere).toBe(false);
     });
+
+    it('or from anywhere on land beyond the first tile', () => {
+        expect(play({ x: 200, y: 3 }).canLeaveHere).toBe(true);
+    });
 });

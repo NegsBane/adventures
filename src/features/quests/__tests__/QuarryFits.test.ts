@@ -42,6 +42,19 @@ it('only asks for quarry the named site can field', () => {
     expect(misfits).toEqual([]);
 });
 
+it('pays more the farther from the start of the world the town is, for the same work', () => {
+    const board = (landLevel?: number) => generateQuestsForLocation({
+        rng: createRng('town-1'), locationId: 'loc_city_0_0', locationName: 'Hartwell', partyLevel: 2, landLevel, sites, roster: monsterRoster()
+    });
+    const [home, near, far] = [undefined, 1, 5].map(board);
+    expect(near).toEqual(home);
+    expect(far.map(job => job.title)).toEqual(home.map(job => job.title));
+    far.forEach((job, at) => {
+        expect(job.goldReward / home[at].goldReward).toBeCloseTo(2, 1);
+        expect(job.experienceReward / home[at].experienceReward).toBeCloseTo(2, 1);
+    });
+});
+
 it('names one place for every step of a job that names places', () => {
     const torn = offers.filter(quest => {
         const named = new Set(quest.steps

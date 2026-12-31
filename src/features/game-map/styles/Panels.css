@@ -696,6 +696,13 @@
  * the whole list, every row sharing its columns, so the slots line up down the list however many
  * buttons each row has after them.
  */
+/* A pack row has the room for a long name, on a second line. */
+.pack-row .shop-name,
+.chooser-row .shop-name {
+  white-space: normal;
+  overflow: visible;
+}
+
 .pack-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -1273,10 +1280,16 @@
 
 .quest-step {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 0.4rem;
   font-size: 0.8rem;
   line-height: 1.4;
+}
+
+.quest-step .step-text {
+  flex: 1;
+  min-width: 0;
 }
 
 .quest-step .step-mark {
@@ -1292,6 +1305,9 @@
   text-decoration-thickness: 1px;
 }
 
+/* Gathered, and still to be brought: struck out it read as finished with. */
+.quest-step.done.kept { text-decoration: none; }
+
 .quest-step.done .step-mark { color: var(--color-success, #4a7c3f); }
 
 .quest-step.live {
@@ -1303,7 +1319,10 @@
 
 .quest-step.ahead { color: var(--color-text-secondary); }
 
+/* On a line of its own, under the step: beside it both were three words wide in a narrow panel. */
 .quest-step .step-hint {
+  flex-basis: 100%;
+  padding-left: 1.3rem;
   font-size: 0.72rem;
   font-style: italic;
   color: var(--color-text-muted);
@@ -1402,6 +1421,17 @@
   font-size: 0.75rem;
   color: var(--color-text-muted);
 }
+
+/* What goes out of the packs, before it goes; and that it is carried already. */
+.offer-gives,
+.offer-carried {
+  margin: 0.2rem 0 0.45rem;
+  font-size: 0.8rem;
+  color: var(--color-text);
+}
+
+.offer-carried { color: var(--color-success); }
+.offer-short { color: var(--color-warning); }
 
 /*
  * The guild and the forge, inside the conversation with whoever runs them.
@@ -1580,4 +1610,16 @@
   border-radius: 3px;
   border: 1px solid rgba(0, 0, 0, 0.4);
   vertical-align: middle;
+}
+
+/* What can be done with a visitor, or with a base from afar: buttons side by side, with air between them. */
+.base-visitor-deal > .btn,
+.base-visitor-deal > button,
+.base-overview .npc-service > button {
+  margin: 0 0.5rem 0.5rem 0;
+}
+
+/* A number and what gear and food add to it belong on one line: "+2" stood under the 1 of a narrow box. */
+li.has-tip > strong:has(.from-gear, .from-food) {
+  white-space: nowrap;
 }

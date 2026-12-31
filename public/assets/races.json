@@ -98,7 +98,7 @@
   {
     "id": "ghoul",
     "name": "Ghoul",
-    "description": "A grave-robber out of the Arabian tales, that eats what it digs up and calls travellers off the road",
+    "description": "A grave-robber out of the Arabian tales, that eats what it digs up and calls travelers off the road",
     "category": "Undead",
     "attributeModifiers": {
       "dexterity": 2,
@@ -1148,7 +1148,7 @@
   {
     "id": "cynocephalus",
     "name": "Cynocephalus",
-    "description": "One of the dog-headed men the old travellers put at the far edge of their maps",
+    "description": "One of the dog-headed men the old travelers put at the far edge of their maps",
     "category": "Humanoids",
     "attributeModifiers": {
       "strength": 2,
@@ -1468,7 +1468,7 @@
   {
     "id": "bog_sprite",
     "name": "Bog Sprite",
-    "description": "Leads travellers off the causeway for the fun of it",
+    "description": "Leads travelers off the causeway for the fun of it",
     "category": "Spirits",
     "attributeModifiers": {
       "dexterity": 5,
@@ -1512,7 +1512,7 @@
   {
     "id": "hobgoblin",
     "name": "Hobgoblin",
-    "description": "A goblin of the hearth gone to the bad, in a suit of armour it did not pay for",
+    "description": "A goblin of the hearth gone to the bad, in a suit of armor it did not pay for",
     "category": "Humanoids",
     "attributeModifiers": {
       "strength": 4,
@@ -2956,7 +2956,7 @@
   {
     "id": "leucrotta",
     "name": "Leucrotta",
-    "description": "A hyena-like beast of the bestiaries with a mouth from ear to ear, which calls travellers by name in a human voice",
+    "description": "A hyena-like beast of the bestiaries with a mouth from ear to ear, which calls travelers by name in a human voice",
     "category": "Beasts",
     "attributeModifiers": {
       "strength": 5,
@@ -3263,7 +3263,7 @@
   {
     "id": "empusa",
     "name": "Empusa",
-    "description": "A shape-changing demon of Greek night roads, one leg of bronze and one a donkey’s, who feeds on travellers’ blood",
+    "description": "A shape-changing demon of Greek night roads, one leg of bronze and one a donkey’s, who feeds on travelers’ blood",
     "category": "Demons",
     "attributeModifiers": {
       "strength": 4,
@@ -3426,7 +3426,7 @@
   {
     "id": "leshy",
     "name": "Leshy",
-    "description": "The lord of the Slavic forest, as tall as the trees or as short as the grass as he pleases, who leads travellers round in circles",
+    "description": "The lord of the Slavic forest, as tall as the trees or as short as the grass as he pleases, who leads travelers round in circles",
     "category": "Spirits",
     "attributeModifiers": {
       "strength": 6,
@@ -3499,7 +3499,7 @@
   {
     "id": "puca",
     "name": "Púca",
-    "description": "An Irish hill-spirit that takes the shape of a black horse with goat’s horns and gives night travellers the ride of their lives",
+    "description": "An Irish hill-spirit that takes the shape of a black horse with goat’s horns and gives night travelers the ride of their lives",
     "category": "Spirits",
     "attributeModifiers": {
       "strength": 4,
@@ -3858,7 +3858,7 @@
   {
     "id": "spartoi",
     "name": "Spartoi",
-    "description": "The sown men: armoured warriors who spring up full-grown from dragon’s teeth planted in a furrow",
+    "description": "The sown men: armored warriors who spring up full-grown from dragon’s teeth planted in a furrow",
     "category": "Constructs",
     "attributeModifiers": {
       "strength": 4,
@@ -3880,7 +3880,7 @@
   {
     "id": "redcap",
     "name": "Redcap",
-    "description": "A squat, murderous goblin of the Scottish border towers, who dyes his cap in travellers’ blood and must keep it wet",
+    "description": "A squat, murderous goblin of the Scottish border towers, who dyes his cap in travelers’ blood and must keep it wet",
     "category": "Humanoids",
     "attributeModifiers": {
       "strength": 3,
@@ -3971,7 +3971,7 @@
   {
     "id": "tempestarius",
     "name": "Tempestarius",
-    "description": "A storm-raiser of the Frankish countryside, who calls hail down on a neighbour’s crops and sells the harvest to the cloud-ships of Magonia",
+    "description": "A storm-raiser of the Frankish countryside, who calls hail down on a neighbor’s crops and sells the harvest to the cloud-ships of Magonia",
     "category": "Humanoids",
     "attributeModifiers": {
       "strength": 2,
@@ -4248,7 +4248,7 @@
   {
     "id": "pixie_host",
     "name": "Pixie Host",
-    "description": "A troop of Cornish pixies that lead travellers astray on the moor until they think to turn their coats inside out",
+    "description": "A troop of Cornish pixies that lead travelers astray on the moor until they think to turn their coats inside out",
     "category": "Swarms",
     "attributeModifiers": {
       "strength": 2,
@@ -4610,7 +4610,7 @@
     },
     "specialAbilities": [
       "Undead Immunity",
-      "Bone Armour",
+      "Bone Armor",
       "Crushing Blow"
     ],
     "knownSpells": [
@@ -5689,7 +5689,7 @@
   {
     "id": "nian",
     "name": "Nian",
-    "description": "The horned beast that comes down from the mountains at the turn of the Chinese year to eat the crops, and flees from the colour red and the crack of firecrackers",
+    "description": "The horned beast that comes down from the mountains at the turn of the Chinese year to eat the crops, and flees from the color red and the crack of firecrackers",
     "category": "Beasts",
     "attributeModifiers": {
       "strength": 5,
@@ -5714,7 +5714,7 @@
   {
     "id": "chupacabra",
     "name": "Chupacabra",
-    "description": "The “goat-sucker” of Puerto Rico and Mexico: a grey, spined, hairless thing that leaves goats drained of blood through two neat holes in the neck",
+    "description": "The “goat-sucker” of Puerto Rico and Mexico: a gray, spined, hairless thing that leaves goats drained of blood through two neat holes in the neck",
     "category": "Beasts",
     "attributeModifiers": {
       "strength": 2,
@@ -5781,7 +5781,7 @@
   {
     "id": "giant_vampire_bat",
     "name": "Giant Vampire Bat",
-    "description": "A bat wider across the wings than a man is tall, which lands softly on sleeping cattle — and sleeping travellers — to drink",
+    "description": "A bat wider across the wings than a man is tall, which lands softly on sleeping cattle — and sleeping travelers — to drink",
     "category": "Beasts",
     "attributeModifiers": {
       "strength": 2,
@@ -6481,7 +6481,7 @@
   {
     "id": "yuki_onna",
     "name": "Yuki-Onna",
-    "description": "The snow woman of Japan, white-skinned in a white kimono, who walks the drifts in blizzards and breathes the life out of travellers",
+    "description": "The snow woman of Japan, white-skinned in a white kimono, who walks the drifts in blizzards and breathes the life out of travelers",
     "category": "Spirits",
     "attributeModifiers": {
       "strength": 2,
@@ -6605,7 +6605,7 @@
   {
     "id": "tikbalang",
     "name": "Tikbalang",
-    "description": "A tall, horse-headed spirit of the Philippine forests that leads travellers round in circles; wear your shirt inside out and it loses you",
+    "description": "A tall, horse-headed spirit of the Philippine forests that leads travelers round in circles; wear your shirt inside out and it loses you",
     "category": "Spirits",
     "attributeModifiers": {
       "strength": 5,
@@ -6723,7 +6723,7 @@
   {
     "id": "mothman",
     "name": "Mothman",
-    "description": "A tall grey winged figure with red eyes like headlamps, seen near Point Pleasant, West Virginia, in the months before the bridge fell",
+    "description": "A tall gray winged figure with red eyes like headlamps, seen near Point Pleasant, West Virginia, in the months before the bridge fell",
     "category": "Aberrations",
     "attributeModifiers": {
       "strength": 3,
@@ -6749,7 +6749,7 @@
   {
     "id": "ccoa",
     "name": "Ccoa",
-    "description": "The storm cat of the Quechua: a grey cat with dark stripes whose eyes pour hail onto the crops of those who make it no offerings",
+    "description": "The storm cat of the Quechua: a gray cat with dark stripes whose eyes pour hail onto the crops of those who make it no offerings",
     "category": "Elementals",
     "attributeModifiers": {
       "strength": 4,
@@ -6843,7 +6843,7 @@
   {
     "id": "aswang",
     "name": "Aswang",
-    "description": "The shape-shifting flesh-eater of the Philippines, a neighbour by day and a beast by night, with a long tongue to reach down through the thatch",
+    "description": "The shape-shifting flesh-eater of the Philippines, a neighbor by day and a beast by night, with a long tongue to reach down through the thatch",
     "category": "Vampires",
     "attributeModifiers": {
       "strength": 4,

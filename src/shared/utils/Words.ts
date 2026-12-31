@@ -61,3 +61,10 @@ export const withArticle = (name: string): string => `${/^[aeiou]/i.test(name) ?
 /** *smith, mason and cooper*. */
 export const listed = (names: string[]): string =>
     (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+
+/** The same words, begun like a sentence. */
+export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** *a longsword*, but *wagon tools*: a name that is already many takes no article. */
+export const oneOf = (name: string): string =>
+    (/[^s]s$/i.test(name) ? name : withArticle(name));

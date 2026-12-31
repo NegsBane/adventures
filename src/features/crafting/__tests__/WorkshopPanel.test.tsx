@@ -1,5 +1,5 @@
 /**
- * Weapons, armour and materials on the Crafting tab, through the character sheet.
+ * Weapons, armor and materials on the Crafting tab, through the character sheet.
  */
 
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -28,14 +28,14 @@ afterEach(() => {
 });
 
 describe('the smithy on the Crafting tab', () => {
-    it('offers weapons, armour and materials beside food', async () => {
+    it('offers weapons, armor and materials beside food', async () => {
         const wren = makeCharacter();
         renderSheet(wren, [wren]);
 
         await userEvent.click(screen.getByRole('tab', { name: 'Crafting' }));
         const craft = screen.getByRole('combobox', { name: 'What to craft' });
         expect(within(craft).getAllByRole('option').map(option => option.textContent))
-            .toEqual(['Food', 'Weapons', 'Armour', 'Tools & Gear', 'Potions & Medicine', 'Materials']);
+            .toEqual(['Food', 'Weapons', 'Armor', 'Tools & Gear', 'Potions & Medicine', 'Materials']);
 
         await userEvent.selectOptions(craft, 'weapons');
         expect(screen.getByRole('region', { name: 'Weapons' })).toBeInTheDocument();
@@ -53,7 +53,7 @@ describe('the smithy on the Crafting tab', () => {
 
         await userEvent.click(screen.getByRole('tab', { name: 'Crafting' }));
         await userEvent.selectOptions(screen.getByRole('combobox', { name: 'What to craft' }), 'armour');
-        await userEvent.type(screen.getByRole('searchbox', { name: 'Find in armour' }), 'leather');
+        await userEvent.type(screen.getByRole('searchbox', { name: 'Find in armor' }), 'leather');
         await userEvent.click(screen.getByRole('button', { name: 'Leather Armor' }));
 
         expect(screen.getByText('3 × Leather').closest('li')).toHaveClass('missing');
@@ -71,7 +71,7 @@ describe('the smithy on the Crafting tab', () => {
 
         await userEvent.click(screen.getByRole('tab', { name: 'Crafting' }));
         await userEvent.selectOptions(screen.getByRole('combobox', { name: 'What to craft' }), 'armour');
-        await userEvent.type(screen.getByRole('searchbox', { name: 'Find in armour' }), 'leather');
+        await userEvent.type(screen.getByRole('searchbox', { name: 'Find in armor' }), 'leather');
         await userEvent.click(screen.getByRole('button', { name: 'Leather Armor' }));
 
         const option = screen.getByText('Crude hide scraper').closest('li')!;
@@ -92,7 +92,7 @@ describe('the smithy on the Crafting tab', () => {
 
         await userEvent.click(screen.getByRole('tab', { name: 'Crafting' }));
         await userEvent.selectOptions(screen.getByRole('combobox', { name: 'What to craft' }), 'armour');
-        await userEvent.type(screen.getByRole('searchbox', { name: 'Find in armour' }), 'leather');
+        await userEvent.type(screen.getByRole('searchbox', { name: 'Find in armor' }), 'leather');
         await userEvent.click(screen.getByRole('button', { name: 'Leather Armor' }));
 
         expect(screen.getAllByText(/Leatherworking tools, Wren/)).toHaveLength(1);

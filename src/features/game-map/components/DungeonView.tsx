@@ -44,6 +44,7 @@ import { reliefPictureAt } from '../utils/ReliefPictures';
 import { useElementSize } from '../../../shared';
 import { fitUnbounded, windowAround, TILE_MAX } from '../utils/Viewport';
 import { GainLayer, gainsOnPlace, useGainFloats } from './GainFloats';
+import { counted } from '../../../shared/utils/Words';
 
 /**
  * A cell's drawing where it has one, and its glyph where it does not.
@@ -974,10 +975,13 @@ export const DungeonView: React.FC<DungeonViewProps> = ({
                          * only infer from the arithmetic going wrong.
                          */
                         const nature = character
-                            ? describeTraits(
-                                traitsOf(character),
-                                id => conditionById(id)?.name ?? id
-                            )
+                            ? [
+                                ...(entity?.faction === 'hostile' ? [`Level ${character.level}`] : []),
+                                ...describeTraits(
+                                    traitsOf(character),
+                                    id => conditionById(id)?.name ?? id
+                                )
+                            ]
                             : [];
 
                         /*
@@ -1175,9 +1179,9 @@ export const DungeonView: React.FC<DungeonViewProps> = ({
                                         : burning && !character
                                         ? burning.fuel
                                             ? `${burning.name} — harmless until something`
-                                                + ` lights it, ${burning.rounds} round(s) left`
+                                                + ` lights it, ${counted(burning.rounds, 'round')} left`
                                             : `${burning.name} — ${burning.dice} to anything`
-                                                + ` standing here, ${burning.rounds} round(s) left`
+                                                + ` standing here, ${counted(burning.rounds, 'round')} left`
                                                 + (burning.blocks ? ', and nothing gets through' : '')
                                         : character && person
                                         ? [`${who} — with ${person.name}, ${person.title}`, ...nature].join('\n')

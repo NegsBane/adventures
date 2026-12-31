@@ -560,29 +560,34 @@ export const hasTraits = (traits: Traits): boolean =>
  * into this state; showing only the mechanics would throw away the flavour that makes a troll
  * different from a golem.
  */
-export const describeTraits = (traits: Traits, conditionName?: (id: string) => string): string[] => {
+export const describeTraits = (
+    traits: Traits, conditionName?: (id: string) => string,
+    /** Read about oneself on the character sheet, or about something met: a halfling is no "it". */
+    of: 'someone' | 'creature' = 'creature'
+): string[] => {
     const lines: string[] = [];
+    const own = of === 'someone';
 
     if (traits.regenerates > 0) {
         lines.push(`Closes its wounds: ${traits.regenerates} health back each turn, unless it is burning or corroded.`);
     }
     if (traits.toughness > 0) {
-        lines.push(`Hard-skinned: ${traits.toughness} less from every blow, on top of armour.`);
+        lines.push(`Hard-skinned: ${traits.toughness} less from every blow, on top of armor.`);
     }
     if (traits.packHunting > 0) {
-        lines.push('Fights in a pack: harder to fend off when one of its own is already on you.');
+        lines.push(own ? 'Fights better beside a friend who is already at the same foe.' : 'Fights in a pack: harder to fend off when one of its own is already on you.');
     }
     if (traits.drains > 0) {
-        lines.push(`Feeds: heals for ${Math.round(traits.drains * 100)}% of what it takes out of you.`);
+        lines.push(`Feeds: heals for ${Math.round(traits.drains * 100)}% of ${own ? 'the damage done' : 'what it takes out of you'}.`);
     }
     if (traits.afflicts) {
         const name = conditionName?.(traits.afflicts) ?? traits.afflicts;
-        lines.push(`Its blows leave you ${name.toLowerCase()}.`);
+        lines.push(own ? `Blows leave the one struck ${name.toLowerCase()}.` : `Its blows leave you ${name.toLowerCase()}.`);
     }
-    if (traits.wards > 0) lines.push('Magic slides off it.');
-    if (traits.wards < 0) lines.push('Magic bites it harder than it should.');
-    if (traits.elusive > 0) lines.push('Hard to get a fix on — unless you can sense it without looking.');
-    if (traits.keenSenses) lines.push('Senses that do not depend on seeing: hiding from it does not work.');
+    if (traits.wards > 0) lines.push(own ? 'Hard to work magic on.' : 'Magic slides off it.');
+    if (traits.wards < 0) lines.push(own ? 'Hurt more by magic than others are.' : 'Magic bites it harder than it should.');
+    if (traits.elusive > 0) lines.push(own ? 'Hard to hit: never quite where one looks.' : 'Hard to get a fix on — unless you can sense it without looking.');
+    if (traits.keenSenses) lines.push(own ? 'Notices what hides: senses that need no light.' : 'Senses that do not depend on seeing: hiding from it does not work.');
     if (traits.seesInDark > 0) {
         lines.push(
             `Sees in the dark: makes out ${traits.seesInDark} cells of an unlit floor`
@@ -590,7 +595,7 @@ export const describeTraits = (traits: Traits, conditionName?: (id: string) => s
     }
     if (traits.ignoresTerrain) lines.push('Crosses ground that would hurt anybody else to cross.');
     if (traits.ripostes) {
-        lines.push('Answers a miss: swing at it and miss, and it swings back.');
+        lines.push(own ? 'Answers a miss: whoever swings and misses is struck back.' : 'Answers a miss: swing at it and miss, and it swings back.');
     }
     if (traits.charges > 0) {
         lines.push(`Charges: ${traits.charges} more damage on a blow that followed a run.`);
@@ -599,7 +604,7 @@ export const describeTraits = (traits: Traits, conditionName?: (id: string) => s
         lines.push(`Goes off when it dies: ${traits.burstsOnDeath} to everything beside it.`);
     }
     if (traits.extraAttacks > 0) {
-        lines.push(`Strikes ${traits.extraAttacks} extra time(s) a turn.`);
+        lines.push(`Strikes ${traits.extraAttacks === 1 ? 'once' : `${traits.extraAttacks} times`} more in a turn.`);
     }
     if (traits.summons) {
         lines.push(

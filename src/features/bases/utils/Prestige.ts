@@ -38,6 +38,7 @@
  * Pure.
  */
 
+import { withArticle } from '../../../shared/utils/Words';
 import { Base } from '../types/Base';
 import { RoleId } from '../data/Roles';
 import { tileRecipe, materialChoice } from '../data/TileRecipes';
@@ -185,5 +186,5 @@ export const levelSlots = (base: Base): number => (levelOf(base).level >= HOLDFA
 export const levelRoleRefusal = (base: Base, role: RoleId, name: string): string | null => {
     if (BASIC_ROLES.includes(role) || levelOf(base).level >= OUTPOST) return null;
     const next = BASE_LEVELS[OUTPOST - 1];
-    return `${base.name} is a ${levelOf(base).name}: a ${name} wants an ${next.name} (level ${next.level}, ${next.at} prestige).`;
+    return `${base.name} is ${withArticle(levelOf(base).name)}: ${withArticle(name)} wants an ${next.name} (level ${next.level}, ${next.at} prestige).`;
 };

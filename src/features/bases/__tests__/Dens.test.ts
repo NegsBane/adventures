@@ -29,7 +29,7 @@ import { goodsOf } from '../utils/Goods';
 import {
     BASE_CHUNK_SIZE, BASE_GENERATOR_VERSION, chunkOf, isCleared, layerOf, layersOf, localOf, setTile, tileKey
 } from '../utils/BaseTiles';
-import { baseDangerAt } from '../utils/BaseDanger';
+import { baseDangerAt, baseStartingDanger, fartherOut, landLevelOver } from '../utils/BaseDanger';
 import { materialChoice, tileRecipe } from '../data/TileRecipes';
 
 const founded = (biome = Biome.Forest): Base => {
@@ -202,7 +202,15 @@ describe('the five kinds', () => {
         const [lair] = reach(base, site).opened;
         expect(lair.creatures.length).toBeGreaterThanOrEqual(3);
         expect(lair.creatures.length).toBeLessThanOrEqual(4);
-        expect(lair.creatures[0].monster.level).toBe(Math.max(1, Math.round(site.danger + 1)));
+        expect(lair.creatures[0].monster.level).toBe(Math.max(1, Math.round(site.danger + fartherOut(base) + 1)));
+    });
+
+    it('is never milder than the land its base stands on, by how far that is from the start of the world', () => {
+        const far = { ...founded(), position: { x: 700, y: -12 } };
+        expect(landLevelOver(far)).toBeGreaterThan(baseStartingDanger(far));
+        expect(baseStartingDanger(far) + fartherOut(far)).toBe(landLevelOver(far));
+        /* A base from before bases knew their world goes by what it always did. */
+        expect(fartherOut({ ...far, worldSeed: undefined })).toBe(0);
     });
 
     it('a guardian is one creature, two levels up and half again as hardy', () => {
@@ -210,7 +218,7 @@ describe('the five kinds', () => {
         const site = findSite(base, 0, ofType('guardian'));
         const [guardian] = reach(base, site).opened;
         expect(guardian.creatures).toHaveLength(1);
-        expect(guardian.creatures[0].monster.level).toBe(Math.max(1, Math.round(site.danger + 2)));
+        expect(guardian.creatures[0].monster.level).toBe(Math.max(1, Math.round(site.danger + fartherOut(base) + 2)));
     });
 
     it('a mini-dungeon is three rooms joined by passages, underground, with creatures in every room', () => {

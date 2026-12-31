@@ -15,7 +15,7 @@ import { Room, RoomCell } from '../../../room-editor/types/Room';
 import { Character } from '../../../character-builder/types/Character';
 import { makeCharacter } from '../../../../test/characterFactory';
 import {
-    goalFor, bossTitle, relicItemFor, GoalKind, relicBroughtOut, startingWith
+    goalFor, bossTitle, guardianTitle, relicItemFor, GoalKind, relicBroughtOut, startingWith
 } from '../../../world/utils/DungeonGoals';
 import { monsterRoster } from '../../../character-builder/data/Roster';
 import { bossKey } from '../../utils/Bosses';
@@ -170,10 +170,21 @@ it('waits, rather than finishing, while somebody on the floor has no record yet'
     expect(calls.cleared).not.toHaveBeenCalled();
 });
 
-it('hands over the relic when the bottom has no chest left to open', () => {
+it('has somebody guard the relic when the bottom has no chest, and gives it to nobody at the door', () => {
+    const { location, goal } = dungeonWith('relic');
+    const calls = mount(session(location), [hero()]);
+
+    expect(calls.minted).not.toHaveBeenCalled();
+    expect(calls.bossPlaced).toHaveBeenCalledWith(bossKey(location.id, 1));
+    const made = calls.changed.mock.calls.map(([who]) => who as Character).find(who => who.name === guardianTitle(goal));
+    expect(made).toBeDefined();
+    expect(calls.sessions[calls.sessions.length - 1].mapInstances[0].entities.some(one => one.characterId === made!.id)).toBe(true);
+});
+
+it('hands over the relic when its guardian is no more and there is no chest left to open', () => {
     const { location, goal } = dungeonWith('relic');
     const relic = relicItemFor(location, goal)!;
-    const calls = mount(session(location), [hero()]);
+    const calls = mount(session(location, [HERO], { bossesPlaced: [bossKey(location.id, 1)] }), [hero()]);
 
     expect(calls.minted).toHaveBeenCalledWith(relic);
     const holder = calls.changed.mock.calls.map(([who]) => who as Character)
@@ -181,6 +192,27 @@ it('hands over the relic when the bottom has no chest left to open', () => {
     expect(holder?.inventory.items.some(held => held.itemId === relic.id)).toBe(true);
     /* Found is not finished: the place is finished on the way out with it (`leaveLocation`). */
     expect(calls.cleared).not.toHaveBeenCalled();
+});
+
+it('gives the relic to the party that puts its guardian down, and the spoils of that blow do not take it back', () => {
+    const { location, goal } = dungeonWith('relic');
+    const relic = relicItemFor(location, goal)!;
+    const guardian = { ...makeCharacter({ id: 'boss', name: guardianTitle(goal)! }), currentHealth: 0 };
+    const entities = [HERO, {
+        id: 'entity_boss', characterId: 'boss', position: { x: 3, y: 2 }, roomInstanceId: 'inst_r0', faction: 'hostile' as const
+    }];
+    const known = new Map([hero(), guardian].map(one => [one.id, one]));
+    const cleared = jest.fn();
+    const view = renderHook(() => usePlaySession({
+        session: session(location, entities, { bossesPlaced: [bossKey(location.id, 1)] }),
+        templates: new Map([[ROOM_ID, room()]]), charactersById: known, items: [], live: true,
+        onSessionChange: jest.fn(), onCharacterChange: who => { known.set(who.id, who); }, onLocationCleared: cleared
+    }));
+    known.set('hero', { ...hero() });
+    act(() => view.result.current.defeat('entity_boss', 'entity_hero'));
+    expect(known.get('hero')!.inventory.items.filter(held => held.itemId === relic.id)).toHaveLength(1);
+    /* It is finished on the way out with it. */
+    expect(cleared).not.toHaveBeenCalled();
 });
 
 it('leaves the relic in a chest still waiting to be opened', () => {
@@ -251,9 +283,19 @@ const huntAt = (locationId: string, progress = 0): Quest => ({
     goldReward: 1
 } as unknown as Quest);
 
+/** Whoever guards the relic has been put there already: these are about the others. */
+const guardStands = (location: { id: string }): string[] => [bossKey(location.id, 1)];
+
+it('has the relic guarded in its chest, too', () => {
+    const { location } = dungeonWith('relic');
+    const calls = mount(session(location, [HERO], {}), [hero()], room({ x: 9, y: 9 }));
+    expect(calls.sessions[calls.sessions.length - 1].mapInstances[0].entities.filter(one => one.faction === 'hostile')).toHaveLength(1);
+    expect(calls.bossPlaced).toHaveBeenCalledWith(bossKey(location.id, 1));
+});
+
 it('puts down the quarry a job wants where it sends the party, and once', () => {
     const { location } = dungeonWith('relic');
-    const start = session(location, [HERO], { quests: [huntAt(location.id)] });
+    const start = session(location, [HERO], { quests: [huntAt(location.id)], bossesPlaced: guardStands(location) });
     const calls = mount(start, [hero()], room({ x: 9, y: 9 }));
 
     const placed = calls.sessions[calls.sessions.length - 1].mapInstances[0].entities
@@ -265,7 +307,7 @@ it('puts down the quarry a job wants where it sends the party, and once', () => 
     expect(calls.bossPlaced).toHaveBeenCalledWith(`quarry:quest_hunt:${MAP_ID}`);
 
     const again = mount(
-        session(location, [HERO], { quests: [huntAt(location.id)], bossesPlaced: [`quarry:quest_hunt:${MAP_ID}`] }),
+        session(location, [HERO], { quests: [huntAt(location.id)], bossesPlaced: [`quarry:quest_hunt:${MAP_ID}`, ...guardStands(location)] }),
         [hero()], room({ x: 9, y: 9 }));
     expect(again.sessions).toHaveLength(0);
 });
@@ -277,7 +319,7 @@ it('puts down only what the job still wants, counting what is already there', ()
         id: 'entity_gob', characterId: 'gob', position: { x: 7, y: 7 }, roomInstanceId: 'inst_r0', faction: 'hostile'
     };
     const calls = mount(
-        session(location, [HERO, standing], { quests: [huntAt(location.id, 0)] }),
+        session(location, [HERO, standing], { quests: [huntAt(location.id, 0)], bossesPlaced: guardStands(location) }),
         [hero(), goblin], room({ x: 9, y: 9 }));
 
     const hostiles = calls.sessions[calls.sessions.length - 1].mapInstances[0].entities
@@ -288,7 +330,7 @@ it('puts down only what the job still wants, counting what is already there', ()
 it('leaves a place alone that the job does not name', () => {
     const { location } = dungeonWith('relic');
     const calls = mount(
-        session(location, [HERO], { quests: [huntAt('loc_dungeon_elsewhere')] }),
+        session(location, [HERO], { quests: [huntAt('loc_dungeon_elsewhere')], bossesPlaced: guardStands(location) }),
         [hero()], room({ x: 9, y: 9 }));
 
     expect(calls.sessions).toHaveLength(0);

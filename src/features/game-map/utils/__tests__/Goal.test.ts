@@ -34,7 +34,30 @@ describe('the next goal', () => {
         expect(goal([quest('a', { at: 1, turnInAt: 'guild' })])).toMatchObject({ place: places.yewdale, role: 'guildmaster' });
     });
 
+    it('says that a skill is to be tried, once the party is where that is done', () => {
+        const wards = quest('a', { steps: [{ kind: 'skill', description: 'Read the wards', required: 1, progress: 0, locationId: 'barrow', skillName: 'Arcana', difficulty: 13 }] });
+        const from = (hereId: string | null) => goalOf({ quests: [wards], chosen: null, placeOf: id => places[id] ?? null, standing, hereId }).text;
+        expect(from('barrow')).toBe('Read the wards — Arcana, 65 or better. Click here to try it.');
+        expect(from('yewdale')).toBe('Read the wards — Arcana, 65 or better');
+        expect(from(null)).toBe('Read the wards — Arcana, 65 or better');
+    });
+
     it('names no place where the job names none', () => {
         expect(goal([quest('a', { steps: [{ kind: 'collect', description: 'Gather rope', required: 2, progress: 0 }] })]).place).toBeNull();
+    });
+});
+
+describe('inside a dungeon', () => {
+    const inside = { id: 'barrow', name: 'The Barrow', aim: 'Bring back what is down there' };
+    const there = (quests: Quest[]) => goalOf({ quests, chosen: null, placeOf: id => places[id] ?? null, standing, inside });
+
+    it('is what the place is about, also while a job goes on elsewhere', () => {
+        const own = { questId: null, text: 'The Barrow: Bring back what is down there.', place: null };
+        expect(there([])).toEqual(own);
+        expect(there([quest('a', { steps: [{ kind: 'reach', description: 'Travel to Yewdale', required: 1, progress: 0, locationId: 'yewdale' }] })])).toEqual(own);
+    });
+
+    it('is the job, where that is what brought the party here', () => {
+        expect(there([quest('a')])).toMatchObject({ questId: 'a', place: places.barrow });
     });
 });

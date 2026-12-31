@@ -30,8 +30,8 @@ const named = (name: string): Item => {
 
 describe('camping gear', () => {
     it('recognises the things a camp is made of, and goes in the camping slot', () => {
-        ['Tent (canvas or hide)', 'Bedroll', 'Blanket (wool or fur)', 'Waterskin / Canteen', 'Tinderbox',
-            'Folding stool or camp seat', 'Camouflage netting', 'Tripwire (to detect movement)']
+        ['Tent', 'Bedroll', 'Blanket', 'Waterskin / Canteen', 'Tinderbox',
+            'Folding stool or camp seat', 'Camouflage netting', 'Tripwire']
             .forEach(name => {
                 expect(isCampGear(named(name))).toBe(true);
                 expect(getValidSlotsForItem(named(name))).toContain('camping');
@@ -41,7 +41,7 @@ describe('camping gear', () => {
 
     /** Counted for the whole party: one member's tent and another's bedroll make a better night. */
     it('adds up everybody’s camping slot, and caps it', () => {
-        const tent = named('Tent (canvas or hide)');
+        const tent = named('Tent');
         const bedroll = named('Bedroll');
         const one = makeCharacter({ id: 'a', equipment: { camping: tent.id } });
         const two = makeCharacter({ id: 'b', equipment: { camping: bedroll.id } });
@@ -52,24 +52,24 @@ describe('camping gear', () => {
         expect(camp.from).toEqual([tent.name, bedroll.name]);
 
         const many = Array.from({ length: 8 }, (_, i) =>
-            makeCharacter({ id: `m${i}`, equipment: { camping: named(i % 2 ? 'Camouflage netting' : 'Tent (canvas or hide)').id } }));
+            makeCharacter({ id: `m${i}`, equipment: { camping: named(i % 2 ? 'Camouflage netting' : 'Tent').id } }));
         expect(partyCamp(many, ALL_ITEMS).rest).toBe(MAX_CAMP_REST);
         expect(partyCamp(many, ALL_ITEMS).watch).toBe(MAX_CAMP_WATCH);
     });
 
     it('counts only what is in the slot, not what is in the pack', () => {
-        const packed = makeCharacter({ inventoryItems: [{ itemId: named('Tent (canvas or hide)').id, quantity: 1 }] });
+        const packed = makeCharacter({ inventoryItems: [{ itemId: named('Tent').id, quantity: 1 }] });
         expect(partyCamp([packed], ALL_ITEMS).from).toEqual([]);
     });
 
     it('says what it does', () => {
-        expect(describeCampGear(named('Tent (canvas or hide)'))).toMatch(/\+10% health back, 10% less chance/);
+        expect(describeCampGear(named('Tent'))).toMatch(/\+10% health back, 10% less chance/);
     });
 });
 
 describe('stealth gear', () => {
     it('gives the hood, the slippers and the cloak a stealth', () => {
-        expect(itemStealth(named('Black cloth / Hood (stealth wear)'))).toBe(2);
+        expect(itemStealth(named('Black cloth / Hood'))).toBe(2);
         expect(itemStealth(named('Silk Slippers'))).toBe(2);
         expect(itemStealth(named("Traveler's cloak / Hood"))).toBe(1);
         expect(itemStealth(named('Longsword'))).toBe(0);
@@ -77,8 +77,8 @@ describe('stealth gear', () => {
 
     /** Asked for: the hood goes in the tool slot, the slippers on the feet with armour. */
     it('wears each where it belongs', () => {
-        expect(getValidSlotsForItem(named('Black cloth / Hood (stealth wear)'))).toEqual(['utility']);
-        expect(toolBonusFor(named('Black cloth / Hood (stealth wear)'), 'stealth')).toBe(2);
+        expect(getValidSlotsForItem(named('Black cloth / Hood'))).toEqual(['utility']);
+        expect(toolBonusFor(named('Black cloth / Hood'), 'stealth')).toBe(2);
         expect(getValidSlotsForItem(named('Silk Slippers'))).toEqual(['feet']);
         expect(named('Silk Slippers').armorValue).toBeGreaterThan(0);
         expect(getValidSlotsForItem(named('Bandana / Mask / Scarf'))).toEqual(['head']);
@@ -86,7 +86,7 @@ describe('stealth gear', () => {
 
     /** More members dressed for it is better: party stealth is a sum, not the worst. */
     it('adds up what the whole party has on', () => {
-        const hood = named('Black cloth / Hood (stealth wear)');
+        const hood = named('Black cloth / Hood');
         const slippers = named('Silk Slippers');
         const scout = makeCharacter({ id: 's', equipment: { utility: hood.id, feet: slippers.id } });
         const friend = makeCharacter({ id: 'f', equipment: { utility: hood.id } });
@@ -106,7 +106,7 @@ describe('stealth gear', () => {
         const plain = makeCharacter({ id: 'plain' });
         const dressed = makeCharacter({
             id: 'dressed',
-            equipment: { utility: named('Black cloth / Hood (stealth wear)').id, feet: named('Silk Slippers').id }
+            equipment: { utility: named('Black cloth / Hood').id, feet: named('Silk Slippers').id }
         });
         expect(concealmentOf(dressed, ALL_ITEMS) - concealmentOf(plain, ALL_ITEMS)).toBe(MAX_WORN_CONCEALMENT);
     });
@@ -114,7 +114,7 @@ describe('stealth gear', () => {
 
 describe('social items', () => {
     it('go in the social slot', () => {
-        ['Signet ring (non-magical)', 'Musical instrument (lute, flute, etc.)', 'Dice / Playing cards', 'Perfume vial (rare)']
+        ['Signet ring', 'Musical instrument', 'Dice / Playing cards', 'Perfume vial']
             .forEach(name => {
                 expect(isSocialItem(named(name))).toBe(true);
                 expect(getValidSlotsForItem(named(name))).toEqual(['social']);
@@ -122,15 +122,15 @@ describe('social items', () => {
     });
 
     it('help only the skills they suit, a little', () => {
-        expect(socialBonusFor(named('Musical instrument (lute, flute, etc.)'), 'performance')).toBe(3);
-        expect(socialBonusFor(named('Musical instrument (lute, flute, etc.)'), 'persuasion')).toBe(0);
-        const perfume = named('Perfume vial (rare)');
+        expect(socialBonusFor(named('Musical instrument'), 'performance')).toBe(3);
+        expect(socialBonusFor(named('Musical instrument'), 'persuasion')).toBe(0);
+        const perfume = named('Perfume vial');
         expect(['persuasion', 'deception', 'performance'].map(skill => socialBonusFor(perfume, skill))).toEqual([1, 1, 1]);
     });
 
     /** Said as a reason when the check is made, like a tool on the belt. */
     it('counts in a check, with its own reason', () => {
-        const ring = named('Signet ring (non-magical)');
+        const ring = named('Signet ring');
         const envoy = makeCharacter({ equipment: { social: ring.id } });
 
         const social = socialWornBy(envoy, 'persuasion', ALL_ITEMS);
@@ -141,7 +141,7 @@ describe('social items', () => {
     });
 
     it('counts when a job asks for the skill', () => {
-        const envoy = makeCharacter({ equipment: { social: named('Signet ring (non-magical)').id } });
+        const envoy = makeCharacter({ equipment: { social: named('Signet ring').id } });
         expect(questCheckBonus(envoy, 'persuasion', ALL_ITEMS) - questCheckBonus(envoy, 'persuasion')).toBe(2);
     });
 });
@@ -168,25 +168,25 @@ describe('medical kits and the nightrunner’s kit', () => {
 
 describe('belt tools for traps, cooking and gathering', () => {
     it('makes the pole, the bearings and the marbles trap tools, and nothing else', () => {
-        expect(toolBonusFor(named('10-foot pole (trap checking)'), 'traps')).toBe(3);
-        expect(toolBonusFor(named('Ball bearings (detect slants/traps)'), 'traps')).toBe(2);
-        expect(toolBonusFor(named('Glass marbles (for checking slopes)'), 'traps')).toBe(1);
-        expect(toolBonusFor(named('10-foot pole (trap checking)'), 'investigation')).toBe(0);
-        expect(getValidSlotsForItem(named('10-foot pole (trap checking)'))).toEqual(['utility']);
+        expect(toolBonusFor(named('10-foot pole'), 'traps')).toBe(3);
+        expect(toolBonusFor(named('Ball bearings'), 'traps')).toBe(2);
+        expect(toolBonusFor(named('Glass marbles'), 'traps')).toBe(1);
+        expect(toolBonusFor(named('10-foot pole'), 'investigation')).toBe(0);
+        expect(getValidSlotsForItem(named('10-foot pole'))).toEqual(['utility']);
     });
 
     it('makes meat hooks help cooking and an animal call help gathering, on the belt', () => {
         expect(toolBonusFor(named('Meat hooks'), 'cooking')).toBe(2);
-        expect(toolBonusFor(named('Animal call (bird, deer, etc.)'), 'gathering')).toBe(2);
+        expect(toolBonusFor(named('Animal call'), 'gathering')).toBe(2);
         expect(getValidSlotsForItem(named('Meat hooks'))).toEqual(['utility']);
-        expect(getValidSlotsForItem(named('Animal call (bird, deer, etc.)'))).toEqual(['utility']);
+        expect(getValidSlotsForItem(named('Animal call'))).toEqual(['utility']);
     });
 });
 
 describe('what those tools and carts do', () => {
     it('lets the best trap tool in the party count toward noticing a trap', () => {
-        const prodder = makeCharacter({ id: 'p', equipment: { utility: named('10-foot pole (trap checking)').id } });
-        const roller = makeCharacter({ id: 'r', equipment: { utility: named('Glass marbles (for checking slopes)').id } });
+        const prodder = makeCharacter({ id: 'p', equipment: { utility: named('10-foot pole').id } });
+        const roller = makeCharacter({ id: 'r', equipment: { utility: named('Glass marbles').id } });
         expect(trapSenseOf([roller, prodder], ALL_ITEMS)).toBe(3);
         expect(trapSenseOf([makeCharacter()], ALL_ITEMS)).toBe(0);
     });
@@ -204,7 +204,7 @@ describe('what those tools and carts do', () => {
         const hunter = makeCharacter({ attributes: { intuition: 2 }, equipment: { gathering: knife.id } });
         const calling = makeCharacter({
             attributes: { intuition: 2 },
-            equipment: { gathering: knife.id, utility: named('Animal call (bird, deer, etc.)').id }
+            equipment: { gathering: knife.id, utility: named('Animal call').id }
         });
         expect(gatherChance(calling, trail, ALL_ITEMS)).toBeGreaterThan(gatherChance(hunter, trail, ALL_ITEMS));
     });
@@ -220,7 +220,7 @@ describe('what those tools and carts do', () => {
 });
 
 describe('exploration gear', () => {
-    const EXPLORING = ['Compass (rare/expensive in low-tech worlds)', 'Chalk (marking walls or floors)',
+    const EXPLORING = ['Compass', 'Chalk',
         'Notebook or field journal', 'Snowshoes / Crampons'];
 
     it('goes in the exploration slot', () => {
@@ -233,7 +233,7 @@ describe('exploration gear', () => {
 
     /** Like stealth: everybody's slot, added — on top of a small chance anybody has. */
     it('adds up the whole party’s chance to escape, from a small base, to a cap', () => {
-        const compass = named('Compass (rare/expensive in low-tech worlds)');
+        const compass = named('Compass');
         const journal = named('Notebook or field journal');
         expect(partyEscape([makeCharacter()], ALL_ITEMS)).toBe(BASE_ESCAPE);
         expect(partyEscape([], ALL_ITEMS)).toBe(0);
@@ -247,7 +247,7 @@ describe('exploration gear', () => {
     });
 
     it('counts only what is in the slot, not what is in the pack', () => {
-        const packed = makeCharacter({ inventoryItems: [{ itemId: named('Compass (rare/expensive in low-tech worlds)').id, quantity: 1 }] });
+        const packed = makeCharacter({ inventoryItems: [{ itemId: named('Compass').id, quantity: 1 }] });
         expect(partyEscape([packed], ALL_ITEMS)).toBe(BASE_ESCAPE);
     });
 });

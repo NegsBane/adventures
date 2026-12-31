@@ -71,7 +71,7 @@ const pause = (ms: number) => act(async () => { await new Promise(resolve => set
 
 it('opens a den by clearing into it, keeps its creatures between visits, and clears it once they are down', async () => {
     const tile = foundingTile();
-    const tools = ['Hatchet', 'Pickaxe / Mattock', 'Shovel (folding or full-sized)', 'Crowbar']
+    const tools = ['Hatchet', 'Pickaxe / Mattock', 'Folding shovel', 'Crowbar']
         .map(name => ALL_ITEMS.find(item => item.name === name)!.id);
     const hero = {
         ...CharacterStorage.createBaseCharacter('Wren', 'user', 'human', 'fighter', 'soldier', 'local_hero', 'human_warrior'),

@@ -39,7 +39,7 @@ export const CAMP_KINDS: CampKind[] = [
     { id: 'tent', words: /\btent\b/i, rest: 0.1, watch: 0.1, label: 'A roof, and walls nothing sees through.' },
     { id: 'bedroll', words: /bedroll|blanket roll/i, rest: 0.08, watch: 0, label: 'Off the ground, and warm.' },
     { id: 'mat', words: /bed mat|sleeping pad/i, rest: 0.05, watch: 0, label: 'Off the ground, at least.' },
-    { id: 'blanket', words: /^blanket \(/i, rest: 0.05, watch: 0, label: 'Warm.' },
+    { id: 'blanket', words: /^(fine )?blanket$/i, rest: 0.05, watch: 0, label: 'Warm.' },
     { id: 'seat', words: /folding stool|camp seat/i, rest: 0.03, watch: 0, label: 'Somewhere to sit that is not a root.' },
     { id: 'fire', words: /tinderbox|flint and steel/i, rest: 0.04, watch: 0, label: 'A fire lit quickly, even in the wet.' },
     { id: 'water', words: /waterskin|canteen|water purifier|raincatcher/i, rest: 0.03, watch: 0, label: 'Clean water by the fire.' },

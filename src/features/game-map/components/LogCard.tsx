@@ -36,8 +36,8 @@ export const LogCard: React.FC<LogCardProps> = ({ lines }) => {
                     type="button"
                     className="panel-flyout-control"
                     aria-expanded={!minimised}
-                    aria-label={minimised ? 'Show the whole log' : 'Minimise the log'}
-                    title={minimised ? 'Show the whole log' : 'Minimise: the newest line only'}
+                    aria-label={minimised ? 'Show the whole log' : 'Minimize the log'}
+                    title={minimised ? 'Show the whole log' : 'Minimize: the newest line only'}
                     onClick={() => setMinimised(!minimised)}
                 >
                     {minimised ? '▴' : '▾'}

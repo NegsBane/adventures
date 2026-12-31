@@ -2,6 +2,7 @@
 
 #include <Nothonics/Characters/Folk.h>
 #include <Nothonics/Characters/Leader.h>
+#include <Nothonics/Characters/Towed.h>
 #include <Nothonics/Core/Json.h>
 #include <Nothonics/Packs/Basics/Spells.h>
 #include <Nothonics/Packs/Medieval/Armory.h>
@@ -58,6 +59,8 @@ private:
         characters::Fighter fighter;
         characters::Creature creature;
         characters::Mount mount;
+        characters::Towed towed; // the wagon behind it, and what is drawn of that
+        runtime::Entity wagon;
         u32 member = 0;          // 0: an animal to ride
         Spell spell;
         bool talks = false;
@@ -90,7 +93,8 @@ private:
     void land(const JsonValue& m);
     void chunk(const JsonValue& m);
     void party(const JsonValue& m);
-    void sail(bool out, u32 luck = 0);
+    static packs::seafaring::ShipKind boatOf(StringView id);
+    void sail(bool out, u32 luck = 0, packs::seafaring::ShipKind kind = packs::seafaring::ShipKind::GreatShip);
     void sky(const JsonValue& m);
     void daylight();             // the light of the clock's hour, on everything under the sky
     void shelter(f32 dt);
@@ -101,6 +105,8 @@ private:
     void remove(StringView id);
     Vec3 spotFor(const JsonValue& m, u32 crowd);
     Vec3 aroundLeader(u32 index, f32 far);
+    bool roomAt(Vec3 ground) const;
+    bool seenFrom(Vec3 from, Vec3 ground) const;
     Look& lookOf(const JsonValue& m);
     void make(Look& look);
     void unspot(StringView id);
@@ -211,6 +217,7 @@ private:
     UniquePtr<packs::seafaring::ShipKit> m_shipKit;
     packs::seafaring::Voyage m_voyage;
     u32 m_shipVersion = 0, m_shipLuck = 0;
+    packs::seafaring::ShipKind m_shipKind = packs::seafaring::ShipKind::GreatShip;
     bool m_embarks = false; // as soon as the ship has been loaded
     characters::Fray m_fray;
     characters::Leader m_leader;
@@ -233,10 +240,11 @@ private:
     bool m_knowsRoof = false; // since the last arrival
     packs::places::DayClock m_clock;    // the hour of the sky: it glides to the one the app has said
     packs::places::Daylight m_daylight; // what that looks like, under an open sky
-    f32 m_dull = 0.0f;                  // 1: clouds hide the sun
+    f32 m_dull = 0.0f;                  // 1: clouds hide the sun, 2: those of a storm
     f32 m_cloudsWarm = -1.0f;           // the color of the horizon that the clouds were painted with. -1: there are none
     bool m_metered = false;      // for scripts: the log says how bright each picture is
     static constexpr f32 kOpens = 8.0f;  // stops: so far beyond what the open day needs the eye opens in a house
+    static constexpr f32 kGreySky = 0.45f; // how bright clouds look, of what they light
     f32 m_dark = 0.0f;
     f32 m_white = 0.0f, m_whiteTo = 0.0f, m_frost = 0.0f, m_frostTo = 0.0f; // snow on the ground and on what grows: as it is shown, and where it is going
     render::EffectDesc m_blood, m_clash, m_glitter, m_heal;
@@ -246,13 +254,14 @@ private:
     input::Action* m_turn = nullptr;
     input::Action* m_buttons[14] = {};
     Vec2 m_helm{};
-    bool m_crouches = false, m_paused = false, m_captured = false, m_wantsMouse = false, m_ownRules = false, m_ready = false, m_curtain = false;
+    bool m_crouches = false, m_paused = false, m_captured = false, m_wantsMouse = false, m_ownRules = false, m_ready = false, m_curtain = false, m_watched = false;
     render::AdaptiveScale m_scale{{.slow = 1.0f / 42.0f, .least = 0.6f}}; // of the picture, for slow computers
     u32 m_left = 0;       // what of a new place is on its way, as last said
     u32 m_settled = 0;    // frames in a row for which the one who is led has been there, with nothing else on its way
     static constexpr u32 kSettled = 4, kHaste = 5; // frames for the camera to be behind them; more of the country in a frame behind the curtain
     f32 m_arriving = 0.0f; // seconds since it was built
     f32 m_sensitivity = 1.0f, m_sinceReport = 0.0f;
+    f32 m_since = 0.0f; // s, since the mouse was taken
     bool m_inverted = false;
     Vec3 m_asked{};              // what asked for a turn in this frame: the mouse in counts, the stick and touch in radians
     f32 m_yawSeen = 0.0f;        // of the camera in the frame before: a turn that is too fast for a hand goes into the log

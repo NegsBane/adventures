@@ -176,6 +176,23 @@ export const spellToThrow = (who: Character, free = false): Spell | null => cast
     .filter(spell => isThrown(spell) && hurts(spell) && affords(who, spell) && (!free || spell.focus === 0))
     .sort((a, b) => b.focus - a.focus)[0] ?? null;
 
+/** How much health a single foe has to have left for a dear spell to be worth it. */
+const STRONG = 22;
+/** How near to each other two foes stand to be a group, and how near all of it has to be, in cells. */
+const TOGETHER = 2;
+const IN_REACH = 9;
+
+/**
+ * Whether a companion should spend focus on a spell now, instead of what costs nothing: on two foes who
+ * stand together, or on one who is strong. One druid ended nearly every fight with a Fireball, also
+ * against a single rat, and often sent one more when the last foe was down already.
+ */
+export const worthDear = (from: [number, number] | undefined, foes: Array<{ at: [number, number] | undefined; health: number; boss?: boolean }>): boolean => {
+    const near = foes.filter(one => one.health > 0 && one.at && (!from || Math.hypot(one.at[0] - from[0], one.at[1] - from[1]) <= IN_REACH));
+    return near.some((one, index) => one.boss === true || one.health >= STRONG
+        || near.some((other, at) => at !== index && Math.max(Math.abs(other.at![0] - one.at![0]), Math.abs(other.at![1] - one.at![1])) <= TOGETHER));
+};
+
 /** What somebody breathes or lets loose around them, if they have such a thing and can pay for it: the strongest. */
 export const spellOutward = (who: Character): Spell | null => castableSpellsFor(who)
     .filter(spell => isOutward(spell) && affords(who, spell))

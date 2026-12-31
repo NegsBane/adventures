@@ -27,6 +27,7 @@ import { BACKGROUNDS } from '../../character-builder/data/Backgrounds';
 import { Price } from '../../items/types/Item';
 import { Rng } from '../../../shared/utils/Rng';
 import { sexOfName } from '../../game-map/data/Names';
+import { withBestWeapon } from '../../character-builder/utils/StartingEquipment';
 
 const HIRE_NAMES = [
     'Bram', 'Edda', 'Corwin', 'Maerwyn', 'Halvard', 'Ysolde', 'Rurik', 'Nesta',
@@ -110,6 +111,7 @@ export const generateHire = (rng: Rng, level = 1): HireOffer => {
 
     /* Levelled properly, not labelled — see `advanceToLevel`. */
     advanceToLevel(character, level);
+    withBestWeapon(character);
     character.lifeEvent = generateLifeEvent(rng.derive('life'));
 
     return { character, cost: costForLevel(character.level), key: '' };

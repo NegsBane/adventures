@@ -13,10 +13,14 @@
  * reverses the charter's old *horizontal, not vertical* rule, at the user's request: a
  * Rare Longsword is a better Longsword. The ceiling keeps it honest — nothing finer than
  * Uncommon at difficulty 1.
+ *
+ * Since 2026-12-31 it grows with the level of the monsters around it, at half their pace
+ * (`rollBonus`), and a dungeon's boss may leave something as good as the boss itself
+ * (`rollBossPrize`).
  */
 
 import { Item, ItemCategory } from '../../items/types/Item';
-import { chooseTiered } from '../../items/utils/Tiers';
+import { chooseTiered, isPlain, withPlus } from '../../items/utils/Tiers';
 import { Rng } from '../../../shared/utils/Rng';
 
 /** Categories a defeated monster can drop, with relative weights. */
@@ -41,6 +45,14 @@ const CHEST_WEIGHTS: Array<{ category: ItemCategory; weight: number }> = [
     { category: 'Exploration Tools', weight: 2 },
     { category: 'Intrusion Tools', weight: 1 },
     { category: 'Crafting Tools', weight: 1 }
+];
+
+/** What somebody great leaves behind: a giant fell for a splint and a blanket roll. */
+const GREAT_WEIGHTS: Array<{ category: ItemCategory; weight: number }> = [
+    { category: 'Weapon', weight: 4 },
+    { category: 'Armor', weight: 4 },
+    { category: 'Trade Goods', weight: 3 },
+    { category: 'Medical Supplies', weight: 1 }
 ];
 
 const pickFromCategories = (
@@ -85,24 +97,42 @@ export const rollMonsterDrops = (options: {
     monsterLevel?: number;
     /** The roster's `race.category`. */
     category?: string;
+    /** One nobody fells for nothing: always leaves something, whatever its kind (`Might.isGreat`). */
+    certain?: boolean;
 }): Item[] => {
-    const { rng, catalog, monsterLevel = 1, category } = options;
+    const { rng, catalog, monsterLevel = 1, category, certain = false } = options;
     if (catalog.length === 0) return [];
-    if (category !== undefined && COIN_BY_CATEGORY[category] === 0) return [];
+    if (!certain && category !== undefined && COIN_BY_CATEGORY[category] === 0) return [];
 
     // 55% at level 1, rising slowly, capped so drops never become guaranteed.
     const dropChance = Math.min(0.85, 0.55 + (monsterLevel - 1) * 0.03);
-    if (!rng.bool(dropChance)) return [];
+    if (!rng.bool(dropChance) && !certain) return [];
 
-    const count = rng.int(1, monsterLevel >= 5 ? 2 : 1);
+    const count = rng.int(1, monsterLevel >= 5 || certain ? 2 : 1);
     const drops: Item[] = [];
 
     for (let i = 0; i < count; i++) {
-        const item = pickFromCategories(rng.derive(`drop:${i}`), catalog, MONSTER_DROP_WEIGHTS, monsterLevel);
+        /* And what it had is better than its level says: whoever wants it has to get past it. */
+        const item = pickFromCategories(
+            rng.derive(`drop:${i}`), catalog, certain ? GREAT_WEIGHTS : MONSTER_DROP_WEIGHTS, monsterLevel + (certain ? 3 : 0));
         if (item) drops.push(item);
     }
 
     return drops;
+};
+
+/** How often a dungeon's boss leaves something as good as itself. */
+export const PRIZE_CHANCE = 1 / 3;
+
+/**
+ * What the boss of a dungeon may leave besides: a weapon or a piece of armor with a bonus of the boss's own
+ * level, twice what anything else down there has. It is why one goes to the bottom, and not only to the third floor.
+ */
+export const rollBossPrize = (options: { rng: Rng; catalog: Item[]; level: number }): Item | null => {
+    const { rng, catalog, level } = options;
+    if (!rng.derive('prize').bool(PRIZE_CHANCE)) return null;
+    const pool = catalog.filter(item => (item.category === 'Weapon' || item.category === 'Armor') && isPlain(item) && !item.wearsOut);
+    return pool.length > 0 ? withPlus(catalog, rng.derive('prize-kind').pick(pool), level) : null;
 };
 
 /**
@@ -197,6 +227,14 @@ export const rollChestContents = (options: {
 
     return contents;
 };
+
+/**
+ * The money in a chest below the ground, in copper: one to three gold for each point of its difficulty.
+ *
+ * A lock that took two people a quarter of an hour had one gold coin and a stick of chalk behind it.
+ */
+export const rollChestCoin = (options: { rng: Rng; difficulty?: number }): number =>
+    Math.round(Math.max(1, options.difficulty ?? 1) * options.rng.derive('chest-coin').int(100, 300));
 
 /**
  * Resolve a `random_item_spot` marker: a single ordinary item lying on the floor.

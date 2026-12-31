@@ -274,7 +274,7 @@
   {
     "id": "role:armourer",
     "kind": "role",
-    "title": "the armourer",
+    "title": "the armorer",
     "lines": [
       "That harness you have on has been mended by somebody who was guessing.",
       "Fitted, or it is worse than nothing. I will not sell you fitted-enough.",
@@ -518,7 +518,7 @@
     "lines": [
       "The furnace has not been out in nine years. If it goes out I start again.",
       "Everything here was sand, and half of it will be sand again by Thursday.",
-      "Do not touch. It is the same colour hot and cold."
+      "Do not touch. It is the same color hot and cold."
     ]
   },
   {
@@ -527,7 +527,7 @@
     "title": "the dyer",
     "lines": [
       "Blue is dear because blue is difficult. That is the entire explanation.",
-      "My hands have been this colour since I was nine.",
+      "My hands have been this color since I was nine.",
       "Downstream of me they complain and upstream of me they do not. Tell the reeve."
     ]
   },
@@ -916,7 +916,7 @@
     "kind": "role",
     "title": "the herbalist",
     "lines": [
-      "Laid out by property, not by colour. Colour is how people poison themselves.",
+      "Laid out by property, not by color. Color is how people poison themselves.",
       "Two of those beds are fenced and I am not going to explain which two.",
       "Cut before flowering or you may as well cut hay."
     ]
@@ -956,7 +956,7 @@
     "kind": "role",
     "title": "the farrier",
     "lines": [
-      "Shoes. Only shoes. The smith is four doors down for anything else.",
+      "Shoes first. Whatever else is iron comes after, if you can wait.",
       "Bring her round in the morning when she is calm. Afternoon she is not.",
       "A shoe lasts six weeks on that road. Less if you keep to the stones."
     ]

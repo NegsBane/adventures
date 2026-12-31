@@ -19,4 +19,4 @@ export { LiveFigure } from './components/LiveFigure';
 export { useGuide } from './hooks/useGuide';
 export { MANY_DAYS, PlayedBefore } from './hooks/PlayedBefore';
 export { legTo, OPEN_COUNTRY } from './utils/Guide';
-export { stageOver } from './utils/Stage';
+export { goOn, stageOver } from './utils/Stage';

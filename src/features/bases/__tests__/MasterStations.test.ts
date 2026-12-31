@@ -25,7 +25,11 @@ describe('Master stations', () => {
             const fine = materialChoice(recipe, 'fine')!;
             const master = materialChoice(recipe, 'master')!;
             expect(master.stationTier).toBe(MASTER_TIER);
-            expect(master.consumes).toEqual([...fine.consumes, ...MASTER_EXTRA.map(([item, count]) => ({ item, count }))]);
+            const wanted = new Map(fine.consumes.map(({ item, count }) => [item, count]));
+            MASTER_EXTRA.forEach(([item, count]) => wanted.set(item, (wanted.get(item) ?? 0) + count));
+            /* One line for each material, however many reasons there are to want it. */
+            expect(new Map(master.consumes.map(({ item, count }) => [item, count]))).toEqual(wanted);
+            expect(master.consumes).toHaveLength(wanted.size);
             expect(master.station).toBe(fine.station);
             expect(stationTierFor(master)).toBe(2);
         });

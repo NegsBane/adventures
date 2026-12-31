@@ -33,7 +33,8 @@ export interface ContextTab {
     label: string;
     /** Optional count shown alongside the label — unread work, people waiting. */
     count?: number;
-    render: () => React.ReactNode;
+    /** `close`: for a card that has done what it was opened for. A pinned one stays. */
+    render: (close: () => void) => React.ReactNode;
 }
 
 interface PanelMenuProps {
@@ -186,7 +187,7 @@ export const PanelMenu: React.FC<PanelMenuProps> = ({ tabs, wanted = null }) => 
                                     </button>
                                 </header>
                                 <div className="panel-flyout-body context-body">
-                                    {tab.render()}
+                                    {tab.render(() => { if (!pinned.includes(tab.id)) close(tab.id); })}
                                 </div>
                             </section>
                         );

@@ -81,7 +81,7 @@ const kindAt = (map: MapInstance, grid: MapGrid, worked: Set<string>, at: Positi
 const SHUT = new Set(['wall', 'rock', 'void', 'mist', 'door', 'portcullis', 'cliff', 'window', 'statue', 'tree']);
 
 /** What lies under snow. Water stays water: whoever could not cross it still cannot. */
-const SNOWED = new Set(['grass', 'flowers']);
+const SNOWED = new Set(['grass', 'flowers', 'sand']);
 
 export const layoutOf = (map: MapInstance, templates: Map<string, Room>, snowed = false): Layout => {
     const grid = buildMapGrid(map, templates);
@@ -195,6 +195,9 @@ const dressed = (map: MapInstance, layout: Layout): string[] => {
     return kinds;
 };
 
+/** Added to where a base's map begins, so that no base begins at 0, 0: that says that a place does not grow. */
+const BASE_FAR = 4096;
+
 /**
  * `country`: what lies around the place on the map (`Country.ts`). Under the sky the stage shows it beyond the last
  * houses, out to the horizon; without it the country is like the ground the place stands on.
@@ -223,6 +226,8 @@ export const placeOrder = (map: MapInstance, layout: Layout, start: Position, sk
         h: layout.height,
         inside: !openToSky(map),
         seed: hashSeed(map.id) % 100000,
+        /* A base grows, to the west and north too: told where it lies, its houses keep their doors and roofs. */
+        ...(map.id.startsWith('basemap_') ? { origin: [layout.minX - BASE_FAR, layout.minY - BASE_FAR] } : {}),
         legend,
         cells,
         ...(unders ? { under: runsOf(unders) } : {}),
@@ -327,9 +332,18 @@ export const marksOrder = (layout: Pick<Layout, 'minX' | 'minY'>, marks: GroundM
 /** Whether a place lies under the open sky: in three dimensions a roof is something one looks at. */
 export const openToSky = (map: MapInstance): boolean => !isUnderground(map);
 
-/** Which way to look on arriving: where there is most room, and not at the wall one came through. */
+/** A camp for the night is this small: there one looks at the fire. A base has one too, and more to see. */
+const CAMP_WIDTH = 30;
+
+/** Which way to look on arriving: at the fire of a camp; else where there is most room, and not at the wall one came through. */
 export const facing = (layout: Layout, from: Position): number => {
     const [x, y] = toStage(layout, from);
+    if (layout.width <= CAMP_WIDTH) {
+        const fire = layout.kinds.indexOf('campfire');
+        const [dx, dy] = [fire % layout.width - x, Math.floor(fire / layout.width) - y];
+        /* All six stood with their backs to it, because behind them the meadow went on for longer. */
+        if (fire >= 0 && Math.max(Math.abs(dx), Math.abs(dy)) <= 5 && (dx !== 0 || dy !== 0)) return Math.atan2(-dx, -dy);
+    }
     const room = (dx: number, dy: number): number => {
         let far = 0;
         for (let i = 1; i <= 12; i++) {

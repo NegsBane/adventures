@@ -20,6 +20,7 @@ import { Modal } from '../../../shared/components';
 import { EnemyPace } from './PlayView';
 import { ThemeChoice } from '../../../shared/utils/Theme';
 import { DefeatRule } from '../types/GameSession';
+import { DEFEAT_RULES } from '../data/DefeatRules';
 import { LiveSettings } from '../../live-world';
 import { APP_VERSION, OTHER_VERSION, VERSION_ONE } from '../../../shared/config/version';
 
@@ -62,11 +63,6 @@ const STYLES: Array<{ value: LiveSettings['style']; label: string }> = [
     { value: 'anime', label: 'Anime' },
     { value: 'pixelArt', label: 'Pixel Art' },
     { value: 'realistic', label: 'Realistic' }
-];
-
-const DEFEAT_RULES: Array<{ value: DefeatRule; label: string }> = [
-    { value: 'end', label: 'The journey ends' },
-    { value: 'gaol', label: 'Wake in a gaol' }
 ];
 
 const THEMES: Array<{ value: ThemeChoice; label: string }> = [

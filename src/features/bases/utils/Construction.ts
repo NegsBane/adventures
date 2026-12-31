@@ -37,6 +37,7 @@
  * Pure: the base and every member changed come back as new copies, for the caller to save.
  */
 
+import { capital, withArticle } from '../../../shared/utils/Words';
 import { Position, CELL_TYPES } from '../../room-editor/types/Room';
 import { Character } from '../../character-builder/types/Character';
 import { Item } from '../../items/types/Item';
@@ -178,7 +179,7 @@ export const buildRefusal = (options: {
     if (tiles.length > 1) {
         for (const at of tiles) {
             const one = buildRefusal({ ...options, recipe: { ...options.recipe!, width: 1 }, position: at });
-            if (one) return `A ${options.recipe!.name.toLowerCase()} takes ${tiles.length} tiles side by side. ${one}`;
+            if (one) return `${capital(withArticle(options.recipe!.name.toLowerCase()))} takes ${tiles.length} tiles side by side. ${one}`;
         }
         return null;
     }
@@ -188,7 +189,7 @@ export const buildRefusal = (options: {
     if (options.recipe?.ground === 'river' || options.recipe?.ground === 'sea') {
         const over = options.recipe.ground === 'river' ? 'river_water' : 'open_water';
         if (!layer || isCleared(layer, position) || generatedTileAt(base, depth, position).kind !== over) {
-            return `A ${options.recipe.name.toLowerCase()} goes over ${over === 'river_water' ? "a river's" : "the sea's open"} water.`;
+            return `${capital(withArticle(options.recipe.name.toLowerCase()))} goes over ${over === 'river_water' ? "a river's" : "the sea's open"} water.`;
         }
         if (occupied?.has(tileKey(position))) return 'Somebody is standing there.';
         return null;
@@ -202,12 +203,12 @@ export const buildRefusal = (options: {
     /* A master station wants a Stronghold (`Stations.ts`). */
     if ((options.choice?.stationTier ?? 0) >= MASTER_TIER && levelOf(base).level < MASTER_LEVEL) {
         const wants = BASE_LEVELS[MASTER_LEVEL - 1];
-        return `A ${options.choice!.name.toLowerCase()} wants a ${wants.name} (level ${wants.level}, ${wants.at} prestige): ${base.name} is a ${levelOf(base).name}.`;
+        return `${capital(withArticle(options.choice!.name.toLowerCase()))} wants ${withArticle(wants.name)} (level ${wants.level}, ${wants.at} prestige): ${base.name} is ${withArticle(levelOf(base).name)}.`;
     }
     /* A base waypoint wants an Outpost (`Prestige.ts`). */
     if (options.recipe?.id === 'base_waypoint' && levelOf(base).level < OUTPOST) {
         const next = BASE_LEVELS[OUTPOST - 1];
-        return `A base waypoint wants an ${next.name} (level ${next.level}, ${next.at} prestige): ${base.name} is a ${levelOf(base).name}.`;
+        return `A base waypoint wants an ${next.name} (level ${next.level}, ${next.at} prestige): ${base.name} is ${withArticle(levelOf(base).name)}.`;
     }
     /* A field goes only where its crop grows (`Farming.sowingRefusal`). */
     if (options.recipe) {
@@ -216,10 +217,10 @@ export const buildRefusal = (options: {
     }
     /* A mine goes where an ore vein was; a fishing pier beside open water. */
     if (options.recipe?.ground === 'ore' && !isOreGround(base, depth, position)) {
-        return `A ${options.recipe.name.toLowerCase()} goes where an ore vein was cleared.`;
+        return `${capital(withArticle(options.recipe.name.toLowerCase()))} goes where an ore vein was cleared.`;
     }
     if (options.recipe?.ground === 'water' && !besideWater(base, depth, position)) {
-        return `A ${options.recipe.name.toLowerCase()} goes beside open water.`;
+        return `${capital(withArticle(options.recipe.name.toLowerCase()))} goes beside open water.`;
     }
     /* A building stands level, and stairs want something to climb (`Levels.ts`). */
     const uneven = levelRefusal(base, depth, position, options.recipe);
@@ -238,7 +239,7 @@ export const buildRefusal = (options: {
         if (over) return null;
         /* A floor is laid there, but not the one it has to stand on: which one it wants is said. */
         const laid = isLaid(there) && !stored.under;
-        if (footing && choice && laid) return `A ${choice.name.toLowerCase()} has to stand on ${footingWords(choice)}.`;
+        if (footing && choice && laid) return `${capital(withArticle(choice.name.toLowerCase()))} has to stand on ${footingWords(choice)}.`;
         /* Decor goes over any built floor or road, rails and bridges too, and keeps it under it (`data/Decor.ts`). */
         if (options.recipe?.decor && !stored.under && ['floors', 'roads'].includes(there?.category ?? '')) return null;
         if (!laid || !options.recipe) return 'Something is built there already.';
@@ -249,7 +250,7 @@ export const buildRefusal = (options: {
         }
         return null;
     }
-    if (footing && choice) return `A ${choice.name.toLowerCase()} has to stand on ${footingWords(choice)}.`;
+    if (footing && choice) return `${capital(withArticle(choice.name.toLowerCase()))} has to stand on ${footingWords(choice)}.`;
     return null;
 };
 
@@ -261,10 +262,10 @@ export const buildRefusal = (options: {
 export const decorRefusal = (base: Base, recipe: TileRecipe, standings: Record<string, number> = {}, known: string[] = []): string | null => {
     const def = decorDef(recipe.id);
     if (!def) return null;
-    if (def.fromTrader && !known.includes(def.id)) return `A ${def.name.toLowerCase()}'s making is bought from a specialist merchant, who comes to a Holdfast with a specialization.`;
+    if (def.fromTrader && !known.includes(def.id)) return `${capital(withArticle(def.name.toLowerCase()))}'s making is bought from a specialist merchant, who comes to a Holdfast with a specialization.`;
     if (def.level && levelOf(base).level < def.level) {
         const wants = BASE_LEVELS[def.level - 1];
-        return `A ${def.name.toLowerCase()} wants ${/^[aeiou]/i.test(wants.name) ? 'an' : 'a'} ${wants.name} (level ${wants.level}, ${wants.at} prestige): ${base.name} is a ${levelOf(base).name}.`;
+        return `${capital(withArticle(def.name.toLowerCase()))} wants ${/^[aeiou]/i.test(wants.name) ? 'an' : 'a'} ${wants.name} (level ${wants.level}, ${wants.at} prestige): ${base.name} is ${withArticle(levelOf(base).name)}.`;
     }
     if (def.faction && (standings[def.faction] ?? 0) < BANNER_STANDING) {
         return `The ${def.name} is for a party in good standing with the ${def.faction.charAt(0).toUpperCase()}${def.faction.slice(1)}.`;
@@ -360,7 +361,7 @@ export const buildStep = (options: MaterialSource & {
 
     const short = materialShortfall(choice, options);
     if (short.length > 0) {
-        return { status: 'refused', reason: `A ${choice.name.toLowerCase()} still needs ${short.join(', ')}.` };
+        return { status: 'refused', reason: `${capital(withArticle(choice.name.toLowerCase()))} still needs ${short.join(', ')}.` };
     }
 
     /* At the station it needs, near enough or in the same building. */

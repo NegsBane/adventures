@@ -85,7 +85,8 @@ export const listGames = async (): Promise<SavedGame[]> => {
             members: party.marchingOrder
                 .map(id => byId.get(id))
                 .filter((one): one is Character => one !== undefined),
-            day: session?.dayNumber ?? 0,
+            /* The first day of a run is its day 1, as the calendar and the hall of fame count. */
+            day: session ? Math.floor(session.dayNumber) + 1 : 0,
             where: whereabouts(session),
             lastPlayed: new Date(party.updatedAt)
         };

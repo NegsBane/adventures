@@ -166,7 +166,10 @@ export const describeStep = (step: QuestStep): string => {
     const done = isStepDone(step);
 
     switch (step.kind) {
+        /* Having them is not the end of it: they are for whoever asked (`Quest.describeHandIn`). */
         case 'collect':
+            return `${step.description} (${step.progress}/${step.required})${done ? ' — in your packs, to hand over' : ''}`;
+
         case 'defeat':
         case 'deliver':
             return `${step.description} (${step.progress}/${step.required})`;

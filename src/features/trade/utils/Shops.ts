@@ -200,12 +200,17 @@ export const shopStock = (options: {
      * What this shop always has, ahead of the week's sample — see `TownService.stocks`.
      * The authored item only, never a finer tier: a charter is a charter.
      */
-    const kept: StockEntry[] = (service.stocks ?? []).flatMap(name => {
+    const always = (names: string[] | undefined): StockEntry[] => (names ?? []).flatMap(name => {
         const item = catalog.find(one => one.name === name && !isVariant(one));
         return item ? [{ item, price: buyPriceFor(item, context), quantity: ALWAYS_STOCKED }] : [];
     });
+    const kept = always(service.stocks);
+    /* After the draw, not before it: one name more or less in the hat would change every shelf (`TownService.tools`). */
+    const tools = always(service.tools);
+    const withTools = (drawn: StockEntry[]): StockEntry[] =>
+        [...kept, ...tools, ...drawn.filter(entry => !tools.some(tool => tool.item.id === entry.item.id))];
 
-    if (service.deals.length === 0) return kept;
+    if (service.deals.length === 0) return withTools([]);
 
     // Sorted by id so the pool is a stable order whatever the catalogue's own order is —
     // otherwise the same seed would stock different shelves after an item was renamed.
@@ -221,7 +226,7 @@ export const shopStock = (options: {
         .filter(item => !isVariant(item) && withinReach(item, difficulty) && !item.wearsOut)
         .sort((a, b) => a.id.localeCompare(b.id));
 
-    if (eligible.length === 0) return kept;
+    if (eligible.length === 0) return withTools([]);
 
     const stream = rng.derive(`stock:${week}`);
     const lines = Math.min(
@@ -230,7 +235,7 @@ export const shopStock = (options: {
         Math.max(2, 3 + Math.floor(difficulty / 2))
     );
 
-    return [...kept, ...stream.sample(eligible, lines).map(authored => {
+    return withTools(stream.sample(eligible, lines).map(authored => {
         const item = isPlain(authored)
             ? atTier(catalog, authored, rollTier(stream.derive(`tier:${authored.id}`), difficulty))
             : authored;
@@ -241,7 +246,7 @@ export const shopStock = (options: {
             // to ever visit another one.
             quantity: stream.int(1, 3)
         };
-    })];
+    }));
 };
 
 export interface PurseResult {

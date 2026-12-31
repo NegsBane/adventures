@@ -565,9 +565,9 @@
   gap: 0.15rem;
 }
 
-/* The modal is dark and its body inherits the page's dark text, so the names are set light. */
+
 .settings-option strong {
-  color: #ffffff;
+  color: var(--color-text);
   font-weight: 600;
 }
 
@@ -790,6 +790,59 @@
 }
 
 .character-choice.selected {
+  background: var(--color-primary-selected-bg);
+  border-color: var(--color-primary-selected);
+}
+
+/* What a fallen party costs: two cards beside each other, one above the other on a narrow screen. */
+.defeat-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  border: 0;
+}
+
+.defeat-choices legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.defeat-choices > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.defeat-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  background: var(--color-background-alt);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.defeat-choice input {
+  flex-shrink: 0;
+  margin-top: 0.25rem;
+  accent-color: var(--color-primary);
+}
+
+.defeat-choice .choice-meta { line-height: 1.45; }
+
+.defeat-choice:hover { border-color: var(--color-primary); }
+.defeat-choice:focus-within { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+.defeat-choice.selected {
   background: var(--color-primary-selected-bg);
   border-color: var(--color-primary-selected);
 }

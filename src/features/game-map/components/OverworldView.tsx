@@ -17,6 +17,9 @@ import { fitUnbounded } from '../utils/Viewport';
 import { GainLayer, gainsOnLand, useGainFloats } from './GainFloats';
 import { MiniMapSource } from '../utils/MiniMap';
 import { MiniMap } from './MiniMap';
+import { START_LABEL, StartStar } from './StartStar';
+import { monsterLevelAt, tilesToNextLevel } from '../../world/utils/MonsterLevels';
+import { counted } from '../../../shared/utils/Words';
 import { MapHudRenderer } from './MapHud';
 import { TokenFace } from './TokenFace';
 import { FigureLayer } from '../../sprites/components/FigureLayer';
@@ -227,7 +230,7 @@ world,
 
     const minimap = (
         <div className="minimap-overlay">
-            <MiniMap source={miniMap} partyPosition={partyPosition} tracked={trackedIds} beacon={beacon} compass={live !== undefined} />
+            <MiniMap source={miniMap} partyPosition={partyPosition} start={world.origin} tracked={trackedIds} beacon={beacon} compass={live !== undefined} />
             {/*
               * Which resource to mark: a kind of place, or a thing — *Timber* marks every kind
               * that gives it. Under the minimap, because it is the minimap it changes.
@@ -309,6 +312,9 @@ world,
                             {travellingAs.name}
                         </span>
                     )}
+                    <span className="overworld-stealth" title={`${START_LABEL} The next level begins ${counted(tilesToNextLevel(partyPosition, world.origin), 'tile')} further out.`}>
+                        Monsters: level {monsterLevelAt(partyPosition, world.origin)}
+                    </span>
                     {partyStealth !== undefined && (
                         <span
                             className="overworld-stealth"
@@ -553,6 +559,9 @@ world,
                                         </span>
                                     ) : country ? null : (
                                         <span className="overworld-symbol" aria-hidden="true">{biome.symbol}</span>
+                                    )}
+                                    {tile.position.x === world.origin.x && tile.position.y === world.origin.y && (
+                                        <span className="overworld-start" title={START_LABEL}><StartStar /></span>
                                     )}
                                 </div>
                             );

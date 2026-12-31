@@ -26,6 +26,9 @@ import { stealthSlotOf } from '../../items/utils/StealthGear';
 /** Slots a hand can hold a weapon in. */
 const WEAPON_SLOTS: EquipmentSlot[] = ['main_hand', 'off_hand'];
 
+/** A blade short enough for the left hand, beside whatever is in the right. */
+const SIDE_ARM = /dagger|dirk|stiletto|main-gauche|parrying|\bknife|sai\b/i;
+
 /**
  * Keyword rules mapping armour names to body slots, most specific first.
  *
@@ -135,6 +138,12 @@ export const canEquip = (item: Item, slot: EquipmentSlot): EquipCheck => {
 export const getPreferredSlot = (item: Item, character: Character): EquipmentSlot | null => {
     const validSlots = getValidSlotsForItem(item);
     if (validSlots.length === 0) return null;
+    /*
+     * A weapon goes in the hand that strikes, whatever it holds now: "Wear" used to put a sword in
+     * the free left hand of a bard, who went on fighting with the lute in the right. Only what is
+     * made for the other hand, a dagger, goes there of itself beside a weapon.
+     */
+    if (item.category === 'Weapon' && !(character.equipment.main_hand && SIDE_ARM.test(item.name))) return 'main_hand';
     // Prefer an empty slot over displacing something already worn.
     return validSlots.find(slot => !character.equipment[slot]) ?? validSlots[0];
 };

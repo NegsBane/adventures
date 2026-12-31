@@ -38,7 +38,7 @@ describe('item pictures', () => {
     });
 
     it('draws a finer copy as the plain one, and is valid markup', () => {
-        const marbles = ALL_ITEMS.find(item => item.name === 'Glass marbles (for checking slopes)')!;
+        const marbles = ALL_ITEMS.find(item => item.name === 'Glass marbles')!;
         const finer = withTiers(ALL_ITEMS).find(item => item.baseId === marbles.id && item.id !== marbles.id);
         if (finer) expect(pictureFor(finer.name)).toBe(pictureFor(marbles.name));
         PICTURED_NAMES.forEach(name => {

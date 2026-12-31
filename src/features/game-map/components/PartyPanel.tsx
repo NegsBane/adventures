@@ -17,6 +17,7 @@ import { escapeFromGear, partyEscape } from '../../items/utils/ExplorationGear';
 import { MemberCard } from './MemberCard';
 import { Picture } from './Picture';
 import { conveyancePicture } from '../../party/utils/ConveyancePictures';
+import { counted } from '../../../shared/utils/Words';
 
 interface PartyPanelProps {
     members: Character[];
@@ -83,7 +84,7 @@ export const PartyPanel: React.FC<PartyPanelProps> = ({
 
         {lostMembers > 0 && (
             <p className="party-lost" role="alert">
-                {lostMembers} member(s) of this party could not be read from storage.
+                {counted(lostMembers, 'member')} of this party could not be read from storage.
                 Try <strong>Games &rarr; Switch games…</strong>
             </p>
         )}
@@ -173,7 +174,7 @@ export const PartyPanel: React.FC<PartyPanelProps> = ({
 
         {conveyancesOwned(conveyances).length > 0 && (
             <div className="party-conveyances">
-                <h4>Travelling by</h4>
+                <h4>Traveling by</h4>
                 <ul>
                     {conveyancesOwned(conveyances).map(one => (
                         <li key={one.id} title={one.description}>

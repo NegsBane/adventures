@@ -41,6 +41,13 @@ describe('what the list says about a place', () => {
         expect(screen.getByText('Village · 84 people')).toBeInTheDocument();
     });
 
+    it('has the party\'s own bases on it, before the towns', () => {
+        show([destination(), destination({ location: location({ id: 'b', kind: 'base', name: 'Forest Camp' }) })]);
+        const headings = screen.getAllByRole('button', { expanded: true }).map(one => one.textContent);
+        expect(headings[0]).toMatch(/Your bases/);
+        expect(screen.getByText('Forest Camp')).toBeInTheDocument();
+    });
+
     it('groups the thousands, so a city reads as one', () => {
         show([destination({ location: location({ population: 10_000 }) })]);
         expect(screen.getByText(/^City · 10,000 people$/)).toBeInTheDocument();

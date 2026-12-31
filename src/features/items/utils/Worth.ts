@@ -36,7 +36,7 @@ const BY_NAME: Array<[RegExp, number]> = [
     /* What a party makes when it has nothing: nobody pays for that */
     [/^crude /i, 8],
     /* Small and cheap */
-    [/^chalk \(/i, 2], [/^chalk or wax/i, 4], [/candle stubs/i, 3], [/charcoal sticks/i, 15], [/needle & thread/i, 6], [/sewing needle/i, 5],
+    [/^chalk$/i, 2], [/^chalk or wax/i, 4], [/candle stubs/i, 3], [/charcoal sticks/i, 15], [/needle & thread/i, 6], [/sewing needle/i, 5],
     [/signal whistle/i, 8], [/empty sacks/i, 7], [/handkerchief/i, 9], [/soap/i, 5], [/comb/i, 12], [/black cloth/i, 25], [/bandana/i, 14],
     [/dust pouch/i, 11], [/fake coin/i, 30], [/tripwire/i, 16], [/grease/i, 13], [/bait pouch/i, 10], [/fishing line/i, 13],
     [/scent masker/i, 18], [/animal call/i, 22], [/animal bell/i, 28], [/herbal pouch/i, 24], [/cart grease/i, 17], [/feed bag/i, 21],
@@ -44,23 +44,23 @@ const BY_NAME: Array<[RegExp, number]> = [
     /* Fire and light */
     [/torches/i, 12], [/tinderbox/i, 40], [/flint and steel/i, 30], [/oil flask/i, 26], [/^lantern/i, 160], [/smoke sticks/i, 90],
     /* Packs, beds and pots */
-    [/^backpack/i, 120], [/^bedroll/i, 80], [/^blanket \(/i, 55], [/^blanket roll/i, 60], [/^tent /i, 450], [/bed mat/i, 45], [/waterskin/i, 50],
+    [/^backpack/i, 120], [/^bedroll/i, 80], [/^blanket$/i, 55], [/^blanket roll/i, 60], [/^tent\b/i, 450], [/bed mat/i, 45], [/waterskin/i, 50],
     [/mess kit/i, 65], [/cooking pot/i, 110], [/water boiling pot/i, 95], [/cooking spit/i, 82], [/raincatcher/i, 48], [/water purifier/i, 75],
     [/folding stool/i, 70], [/leather belt/i, 60], [/map case/i, 85], [/scroll case/i, 90], [/saddlebags/i, 230], [/coin pouch/i, 20],
     /* Fine or rare */
-    [/^compass/i, 1200], [/^small mirror \(/i, 180], [/mirror on stick/i, 140], [/notebook/i, 130], [/spellbook/i, 2500], [/signet ring/i, 600],
+    [/^compass/i, 1200], [/^small mirror$/i, 180], [/mirror on stick/i, 140], [/notebook/i, 130], [/spellbook/i, 2500], [/signet ring/i, 600],
     [/wax seal/i, 55], [/paper sheets/i, 40], [/official writs/i, 350], [/musical instrument/i, 800], [/dice/i, 32], [/^flask/i, 45],
     [/pipe & tobacco/i, 48], [/perfume/i, 500], [/disguise/i, 260], [/sewing kit/i, 42],
     /* Rope, iron and climbing */
     [/^rope/i, 100], [/grappling hook/i, 140], [/climbing spikes/i, 95], [/ice axe/i, 260], [/10-foot pole/i, 18], [/^crowbar/i, 87],
-    [/pry bar/i, 65], [/pickaxe \//i, 220], [/shovel \(/i, 130], [/trowel/i, 38], [/sledgehammer/i, 320], [/pulley/i, 280], [/ladder/i, 170],
+    [/pry bar/i, 65], [/pickaxe \//i, 220], [/folding shovel/i, 130], [/trowel/i, 38], [/sledgehammer/i, 320], [/pulley/i, 280], [/ladder/i, 170],
     [/snowshoes/i, 150], [/camouflage/i, 190], [/tether rope/i, 34], [/meat hooks/i, 36], [/snare/i, 58], [/fishing kit/i, 72],
-    [/hunting knife/i, 105], [/salt \(/i, 46], [/mortar/i, 78],
+    [/hunting knife/i, 105], [/curing salt/i, 46], [/mortar/i, 78],
     /* For doors that are not one's own */
     [/lockpicks/i, 380], [/skeleton keys/i, 700], [/glass cutter/i, 420], [/wire saw/i, 165], [/ear horn/i, 115], [/nightrunner/i, 1500],
     /* The healer's */
     [/^bandages/i, 25], [/tourniquet/i, 20], [/^splint$/i, 15], [/alcohol/i, 44], [/salves/i, 68], [/tweezers/i, 52], [/bone saw/i, 200],
-    [/sling \(for/i, 14], [/herb grinder/i, 62], [/scalpel/i, 175], [/field dressing kit/i, 300], [/physician's kit/i, 900], [/surgeon's kit/i, 1600],
+    [/arm sling/i, 14], [/herb grinder/i, 62], [/scalpel/i, 175], [/field dressing kit/i, 300], [/physician's kit/i, 900], [/surgeon's kit/i, 1600],
     /* A craft's own */
     [/^hammer/i, 75], [/^mallet/i, 35], [/^chisel/i, 55], [/^tongs/i, 70], [/^pliers/i, 80], [/^awl/i, 28], [/nails or iron/i, 45], [/nails \//i, 50],
     [/handsaw/i, 145], [/wrench/i, 900], [/carpenter's tools/i, 650], [/tinker's tools/i, 750], [/smithing tools/i, 1300], [/alchemist's tools/i, 1500],

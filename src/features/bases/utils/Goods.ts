@@ -253,7 +253,7 @@ export const breakLoad = (base: Base, tag: string, items: Item[]): Conversion =>
     const match = COMMODITY_ITEMS[tag];
     if (!match) return { ok: false, reason: 'There is nothing to break this down into. It stays a load.' };
     const item = items.find(one => one.name === match.item);
-    if (!item) return { ok: false, reason: `There is no ${match.item} in the catalogue.` };
+    if (!item) return { ok: false, reason: `There is no ${match.item} in the catalog.` };
     const out = takeLoads(base, tag, 1);
     if (out.taken === 0) return { ok: false, reason: 'There is no such load here.' };
     return { ok: true, base: storeItems(out.base, item.id, match.perLoad) };
@@ -264,7 +264,7 @@ export const bundleLoad = (base: Base, tag: string, items: Item[]): Conversion =
     const match = COMMODITY_ITEMS[tag];
     if (!match) return { ok: false, reason: 'Nothing bundles into this load.' };
     const item = items.find(one => one.name === match.item);
-    if (!item) return { ok: false, reason: `There is no ${match.item} in the catalogue.` };
+    if (!item) return { ok: false, reason: `There is no ${match.item} in the catalog.` };
     if ((goodsOf(base).items[item.id] ?? 0) < match.perLoad) {
         return { ok: false, reason: `A load takes ${match.perLoad} ${match.item}.` };
     }

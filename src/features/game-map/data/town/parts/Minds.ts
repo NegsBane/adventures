@@ -227,7 +227,7 @@ export const ARCANE_PARTS: TownPartSpec[] = [
         pressures: { magical: -50, fertile: -12 },
         prefers: ['apothecary'],
         quantity: { per: 900, max: 2 },
-        description: 'Beds laid out by property rather than by colour, and two of them fenced.'
+        description: 'Beds laid out by property rather than by color, and two of them fenced.'
     },
     {
         id: 'scrying_pool',

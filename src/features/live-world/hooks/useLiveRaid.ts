@@ -11,6 +11,7 @@
  *   breaks. So a wall buys time, and an open gate is still where they come through.
  */
 
+import { withArticle } from '../../../shared/utils/Words';
 import { useCallback, useEffect, useRef } from 'react';
 import { Position, Room } from '../../room-editor/types/Room';
 import { MapInstance } from '../../world/types/World';
@@ -80,7 +81,7 @@ export const useLiveRaid = (options: {
         const sprung = raid.spring(at);
         if (!sprung) return;
         const trap = sprung.name.toLowerCase();
-        onSay(sprung.holds ? `${raider.name} is caught in a ${trap}!` : `${raider.name} falls into a ${trap} for ${sprung.damage} damage!`, 'success');
+        onSay(sprung.holds ? `${raider.name} is caught in ${withArticle(trap)}!` : `${raider.name} falls into ${withArticle(trap)} for ${sprung.damage} damage!`, 'success');
         if (sprung.holds) {
             clearTimeout(held.current.get(id));
             stage.tell({ do: 'stats', id, swift: HELD }, { do: 'note', id, note: 'Caught!', color: '#ffe28a' });

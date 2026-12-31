@@ -92,6 +92,12 @@ const lever = `
         stroke-linecap="round" />
     <circle cx="14" cy="18" r="2.5" fill="${STROKE}" />`;
 
+/** A lock that somebody goes at with a bar: broken across, not opened. */
+const wrench = `
+    <rect x="5" y="15" width="14" height="12" rx="2" fill="none" stroke="${STROKE}" stroke-width="2.5" />
+    <path d="M8 15 v-4 a4 4 0 0 1 7 -2" fill="none" stroke="${STROKE}" stroke-width="2.5" stroke-linecap="round" />
+    <path d="M10 24 l5 -6 M27 5 l-9 11" fill="none" stroke="${STROKE}" stroke-width="3" stroke-linecap="round" />`;
+
 /** A shout: a mouth open, and the noise leaving it. */
 const shout = `
     <path d="M6 10 L16 6 L16 26 L6 22 Z" fill="${STROKE}" />
@@ -160,6 +166,7 @@ const USE_ART: Record<string, string> = {
     disarm_trap: tension,
     pick_lock: picks,
     force_way: lever,
+    break_lock: wrench,
     search: glass,
     cow: shout,
     tend: physic,

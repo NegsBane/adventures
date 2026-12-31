@@ -20,7 +20,7 @@ import { SKILLS } from '../../character-builder/types/Skills';
 import { Base } from '../types/Base';
 import { TileKind, tileKind } from '../data/TileKinds';
 import { MaterialChoice, TileRecipe, materialChoice, tileRecipe } from '../data/TileRecipes';
-import { TOOL_NAMES, toolShortfall } from '../data/Tools';
+import { TOOL_NAMES, makeshiftHint, toolShortfall } from '../data/Tools';
 import { generatedTileAt, seenTiles } from '../data/BaseMap';
 import { EIGHT_WAYS, isCleared, layerOf, storedTile, tileKey } from './BaseTiles';
 import { SHUT } from './Roofs';
@@ -126,6 +126,8 @@ export const clearingSite = (source: SiteSource & { position: Position; claimed?
     if (!kind.closed) {
         /* The tool that is missing is the refusal itself, below: said once. */
         if (kind.tool && !short) lines.push(`Needs ${TOOL_NAMES[kind.tool]}: you have one.`);
+        const byHand = short && makeshiftHint(kind.tool, kind.tier);
+        if (byHand) lines.push(byHand);
         lines.push(strokesSaid(strokes, worker, kind.skill, source.seen));
         lines.push(yieldWords(kind));
         if (route.length > 1) lines.push(`The ${route.length - 1} tile${route.length === 2 ? '' : 's'} of open ground on the way ${route.length === 2 ? 'is' : 'are'} cleared first.`);

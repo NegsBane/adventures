@@ -29,6 +29,7 @@
  * Pure.
  */
 
+import { capital, withArticle } from '../../../shared/utils/Words';
 import { Character } from '../../character-builder/types/Character';
 import { Base, BaseStation } from '../types/Base';
 import { ROLES, RoleId, isRoleId } from '../data/Roles';
@@ -190,8 +191,8 @@ export const roleRefusal = (options: { base: Base; characterId: string; role: Ro
     const slots = roleSlots(base, role);
     if (def.producers) {
         const at = def.producers.map(id => PRODUCERS[id].name.toLowerCase());
-        const said = at.length === 1 ? `a ${at[0]}` : `a ${at.slice(0, -1).join(', a ')} or a ${at[at.length - 1]}`;
-        if (slots === 0) return `A ${def.name.toLowerCase()} works at ${said}. Build one first.`;
+        const said = at.length === 1 ? `${withArticle(at[0])}` : `${withArticle(at.slice(0, -1).join(', a '))} or ${withArticle(at[at.length - 1])}`;
+        if (slots === 0) return `${capital(withArticle(def.name.toLowerCase()))} works at ${said}. Build one first.`;
         if (inRole(base, role).length >= slots) {
             return `There is work here for ${slots} ${def.plural.toLowerCase()}, ${PRODUCER_SLOTS} at each. Build another for more.`;
         }
@@ -199,7 +200,7 @@ export const roleRefusal = (options: { base: Base; characterId: string; role: Ro
     }
     if (def.building === null) return null;
     const where = PURPOSES[def.building].name.toLowerCase();
-    if (slots === 0) return `A ${def.name.toLowerCase()} works in a ${where}. Give a building that purpose first.`;
+    if (slots === 0) return `${capital(withArticle(def.name.toLowerCase()))} works in ${withArticle(where)}. Give a building that purpose first.`;
     if (inRole(base, role).length >= slots) {
         return `The ${where} has room for ${slots} ${slots === 1 ? def.name.toLowerCase() : def.plural.toLowerCase()}. A bigger one, or another, has room for more.`;
     }

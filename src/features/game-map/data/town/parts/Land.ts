@@ -72,7 +72,7 @@ export const RESOURCE_PARTS: TownPartSpec[] = [
         threshold: 60,
         pressures: { river: -18, fertile: -6 },
         quantity: { per: 600, max: 2 },
-        description: 'Wet, grey, and the reason there is a potter.'
+        description: 'Wet, gray, and the reason there is a potter.'
     },
     {
         id: 'salt_works',

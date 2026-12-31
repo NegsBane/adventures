@@ -28,6 +28,7 @@
  * creatures and the map.
  */
 
+import { withArticle } from '../../../shared/utils/Words';
 import { Position } from '../../room-editor/types/Room';
 import { Character } from '../../character-builder/types/Character';
 import { Item } from '../../items/types/Item';
@@ -40,6 +41,7 @@ import { DenSite, DEN_TYPES, GUARDIAN_HEALTH } from '../data/Dens';
 import { tileKind } from '../data/TileKinds';
 import { baseDenSite } from '../data/BaseMap';
 import { chunkOf, setTile, tileKey, parseKey } from './BaseTiles';
+import { fartherOut } from './BaseDanger';
 import { storeItems } from './Goods';
 import { absorbAt } from './Overland';
 
@@ -77,7 +79,7 @@ export const densReachedFrom = (base: Base, depth: number, position: Position): 
 };
 
 /** Its creatures, built at the ground's danger from what lives in its biome, each with its room. */
-const creaturesOf = (site: DenSite, rng: Rng, hour?: 'day' | 'night'): Array<{ monster: Character; room: number }> => {
+const creaturesOf = (base: Base, site: DenSite, rng: Rng, hour?: 'day' | 'night'): Array<{ monster: Character; room: number }> => {
     const type = DEN_TYPES[site.type];
     /* On the surface, the hour's creatures: the night's after dark (`Race.nocturnal`). Underground keeps no hour. */
     /* Of the den's kind, among the land's own creatures (`EncounterTables.racesOfKindForBiome`). */
@@ -88,7 +90,7 @@ const creaturesOf = (site: DenSite, rng: Rng, hour?: 'day' | 'night'): Array<{ m
         const count = rng.derive(`count:${room}`).int(least, most);
         for (let i = 0; i < count; i++) {
             const first = room === 0 && i === 0;
-            const monster = createMonster(rng.derive(`creature:${room}:${i}`), site.danger + (first ? type.leaderLevels : 0), roster);
+            const monster = createMonster(rng.derive(`creature:${room}:${i}`), site.danger + fartherOut(base) + (first ? type.leaderLevels : 0), roster);
             if (site.type === 'guardian') {
                 monster.maxHealth = Math.max(1, Math.round(monster.maxHealth * GUARDIAN_HEALTH));
                 monster.currentHealth = monster.maxHealth;
@@ -211,7 +213,7 @@ export const openDens = (options: {
             return;
         }
 
-        const creatures = creaturesOf(site, rng.derive('creatures'), depth === 0 ? hour : undefined);
+        const creatures = creaturesOf(base, site, rng.derive('creatures'), depth === 0 ? hour : undefined);
         const places = placesFor(site, creatures, position);
         base = { ...base, dens: { ...(base.dens ?? {}), [site.id]: { type: site.type, state: 'held', monsters: creatures.map(one => one.monster.id) } } };
         opened.push({ site, creatures: creatures.map(({ monster }, at) => ({ monster, at: places[at] })), found: [], traveller: null });
@@ -252,9 +254,9 @@ export const settleDens = (options: {
 export const denName = (site: DenSite, creatures: Character[] = []): string => {
     const type = DEN_TYPES[site.type];
     const who = creatures[0]?.race?.name ?? creatures[0]?.name;
-    if (site.type === 'event') return site.event === 'traveller' ? 'a traveller caught fast' : 'a hidden cache';
-    if (site.type === 'guardian') return who ? `ground a ${who} guards` : 'a guardian\'s ground';
-    return who ? `a ${who.toLowerCase()} ${type.name}` : `a ${type.name}`;
+    if (site.type === 'event') return site.event === 'traveller' ? 'a traveler caught fast' : 'a hidden cache';
+    if (site.type === 'guardian') return who ? `ground ${withArticle(who)} guards` : 'a guardian\'s ground';
+    return who ? `${withArticle(who.toLowerCase())} ${type.name}` : `${withArticle(type.name)}`;
 };
 
 /** A list of goods for the log: *2 × Timber, Raw Hide*. */

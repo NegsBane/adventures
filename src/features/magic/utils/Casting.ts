@@ -275,7 +275,7 @@ const refuse = (reason: string): CastResult =>
  */
 const nameSave = (save: Save | null): string => {
     if (!save) return '';
-    return save.armour ? ' (armour)' : ` (${save.attribute} save)`;
+    return save.armour ? ' (armor)' : ` (${save.attribute} save)`;
 };
 
 /**

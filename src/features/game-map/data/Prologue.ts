@@ -83,7 +83,7 @@ export const PROLOGUE: StoryScreen[] = [
             'Cold. Wet stone against your cheek.',
             'You wake on cobblestones at the edge of a crossroads. Your boots are still on. '
             + 'You are still damp from a rain that isn’t falling here. You are wearing an '
-            + 'outfit you don’t recognise with gear from another age, and the coins in your '
+            + 'outfit you don’t recognize with gear from another age, and the coins in your '
             + 'pocket are unrecognisable. You have nothing else but breath and a pulse that '
             + 'won’t slow down.',
             'The sky is wrong. A pale gold sun climbs over the hills, and beside it, in full '

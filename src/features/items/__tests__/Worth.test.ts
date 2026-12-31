@@ -28,7 +28,7 @@ it('prices everything, and nothing at nothing', () => {
 });
 
 it('knows chalk from a hook from a hammer, and orders things as anybody would', () => {
-    expect(rising(costs('Chalk (', 'Grappling hook', 'Sledgehammer'))).toBe(true);
+    expect(rising(costs('Chalk', 'Grappling hook', 'Sledgehammer'))).toBe(true);
     expect(rising(costs('Dagger', 'Mace', 'Battleaxe', 'Great Axe'))).toBe(true);
     expect(rising(costs('Cap', 'Leather Armor', 'Chainmail', 'Full Plate'))).toBe(true);
     expect(rising(costs('Turnips', 'Rye Bread', 'Roast Chicken', 'Smoked Ham'))).toBe(true);

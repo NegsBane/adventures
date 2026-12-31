@@ -25,7 +25,9 @@ import { BACKGROUNDS } from '../../character-builder/data/Backgrounds';
 import { MapInstance, MapEntity, cellKey } from '../../world/types/World';
 import { Rng } from '../../../shared/utils/Rng';
 import { personName, sexOfName } from '../data/Names';
+import { mightOf } from './Might';
 import { fitFor, hasWater, livesOnLand } from '../../world/utils/Habitat';
+import { withBestWeapon } from '../../character-builder/utils/StartingEquipment';
 
 export interface PlacementMarker {
     placement: PlacementType;
@@ -149,7 +151,7 @@ export const createCompanion = (rng: Rng, level = 1): Character => {
 
     /* Levelled properly, not labelled — see `advanceToLevel`. */
     advanceToLevel(companion, level);
-    return companion;
+    return withBestWeapon(companion);
 };
 
 /**
@@ -345,7 +347,7 @@ export const buildMonster = (rng: Rng, difficulty: number, race: Race): Characte
     monster.level = level;
     const lowThreat = (race.threat ?? 1) <= 1 ? LOW_THREAT_HEALTH : 1;
     monster.maxHealth = Math.max(1, Math.round(
-        monster.maxHealth * (1 + (level - 1) * 0.25) * lowThreat));
+        monster.maxHealth * (1 + (level - 1) * 0.25) * lowThreat * mightOf(race)));
     monster.currentHealth = monster.maxHealth;
 
     return monster;
@@ -403,8 +405,10 @@ export const spawnHostiles = (options: {
      * never fire again* and is written to the save. A claim is about this one call.
      */
     claimed?: string[];
+    /** A dungeon's floor: with too little on it for its size, more is put there (`thinSpots`). */
+    fill?: boolean;
 }): SpawnResult => {
-    const { instance, templates, rng, difficulty = 1, claimed = [] } = options;
+    const { instance, templates, rng, difficulty = 1, claimed = [], fill = false } = options;
 
     const already = new Set([
         ...instance.rooms.flatMap(room => room.consumedPlacements),
@@ -467,6 +471,7 @@ export const spawnHostiles = (options: {
         if (master) {
             monster.maxHealth = Math.max(1, Math.round(monster.maxHealth * LAIR_MASTER_HEALTH));
             monster.currentHealth = monster.maxHealth;
+            monster.dungeonBoss = true;
         }
         monsters.push(monster);
         entities.push({
@@ -482,7 +487,53 @@ export const spawnHostiles = (options: {
         consumed.push(marker.id);
     });
 
+    /* Once, as the floor is first seen: later it is empty because the party has emptied it. */
+    if (fill && instance.rooms.every(room => room.consumedPlacements.length === 0) && !instance.entities.some(one => one.faction === 'hostile')) {
+        const taken = findPlacements(instance, templates).filter(marker => marker.placement === 'spawn_point').map(marker => marker.position);
+        thinSpots(instance, templates, taken).forEach(spot => {
+            const monster = createMonster(rng.derive(`thin:${spot.position.x},${spot.position.y}`), difficulty);
+            monsters.push(monster);
+            entities.push({
+                id: `entity_${monster.id}`, characterId: monster.id, position: spot.position, roomInstanceId: spot.roomInstanceId, faction: 'hostile'
+            });
+        });
+    }
+
     return { entities, monsters, consumed };
+};
+
+/** Open floor for each one that lives there, and how many a floor has at least, and is filled up to. */
+const FLOOR_EACH = 90;
+const FEWEST = 4;
+const FILLED_TO = 8;
+
+/**
+ * Where more could live on a floor that is thin for its size, as far from what is there as can be.
+ *
+ * One in ten dungeons of a single floor came out with two or three spawn points in six rooms, and
+ * the party walked through empty halls. Topped up here rather than in the generator, which draws the
+ * floors of every old save anew from their seeds.
+ */
+export const thinSpots = (
+    instance: MapInstance, templates: Map<string, Room>, taken: Array<{ x: number; y: number }>
+): Array<{ position: { x: number; y: number }; roomInstanceId: string }> => {
+    /* Nor beside the way in. */
+    const doors = instance.rooms.flatMap(room => (templates.get(room.roomTemplateId)?.cells ?? []).flatMap((row, y) => row.flatMap((cell, x) =>
+        (cell.type === 'exit' || cell.type === 'entrance' || cell.type === 'stairs_up' ? [{ x: x + room.origin.x, y: y + room.origin.y }] : []))));
+    const floor = instance.rooms.flatMap(room => (templates.get(room.roomTemplateId)?.cells ?? []).flatMap((row, y) => row.flatMap((cell, x) =>
+        (cell.walkable && !cell.placementType && !NOT_TO_STAND_ON.has(cell.type)
+            ? [{ position: { x: x + room.origin.x, y: y + room.origin.y }, roomInstanceId: room.instanceId }] : []))));
+    const wanted = Math.min(FILLED_TO, Math.max(FEWEST, Math.round(floor.length / FLOOR_EACH)));
+    const missing = wanted - taken.length;
+    const spots: typeof floor = [];
+    const away = (at: { x: number; y: number }): number =>
+        Math.min(99, ...[...taken, ...doors, ...spots.map(one => one.position)].map(one => Math.max(Math.abs(one.x - at.x), Math.abs(one.y - at.y))));
+    for (let i = 0; i < missing; i++) {
+        const next = floor.reduce<(typeof floor)[number] | null>((best, one) => (!best || away(one.position) > away(best.position) ? one : best), null);
+        if (!next || away(next.position) < 5) break;
+        spots.push(next);
+    }
+    return spots;
 };
 
 /** How much tougher the master of a lair is than the floor: a captain's measure (`Bosses.CAPTAIN_LEVELS`). */
@@ -544,8 +595,8 @@ export const placeQuarry = (options: {
     const monsters: Character[] = [];
 
     spots.forEach((spot, at) => {
-        const monster = createMonster(rng.derive(`quarry:${at}`), difficulty, [race]);
-        if (monster.race?.id !== race.id) return;
+        /* Not drawn by threat: the job has named them, and a floor too mild for them would send none (`MonsterLevels.ts`). */
+        const monster = buildMonster(rng.derive(`quarry:${at}`), difficulty, race);
         monsters.push(monster);
         entities.push({
             id: `entity_${monster.id}`,

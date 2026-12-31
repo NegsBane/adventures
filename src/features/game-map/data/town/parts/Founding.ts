@@ -336,7 +336,7 @@ export const FOUNDING_PARTS: TownPartSpec[] = [
         prefers: ['market'],
         upgradeOf: 'market',
         unique: true,
-        description: 'Every road in the district ends here, and so does every rumour.'
+        description: 'Every road in the district ends here, and so does every rumor.'
     },
     {
         id: 'guildhall',
@@ -525,7 +525,7 @@ export const FOUNDING_PARTS: TownPartSpec[] = [
     },
     {
         id: 'armourer',
-        name: 'Armourer',
+        name: 'Armorer',
         kind: 'building',
         category: 'crafting',
         family: 'workshop',
@@ -975,7 +975,7 @@ export const FOUNDING_PARTS: TownPartSpec[] = [
     },
     {
         id: 'harbour_office',
-        name: 'Harbour Office',
+        name: 'Harbor Office',
         kind: 'building',
         category: 'civic',
         family: 'hall',

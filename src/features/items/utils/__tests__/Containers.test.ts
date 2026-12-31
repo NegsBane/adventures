@@ -20,8 +20,8 @@ const named = (name: string): Item => {
 };
 
 const CONTAINERS = [
-    'Backpack', 'Saddlebags', 'Empty sacks / Pouches', 'Feed bag', 'Leather belt (tool loops)',
-    'Herbal pouch (foraging use)', 'Bait pouch', 'Coin pouch', 'Map case', 'Scroll case'
+    'Backpack', 'Saddlebags', 'Empty sacks / Pouches', 'Feed bag', 'Leather belt',
+    'Herbal pouch', 'Bait pouch', 'Coin pouch', 'Map case', 'Scroll case'
 ];
 
 describe('what is a container', () => {
@@ -32,7 +32,7 @@ describe('what is a container', () => {
 
     /** Pouches that are something else first. */
     it('is not fooled by a name', () => {
-        ['Fake coin pouch', 'Coal pouch', 'Dust pouch (detect footprints)', 'Pouch of Lead Shot',
+        ['Fake coin pouch', 'Coal pouch', 'Dust pouch', 'Pouch of Lead Shot',
             'Pipe & tobacco pouch', 'Sling / Pouch for stones', 'Case of Steel Bolts']
             .forEach(name => expect(isContainer(named(name))).toBe(false));
     });
