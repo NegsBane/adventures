@@ -16,6 +16,7 @@ import { RACE_DESIGNS } from '../../sprites/data/Races';
 import { figureSexOf, wornItem } from '../../sprites/utils/Figures';
 import { npcMakings } from '../../game-map/utils/NpcFigures';
 import { hashSeed } from '../../../shared/utils/Rng';
+import { wearsOf } from './ArmorModels';
 import { isPair, modelNamed, modelOf } from './ArmsModels';
 import { Arms, Json, Look } from '../types';
 import { AnimalKind } from '../../bases/data/Animals';
@@ -84,10 +85,8 @@ const personLook = (character: Character): { look: Look; arms: Arms } => {
     const slot = (name: keyof NonNullable<Character['equipment']>) => wornItem(character.equipment?.[name]);
     const hands = handsOf(character);
     const main = wornItem(hands.main);
-    const wear = dressFrom({
-        chest: slot('chest'), back: slot('back'), head: slot('head'), feet: slot('feet'),
-        legs: slot('legs'), hands: slot('hands'), mainHand: main, offHand: wornItem(hands.off)
-    });
+    const worn = { chest: slot('chest'), back: slot('back'), head: slot('head'), feet: slot('feet'), legs: slot('legs'), hands: slot('hands') };
+    const wear = dressFrom({ ...worn, mainHand: main, offHand: wornItem(hands.off) });
     const { colours, garment } = wear.outfit;
     const hair = race.hair[sex];
     const scales = race.dragon?.[sex];
@@ -125,7 +124,8 @@ const personLook = (character: Character): { look: Look; arms: Arms } => {
         plates: wear.legs?.colour,
         handwear: wear.hands?.handwear,
         hands: wear.hands?.colour,
-        cape: wear.cape
+        cape: wear.cape,
+        wears: wearsOf(worn)
     };
     return {
         look: lookOf('folk', words, race.build.height),

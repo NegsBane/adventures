@@ -631,6 +631,19 @@ export const markPlacementsConsumed = (
     };
 };
 
+/** The same for traps that somebody has stilled, and that did not go off (`MapInstanceRoom.disarmedTraps`). */
+export const markTrapsDisarmed = (instance: MapInstance, ids: string[]): MapInstance => {
+    const spent = markPlacementsConsumed(instance, ids);
+    if (spent === instance) return instance;
+    return {
+        ...spent,
+        rooms: spent.rooms.map(room => {
+            const here = ids.filter(id => id.startsWith(`${room.instanceId}:`));
+            return here.length > 0 ? { ...room, disarmedTraps: [...new Set([...(room.disarmedTraps ?? []), ...here])] } : room;
+        })
+    };
+};
+
 /**
  * Record that whoever stood on these markers has gone with the party.
  *

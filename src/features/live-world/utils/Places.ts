@@ -11,7 +11,7 @@ import { cellKey, MapInstance } from '../../world/types/World';
 import { Season } from '../../world/types/Weather';
 import { buildMapGrid, MapGrid } from '../../game-map/utils/MapGrid';
 import { circuitOf, isBarred, isLocked, workedCircuits } from '../../game-map/utils/Mechanisms';
-import { isFound } from '../../game-map/utils/Secrets';
+import { isFound, knowsTrap } from '../../game-map/utils/Secrets';
 import { findPlacements, hasBeenResolved, hasDeparted, PlacementMarker } from '../../game-map/utils/Spawning';
 import { isUnderground } from '../../game-map/utils/Light';
 import { hashSeed } from '../../../shared/utils/Rng';
@@ -57,6 +57,12 @@ const emptied = (grid: MapGrid, at: Position): boolean => {
     return !!room && room.consumedPlacements.includes(`${room.instanceId}:${cellKey(at)}`);
 };
 
+/** Whether somebody has taken the tension out of the trap there. */
+const stilled = (grid: MapGrid, at: Position): boolean => {
+    const room = grid.roomAt(at);
+    return !!room && (room.disarmedTraps ?? []).includes(`${room.instanceId}:${cellKey(at)}`);
+};
+
 /** The kind of ground a marker makes of its cell, where the cell itself says only "floor". */
 const kindAt = (map: MapInstance, grid: MapGrid, worked: Set<string>, at: Position): string => {
     const cell = grid.cellAt(at);
@@ -70,7 +76,9 @@ const kindAt = (map: MapInstance, grid: MapGrid, worked: Set<string>, at: Positi
         case 'treasure_chest': return emptied(grid, at) ? 'open_chest' : 'chest';
         /* A lever that somebody has pulled keeps its handle on the other side: its marker is spent, as a chest's is. */
         case 'lever': return emptied(grid, at) ? 'pulled_lever' : 'lever';
-        case 'trap': return cell.type === 'spike_pit' || isFound(map, at) ? 'spike_pit' : 'floor';
+        /* An open pit is what it is. Any other is bare floor until somebody notices it or steps on it; then one sees which. */
+        case 'trap': return cell.type === 'spike_pit' ? 'spike_pit'
+            : stilled(grid, at) ? 'disarmed_trap' : emptied(grid, at) ? 'sprung_trap' : isFound(map, at) ? 'trap' : cell.type;
         default: return wordOf(cell, 'glimpse') ?? wordOf(cell, 'look')
             /* A town's board, with its papers on it. A sign anywhere else is a sign. */
             ?? (cell.type === 'sign' && map.locationId.startsWith('loc_city') ? 'notice_board' : cell.type);
@@ -442,7 +450,11 @@ export const spotsOf = (map: MapInstance, templates: Map<string, Room>, canLeave
     const worked = workedCircuits(map);
     const spots: Spot[] = waysOf(map, buildMapGrid(map, templates).cellAt);
 
+    const { cellAt } = buildMapGrid(map, templates);
     findPlacements(map, templates).forEach(marker => {
+        if (marker.placement === 'trap' && !hasBeenResolved(map, marker.id) && knowsTrap(map, marker.position, cellAt(marker.position))) {
+            spots.push({ id: `trap:${marker.position.x},${marker.position.y}`, at: marker.position, label: 'Disarm the trap', reach: 3 });
+        }
         const says = LABELS[marker.placement];
         if (!says || hasBeenResolved(map, marker.id) || hasDeparted(map, marker.id)) return;
         if (marker.placement === 'hidden_cache' && !isFound(map, marker.position)

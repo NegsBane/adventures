@@ -205,6 +205,11 @@ export interface MapInstanceRoom {
      * Optional, so a map saved before secrets existed loads unchanged with none found.
      */
     foundSecrets?: string[];
+    /**
+     * Traps whose mechanism has been stilled, by the id of their marker. They are in `consumedPlacements` as well, as the ones
+     * are that have gone off: what differs is what one sees there, wedges or spikes. Absent on every map saved before.
+     */
+    disarmedTraps?: string[];
 }
 
 /** An entity occupying a cell: a party member, a monster, or an NPC. */

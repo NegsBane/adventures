@@ -285,6 +285,11 @@ export const LivePlace: React.FC<LivePlaceProps> = ({
             else if (id === 'folk') onSpeak?.(what.slice('who:folk:'.length));
             else cast.helpUp(what.slice(4));
         } else if (id === 'mark') play.searchHere(at);
+        else if (id === 'trap') {
+            /* With whichever of their skills is best at it. */
+            const skill = play.skillOffersAt(at).find(one => one.use.id === 'disarm_trap')?.skills[0];
+            if (skill) play.attemptSkill('disarm_trap', skill.id, at);
+        }
         else if (id === 'way') play.takeWay(at, withThoseAway(cells.current, hidden.current, at));
         else if (id === 'board') play.readBoardAt(at);
         else if (id === 'leave') onLeave?.();

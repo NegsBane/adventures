@@ -21,7 +21,9 @@ What changed in each version of Adventures, newest first. Downloads are on the
   - **Overboard.** When the one you lead falls into the sea, the crew takes in the sails, and "Hail the ship" has you fished out.
   - **Storms are dark.** A storm at noon is a dusk under gray clouds, with lamps in the windows, instead of a bright day with rain. White hair no longer glows beside a torch.
   - **Your forge counts.** The stations of your base serve as tools when you craft there.
-  - **Armor looks like what it is:** steel plate, mail, brigandine and leather, the same on everybody who wears it.
+  - **Armor looks like what it is.** Every suit, helmet, glove, greave, shoe and cloak has a model of its own, the same on everybody who wears it: scale mail has scales, a samurai's armor its boards and cords, and a traveler's cloak a hood and a patch.
+  - **Traps can be seen.** One that somebody has noticed is a plate in the floor. Its spikes stand out of it once it has gone off, and wedges jam it when it is disarmed. A companion's warning comes in time now.
+  - **A door that is forced lets you in.** Some stayed barred by something nobody could see.
   - **Where to look.** A hunt begins sooner near the quarry's town. A job to gather says what counts and where to find it. In a town without a smith the farrier sells a smith's goods.
   - **Windows** all have the colors of the game, and the Travel panel closes when you set out. Leaves give way along the whole view, with a wagon too. A horse no longer waits inside a tree.
 - **From a third night of playing.**

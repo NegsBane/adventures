@@ -21,11 +21,11 @@ const templates = new Map<string, Room>(STARTER_ROOMS.map(room => [room.id, room
 const STAIR = { x: 6, y: 5 };
 const start = (memberIds = ['wren']): GameSession => buildStarterSession({ partyId: 'p', seed: 5, memberIds, worldId: 'w', worldPosition: { x: 0, y: 0 } });
 
-const mount = (session: GameSession, people: Character[], more: { live?: boolean; siege?: Siege } = {}) => {
+const mount = (session: GameSession, people: Character[], more: { live?: boolean; siege?: Siege; rooms?: Map<string, Room> } = {}) => {
     let current = session;
     const known = new Map(people.map(one => [one.id, one]));
     const view = renderHook(() => usePlaySession({
-        session: current, templates, charactersById: known, items: [], live: more.live ?? true, siege: more.siege,
+        session: current, templates: more.rooms ?? templates, charactersById: known, items: [], live: more.live ?? true, siege: more.siege,
         onSessionChange: next => { current = next; }, onCharacterChange: who => { known.set(who.id, who); }
     }));
     const now = () => { view.rerender(); return current; };
@@ -107,6 +107,38 @@ describe('a skill', () => {
                 expect([live, use, said().length]).toEqual([live, use, before + 1]);
             });
         });
+    });
+});
+
+describe('a trap', () => {
+    const AT = { x: 6, y: 4 };
+    const rooms = new Map([...templates].map(([id, room]): [string, Room] => [id, {
+        ...room, cells: room.cells.map((row, y) => row.map((cell, x) => (x === AT.x && y === AT.y ? { ...cell, type: 'floor' as const, walkable: true, placementType: 'trap' as const, placementId: undefined } : cell)))
+    }]));
+    const sharp = (level: number): Character => {
+        const who = wren();
+        return { ...who, skills: { ...who.skills, perception: { ...who.skills?.perception, level, bonus: 0 } } as Character['skills'] };
+    };
+    const hurt = (view: ReturnType<typeof mount>) => view.said().filter(line => /steps onto it/.test(line)).length;
+
+    it('that somebody cries a warning of holds until they step off it, and goes off when they come back', () => {
+        const game = mount(start(), [sharp(500)], { rooms });
+        const go = (at: { x: number; y: number }) => { act(() => game.view.result.current.moveTo(at)); game.now(); };
+        go(AT);
+        expect(game.said().some(line => /cries a warning/.test(line))).toBe(true);
+        /* The stage says where they stand again and again. */
+        go(AT);
+        expect(hurt(game)).toBe(0);
+        go({ x: 6, y: 3 });
+        go(AT);
+        expect(hurt(game)).toBe(1);
+    });
+
+    it('that nobody sees goes off at once', () => {
+        const game = mount(start(), [sharp(-500)], { rooms });
+        act(() => game.view.result.current.moveTo(AT));
+        game.now();
+        expect(hurt(game)).toBe(1);
     });
 });
 

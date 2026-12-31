@@ -48,7 +48,7 @@ import { forecastBlow, forecastSpell, Forecast } from '../utils/Forecast';
 import { FigureAction } from '../../sprites/hooks/useFigureMotion';
 import {
     spawnHostiles,
-    markPlacementsConsumed,
+    markPlacementsConsumed, markTrapsDisarmed,
     findPlacementAt,
     findPlacements,
     hasBeenResolved,
@@ -2899,6 +2899,8 @@ export const usePlaySession = (options: {
      * a way out *of a fight*.
      */
     const ambushed = useRef<Set<string>>(new Set());
+    /* The trap somebody has just been warned of, in the live world: they stand on it, and it holds until they step off. */
+    const warnedOf = useRef<string | null>(null);
     useEffect(() => {
         if (!map || turnState) return;
         if (ambushed.current.has(map.id)) return;
@@ -2987,7 +2989,9 @@ export const usePlaySession = (options: {
          * A last look before stepping onto a trap nobody has seen — see `noticeUnderfoot`.
          * Seen, the step is not taken: the trap is marked, and the party stops short of it.
          */
-        if (isHazard(grid, target, map)) {
+        const cell = `${map.id}:${target.x},${target.y}`;
+        if (warnedOf.current !== cell) warnedOf.current = null;
+        if (isHazard(grid, target, map) && warnedOf.current === null) {
             const spotted = noticeUnderfoot({
                 instance: map,
                 templates,
@@ -3009,6 +3013,8 @@ export const usePlaySession = (options: {
                     'danger'
                 ));
                 const found = recordFound(map, templates, [target]);
+                /* The step has been taken there, so a warning can only stop the foot from coming down hard. */
+                if (live) warnedOf.current = cell;
                 commitMap(live ? {
                     ...found,
                     entities: found.entities.map(e => (e.id === activeEntity.id ? { ...e, position: target } : e))
@@ -3504,6 +3510,7 @@ export const usePlaySession = (options: {
          */
         if (activeCharacter
             && isHazard(grid, target, map)
+            && warnedOf.current !== cell
             && !traitsOf(activeCharacter).ignoresTerrain) {
             activeCharacter.currentHealth = Math.max(
                 0, activeCharacter.currentHealth - HAZARD_DAMAGE
@@ -5430,7 +5437,7 @@ export const usePlaySession = (options: {
         let updated = map;
 
         if (use.outcome.kind === 'disarm' && target.kind === 'marker') {
-            updated = markPlacementsConsumed(updated, [target.marker.id]);
+            updated = markTrapsDisarmed(updated, [target.marker.id]);
         }
 
         if (use.outcome.kind === 'reveal') {

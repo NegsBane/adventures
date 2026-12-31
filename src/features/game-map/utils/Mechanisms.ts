@@ -22,7 +22,7 @@
 import { MapInstance } from '../../world/types/World';
 import { Room, RoomCell, PlacementType } from '../../room-editor/types/Room';
 import { recordFound, foundSecrets } from './Secrets';
-import { findPlacements, markPlacementsConsumed, hasBeenResolved } from './Spawning';
+import { findPlacements, markTrapsDisarmed, hasBeenResolved } from './Spawning';
 
 /** What working a circuit does to one kind of marker sharing it. */
 export interface Mechanism {
@@ -293,7 +293,7 @@ export const workCircuit = (
             const fresh = mine.filter(marker => !hasBeenResolved(updated, marker.id));
             if (fresh.length === 0) return;
 
-            updated = markPlacementsConsumed(updated, fresh.map(marker => marker.id));
+            updated = markTrapsDisarmed(updated, fresh.map(marker => marker.id));
         }
 
         lines.push(mechanism.answers);

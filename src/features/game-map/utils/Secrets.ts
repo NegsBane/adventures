@@ -329,3 +329,10 @@ export const recordFound = (
 
     return { ...instance, rooms };
 };
+
+/**
+ * Whether the party knows of the trap on a cell: somebody has noticed it, or it is an open pit of stakes, which hides nothing.
+ * Asked before anything is offered at it or drawn of it: "Disarm it" was offered at bare floor, and gave the trap away.
+ */
+export const knowsTrap = (instance: MapInstance, at: Position, cell: RoomCell | null): boolean =>
+    cell?.type === 'spike_pit' || isFound(instance, at);

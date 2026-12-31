@@ -30,6 +30,7 @@ import { Position, Room } from '../../room-editor/types/Room';
 import { MapEntity, MapInstance } from '../../world/types/World';
 import { PlacementMarker } from './Spawning';
 import { circuitOf, isBarred, isLocked, lockOf, workedCircuits } from './Mechanisms';
+import { knowsTrap } from './Secrets';
 import { activeConditions } from '../../magic/utils/Conditions';
 import { activeInjuries } from '../../character-builder/utils/Injuries';
 
@@ -213,7 +214,8 @@ export const SKILL_USES: SkillUse[] = [
             context.map !== undefined
             && target.kind === 'marker'
             && target.marker.placement === 'trap'
-            && !spent(context.map, target.marker.id),
+            && !spent(context.map, target.marker.id)
+            && knowsTrap(context.map, target.marker.position, context.templates ? cellUnder(context.map, context.templates, target.marker.position) : null),
         /* Harder the deeper it is, because whoever laid it had more to work with. */
         difficulty: (_, context) => 12 + (context.map?.level ?? 0) * 2,
         outcome: { kind: 'disarm' },
