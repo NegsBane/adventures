@@ -75,6 +75,7 @@ import { TownTheme, themeFor, favour } from './TownThemes';
 import { BUILT_IN_ELEMENTS } from './town/BuiltInElements';
 import { lightStreets } from './town/Lamps';
 import { raiseGround } from './town/Relief';
+import { drawnTogether, openLanes } from './town/Close';
 import { furnishLodging, LODGING_ROLES } from './town/Furnish';
 
 /**
@@ -107,8 +108,10 @@ export const CITY_HEIGHT = MAX_TOWN_HEIGHT;
  * - **1**, or none: level ground everywhere, and a few people on the streets.
  * - **2**: hills and terraces with stairs (`town/Relief.ts`), livelier streets, and beds where
  *   rooms are let (`town/Furnish.ts`).
+ * - **3**: the same buildings on less than half the ground, with lanes through what lies between
+ *   them (`town/Close.ts`), and maps of a town's quarters that are smaller by as much.
  */
-export const TOWN_LAYOUT = 2;
+export const TOWN_LAYOUT = 3;
 
 /** Narrowest open ground between plots. */
 const STREET = 2;
@@ -351,8 +354,12 @@ const placeSites = (sites: PlotSite[], nucleus: Position): Plot[] =>
 const sitesFor = (
     seed: number,
     size: TownSize,
-    reserved: PlotShape[]
-): PlotSite[] => streamPlots(seed, plotsFor(size.population), STREET, reserved);
+    reserved: PlotShape[],
+    close: boolean
+): PlotSite[] => {
+    const sites = streamPlots(seed, plotsFor(size.population), STREET, reserved);
+    return close ? drawnTogether(sites) : sites;
+};
 
 /**
  * How a settlement is cut into maps.
@@ -394,6 +401,19 @@ const TILE_OVERHANG_Y = 20;
 const TILE_WIDTH = MAX_TOWN_WIDTH - TILE_OVERHANG_X;
 const TILE_HEIGHT = MAX_TOWN_HEIGHT - TILE_OVERHANG_Y;
 
+/**
+ * A town that stands close is cut into smaller tiles: as many quarters as it had, each on so much less
+ * ground. A map holds as many houses as can be drawn at once (`live-world/utils/Homes.ts`), so a
+ * larger one would have bare ground again.
+ */
+const CLOSE_TILE = { width: 118, height: 90 };
+/**
+ * And its core has all the ground around the square, this far each way. Where a town is two tiles
+ * across their seam runs through its middle: the square then stood alone in a corner of the core with
+ * the next quarter's walls around it, and was filled in as ground nobody can reach.
+ */
+const CORE = { x: 20, y: 16 };
+
 /** How a settlement's extent is divided, in nucleus-relative cells. */
 interface Tiling {
     left: number;
@@ -406,6 +426,8 @@ interface Tiling {
     /** The column and row the nucleus is in, which become tile 0, 0. */
     zeroX: number;
     zeroY: number;
+    /** How far around the middle all ground is the core's, whatever tile it lies in. */
+    core?: Position;
 }
 
 const centreOf = (site: PlotSite): Position => ({
@@ -415,8 +437,8 @@ const centreOf = (site: PlotSite): Position => ({
 
 const tilings = new WeakMap<PlotSite[], Tiling>();
 
-/** The tiling for a settlement's sites. Pure in them, and remembered per list. */
-const tilingFor = (sites: PlotSite[]): Tiling => {
+/** The tiling for a settlement's sites. Pure in them, and remembered per list: `close` is said by whoever asks first (`quartersOf`). */
+const tilingFor = (sites: PlotSite[], close = false): Tiling => {
     const known = tilings.get(sites);
     if (known) return known;
 
@@ -426,15 +448,15 @@ const tilingFor = (sites: PlotSite[]): Tiling => {
     const top = Math.min(0, ...centres.map(at => at.y));
     const bottom = Math.max(0, ...centres.map(at => at.y));
 
-    const across = Math.max(1, Math.ceil((right - left) / TILE_WIDTH));
-    const down = Math.max(1, Math.ceil((bottom - top) / TILE_HEIGHT));
+    const across = Math.max(1, Math.ceil((right - left) / (close ? CLOSE_TILE.width : TILE_WIDTH)));
+    const down = Math.max(1, Math.ceil((bottom - top) / (close ? CLOSE_TILE.height : TILE_HEIGHT)));
     const width = Math.max(1, (right - left) / across);
     const height = Math.max(1, (bottom - top) / down);
 
     const column = (x: number) => Math.max(0, Math.min(across - 1, Math.floor((x - left) / width)));
     const row = (y: number) => Math.max(0, Math.min(down - 1, Math.floor((y - top) / height)));
 
-    const tiling = { left, top, width, height, across, down, zeroX: column(0), zeroY: row(0) };
+    const tiling = { left, top, width, height, across, down, zeroX: column(0), zeroY: row(0), ...(close && across * down > 1 ? { core: CORE } : {}) };
     tilings.set(sites, tiling);
     return tiling;
 };
@@ -445,6 +467,7 @@ const tileOf = (site: PlotSite, tiling: Tiling): { tx: number; ty: number } =>
 
 /** Which tile a point falls in, numbered from the one the nucleus is in. */
 const tileAt = (at: Position, tiling: Tiling): { tx: number; ty: number } => {
+    if (tiling.core && Math.abs(at.x) <= tiling.core.x && Math.abs(at.y) <= tiling.core.y) return { tx: 0, ty: 0 };
     const column = Math.max(0, Math.min(tiling.across - 1, Math.floor((at.x - tiling.left) / tiling.width)));
     const row = Math.max(0, Math.min(tiling.down - 1, Math.floor((at.y - tiling.top) / tiling.height)));
     return { tx: column - tiling.zeroX, ty: row - tiling.zeroY };
@@ -557,6 +580,10 @@ const quarterFrame = (sites: PlotSite[], tiles: Tile[], index: number): Frame =>
 
     const town = bounds(sites, CANVAS_MARGIN);
     const corners: PlotSite[] = [];
+    if (tiling.core && tiles[index].tx === 0 && tiles[index].ty === 0) corners.push(
+        { ...sites[0], x: -tiling.core.x, y: -tiling.core.y, width: 0, height: 0 },
+        { ...sites[0], x: tiling.core.x, y: tiling.core.y, width: 0, height: 0 }
+    );
     for (let row = 0; row < tiling.down; row++) {
         for (let column = 0; column < tiling.across; column++) {
             const left = tiling.left + column * tiling.width;
@@ -585,8 +612,8 @@ const quarterFrame = (sites: PlotSite[], tiles: Tile[], index: number): Frame =>
  * party arrives, where the square is, and what everything else joins on to. Thin tiles are
  * folded into their neighbours where they fit (`MIN_QUARTER_SITES`), thinnest first.
  */
-export const quartersOf = (sites: PlotSite[]): Tile[] => {
-    const tiling = tilingFor(sites);
+export const quartersOf = (sites: PlotSite[], close = false): Tile[] => {
+    const tiling = tilingFor(sites, close);
     const seen = new Map<string, { tile: Tile; count: number }>();
 
     sites.forEach(site => {
@@ -599,7 +626,7 @@ export const quartersOf = (sites: PlotSite[]): Tile[] => {
     let kept = [...seen.values()].map(one => one.tile);
 
     [...seen.values()]
-        .filter(one => one.count < MIN_QUARTER_SITES)
+        .filter(one => one.count < MIN_QUARTER_SITES && !(tiling.core && one.tile.tx === 0 && one.tile.ty === 0))
         .sort((a, b) => a.count - b.count || a.tile.ty - b.tile.ty || a.tile.tx - b.tile.tx)
         .forEach(thin => {
             if (kept.length <= 1) return;
@@ -977,6 +1004,8 @@ const SOUGHT_OUTDOORS = new Set(['market_square', 'notice_board', 'fountain', 'g
 
 /** So many times the people of the first layout are on the streets since the second: two dozen in a town, and not eight. */
 const LIVELIER = 2.6;
+/** And as many as that in a town that is drawn together, whose maps are smaller by so much. */
+const CLOSER = 1.7;
 
 /** The roles that issue a Base Charter (`trade/utils/Services.ts`). */
 export const CHARTER_ROLES = ['reeve', 'clerk', 'elder'];
@@ -1061,6 +1090,8 @@ const MURAL_ODDS = MURAL_PARTS.map((_, at) =>
 
 /** How many the settlement grows, as a share of the length of its wall. */
 const MURAL_PER_RING_CELLS = 90;
+/** Around a town that stands close: a shorter wall, with as many built against it as before. */
+const MURAL_PER_CLOSE_RING_CELLS = 58;
 
 /**
  * Build against the inside of the town wall.
@@ -1096,10 +1127,12 @@ const growIntoWall = (options: {
      * which is how the coast and the mountains came out with the same count.
      */
     likelihood?: (part: TownPart) => number;
+    /** So much wall for each of them: left out, `MURAL_PER_RING_CELLS`. */
+    wallEach?: number;
 }): void => {
     const {
         cells, footprint, ring, rng, designsOn, avoid, placed, buildings, size,
-        likelihood = () => 1
+        likelihood = () => 1, wallEach = MURAL_PER_RING_CELLS
     } = options;
 
     const odds = MURAL_PARTS.flatMap((id, at) => {
@@ -1107,7 +1140,7 @@ const growIntoWall = (options: {
         return part ? [{ value: part, weight: MURAL_ODDS[at] * likelihood(part) }] : [];
     });
 
-    const wanted = Math.floor(ring.length / MURAL_PER_RING_CELLS);
+    const wanted = Math.floor(ring.length / wallEach);
     if (wanted <= 0) return;
 
     const barred = new Set(avoid.map(at => `${at.x},${at.y}`));
@@ -1465,8 +1498,10 @@ export const generateCityLevel = (options: CityOptions): CityLevel => {
      * model is a claim about the settlement, and running it per quarter would make each map a
      * small self-contained town with its own inn and its own chapel. A city has one temple.
      */
-    const sites = sitesFor(rng.seed, tier, reservations);
-    const tiles = quartersOf(sites);
+    const layoutVersion = options.layout ?? TOWN_LAYOUT;
+    const close = layoutVersion >= 3;
+    const sites = sitesFor(rng.seed, tier, reservations, close);
+    const tiles = quartersOf(sites, close);
     const quarters = tiles.length;
     const quarter = Math.max(0, Math.min(quarters - 1, options.quarter ?? 0));
 
@@ -2461,6 +2496,7 @@ export const generateCityLevel = (options: CityOptions): CityLevel => {
         cells, footprint, ring, rng: rng.derive('mural'), library, designsOn,
         avoid: gateSite ? [gateSite, entry] : [entry], placed, buildings, size,
         reserved: heartRect,
+        wallEach: close ? MURAL_PER_CLOSE_RING_CELLS : undefined,
         likelihood: part => favour(theme, part.id) * favourFor(traits, part.traits)
     });
 
@@ -2562,6 +2598,7 @@ export const generateCityLevel = (options: CityOptions): CityLevel => {
         hub: plazaCentre,
         waysOut
     });
+    if (close) openLanes(cells, theme.verge);
 
     /*
      * A fortifying holder walls the square into a keep.
@@ -2592,8 +2629,7 @@ export const generateCityLevel = (options: CityOptions): CityLevel => {
      * everyone says something, and very occasionally somebody will come with you.
      */
     const folk = rng.derive('townsfolk');
-    const layoutVersion = options.layout ?? TOWN_LAYOUT;
-    const wanted = Math.round((6 + difficulty) * (size.width / 80) * (layoutVersion >= 2 ? LIVELIER : 1));
+    const wanted = Math.round((6 + difficulty) * (size.width / 80) * (layoutVersion >= 2 ? LIVELIER : 1) * (close ? CLOSER : 1));
 
     for (let attempt = 0, added = 0; attempt < wanted * 40 && added < wanted; attempt++) {
         const at = { x: folk.int(1, size.width - 2), y: folk.int(1, size.height - 2) };
@@ -2721,7 +2757,8 @@ export const generateCityLevel = (options: CityOptions): CityLevel => {
             cells, rng, entry,
             parts: placed.map(one => one.rect),
             square: plazaIndex >= 0 && drawn.has(sites[0]) ? plaza : null,
-            walled: build.walledPlaza
+            walled: build.walledPlaza,
+            close
         })
         : undefined;
 
@@ -2756,6 +2793,9 @@ export const generateCityLevel = (options: CityOptions): CityLevel => {
             landmarks: placed.filter(({ part }) => part.category !== 'housing' && (part.kind === 'building' || SOUGHT_OUTDOORS.has(part.id))).map(({ part, rect }) => ({
                 part: part.id, name: part.name, at: { x: rect.x, y: rect.y }, width: rect.width, height: rect.height
             })),
+            ...(close ? {
+                greens: placed.filter(({ part }) => part.kind === 'feature').map(({ part, rect }) => ({ part: part.id, at: { x: rect.x, y: rect.y }, width: rect.width, height: rect.height }))
+            } : {}),
             ...(heights ? { heights } : {})
         },
         entry,

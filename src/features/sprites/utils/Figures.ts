@@ -10,6 +10,7 @@
  */
 
 import { Character } from '../../character-builder/types/Character';
+import { handsOf } from '../../character-builder/utils/Hands';
 import { hashSeed } from '../../../shared/utils/Rng';
 import { ClassLook, RaceLook, SpriteSex } from '../types';
 import { RACE_LOOKS } from '../data/Races';
@@ -43,7 +44,7 @@ export const figureOf = (character: Character): Figure | null => {
     if (character.race?.id && (!race || character.controlType === 'monster')) {
         /* Holding what it carries, by the same vocabulary as the party (`Outfits.heldForItem`). */
         const monster = monsterFigure(character.race.id, character.race.name,
-            heldForItem(wornItem(character.equipment?.main_hand)));
+            heldForItem(wornItem(handsOf(character).main)));
         if (monster) return monster;
     }
     const design = CLASS_DESIGNS.find(one => one.id === character.characterClass?.id);
@@ -55,10 +56,11 @@ export const figureOf = (character: Character): Figure | null => {
      * and breeches, and nothing on the head a bare head.
      */
     const slot = (name: keyof NonNullable<Character['equipment']>) => wornItem(character.equipment?.[name]);
+    const hands = handsOf(character);
     const wear = dressFrom({
         chest: slot('chest'), back: slot('back'), head: slot('head'),
         feet: slot('feet'), legs: slot('legs'), hands: slot('hands'),
-        mainHand: slot('main_hand'), offHand: slot('off_hand')
+        mainHand: wornItem(hands.main), offHand: wornItem(hands.off)
     });
     return { race, look: dressedLook(design.id, wear, sex), sex };
 };

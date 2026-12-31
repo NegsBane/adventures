@@ -88,7 +88,7 @@ describe('the ground a town stands on', () => {
 
     it('changes nothing else: the town is the one it always was, with steps in its streets and more people on them', () => {
         const flat = make(2, 300, { layout: 1 });
-        const now = make(2, 300);
+        const now = make(2, 300, { layout: 2 });
         expect(flat.room.heights).toBeUndefined();
         expect(flat.room.cells.flat().some(cell => cell.type === 'steps')).toBe(false);
         expect(now.room.dimensions).toEqual(flat.room.dimensions);
@@ -101,7 +101,7 @@ describe('the ground a town stands on', () => {
         }));
         const people = (town: CityLevel) => town.room.cells.flat().filter(cell => cell.placementType === 'npc_location').length;
         expect(people(now)).toBeGreaterThan(people(flat) + 8);
-        expect(make(2, 300).room.heights).toEqual(now.room.heights);
+        expect(make(2, 300, { layout: 2 }).room.heights).toEqual(now.room.heights);
     });
 
     it('is written down with the map, so that a town somebody has been in stays as it was', () => {

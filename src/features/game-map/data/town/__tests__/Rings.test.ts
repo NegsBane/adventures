@@ -232,6 +232,7 @@ describe('the streets', () => {
         expect(bare).toEqual([]);
     });
 
+    /* A quarter it was, until towns stood close (`Close.ts`): with half the ground, and lanes through it, a third. */
     it('leaves most of the ground unpaved', () => {
         ['r0', 'r2', 'r3'].forEach(seed => {
             const built = town(seed, 900);
@@ -239,7 +240,7 @@ describe('the streets', () => {
             const walkable = all.filter(cell => cell.walkable).length;
             const paved = all.filter(cell => cell.type === 'path').length;
 
-            expect({ seed, share: paved / walkable < 0.25 })
+            expect({ seed, share: paved / walkable < 0.4 })
                 .toEqual({ seed, share: true });
         });
     });

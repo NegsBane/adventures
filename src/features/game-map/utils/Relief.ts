@@ -2,7 +2,7 @@
  * How high the ground of a map is, and where one can walk because of it.
  *
  * A map may give each of its cells a level (`Room.heights`), a whole number of steps of half a
- * meter; a map without them is flat, as every dungeon is and every town and base made before
+ * meter; a map without them is flat, as every dungeon, town and base is that was made before
  * there were heights. Between neighbors one level apart the ground slopes and everybody walks up.
  * Where it is more it breaks off: a wall holds the higher ground, and only stairs (`steps`,
  * `timber_steps`) lead up there.

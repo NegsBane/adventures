@@ -25,7 +25,7 @@ export const FLAT_ROAD_NOTE = 'Spells that hurt are kept for a fight: there is n
 /**
  * What somebody can cast on the road, each with why not where it cannot be.
  *
- * In the live world every spell is there: one that is thrown is made ready for the F key. The flat
+ * In the live world every spell is there: one that is thrown flies where they look. The flat
  * map has no F key and nobody on the road to aim at, so it offers what its towns offer between
  * fights: the spells for using rather than fighting (`isUtilitySpell`), each cast on the spot.
  */
@@ -34,7 +34,7 @@ export const roadSpellsOf = (caster: Character, fighting: boolean, flat = false)
         spell,
         refusal: refusalFor(caster, spell)
             ?? (!flat && isOutward(spell) && !fighting ? `There is nobody here to cast ${spell.name} at. It is for a fight.` : null),
-        reading: !flat && isThrown(spell) ? `${describeSpell(spell)} Makes it ready: F throws it where you look.` : describeSpell(spell),
+        reading: !flat && isThrown(spell) ? `${describeSpell(spell)} Its number throws it where you look, and F throws it again.` : describeSpell(spell),
         thrown: !flat && isThrown(spell)
     }));
 

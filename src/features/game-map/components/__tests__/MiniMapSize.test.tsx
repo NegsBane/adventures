@@ -100,11 +100,18 @@ describe('the overland minimap', () => {
         expect(parseFloat(beacon.style.top)).toBe(MINIMAP_HEIGHT * 3 / 2);
     });
 
-    it('keeps its usual size in the dialog that shows it in large', () => {
+    it('fills the window in large, with more of the country rather than bars beside it', () => {
         resize(...WINDOWS.wide);
-        const { container } = render(
-            <MapInLarge.Provider value><MiniMap source={source} partyPosition={{ x: 0, y: 0 }} /></MapInLarge.Provider>);
-        expect(sizeOf(container)).toEqual([302, 222]);
+        const town = { id: 'loc_city_0_0', name: 'Hartwell', kind: 'city' as const, position: { x: 5, y: 4 }, seed: 1, difficulty: 1, discovered: true, biome: Biome.Grassland };
+        const { container, getByText, queryByText } = render(
+            <MapInLarge.Provider value><MiniMap source={{ ...source, locations: [town] }} partyPosition={{ x: 0, y: 0 }} /></MapInLarge.Provider>);
+        const [width, height] = sizeOf(container);
+        expect(width / WINDOWS.wide[0]).toBeGreaterThan(0.85);
+        expect(height / WINDOWS.wide[1]).toBeGreaterThan(0.65);
+        expect(container.querySelector('canvas')!.width).toBeGreaterThan(MINIMAP_WIDTH);
+        /* A pixel of one color in the corner, and a name here. */
+        expect(getByText('Hartwell')).toBeTruthy();
+        expect(queryByText('You')).toBeTruthy();
     });
 });
 
@@ -145,10 +152,17 @@ describe('the minimap of a place', () => {
         expect(sizeOf(view.container)).toEqual([WIDTH * usual, HEIGHT * usual]);
     });
 
-    it('keeps its usual size in the dialog that shows it in large', () => {
+    it('fills the window in large with what the party knows, and names what is there', () => {
         resize(...WINDOWS.wide);
-        const { container } = render(
-            <MapInLarge.Provider value><LocalMap instance={instance} templates={templates} /></MapInLarge.Provider>);
-        expect(sizeOf(container)).toEqual([WIDTH * usual, HEIGHT * usual]);
+        const known = new Set(Array.from({ length: 6 * 6 }, (_, at) => `${2 + at % 6},${2 + Math.floor(at / 6)}`));
+        const { container, getByText } = render(
+            <MapInLarge.Provider value><LocalMap instance={instance} templates={templates} explored={known} /></MapInLarge.Provider>);
+        const shown = container.querySelector('.local-map-window') as HTMLElement;
+        /* Nearly as high or as wide as the window; it was a stamp in the middle of it. */
+        const fills = Math.max(parseFloat(shown.style.width) / WINDOWS.wide[0], parseFloat(shown.style.height) / WINDOWS.wide[1]);
+        expect(fills).toBeGreaterThan(0.6);
+        expect(parseFloat(shown.style.width)).toBeLessThanOrEqual(WINDOWS.wide[0]);
+        expect(parseFloat(shown.style.height)).toBeLessThanOrEqual(WINDOWS.wide[1]);
+        expect(getByText('You')).toBeTruthy();
     });
 });

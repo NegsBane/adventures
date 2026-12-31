@@ -20,6 +20,8 @@ import { renderLocalMap, localScale, crossingsOn, exitsOn, stitchRooms, LOCAL_MA
 import { cornerFit } from '../utils/MiniMap';
 import { useViewport } from '../hooks/useViewport';
 import { MapInLarge } from './BigMap';
+import { cellToFill, knownPart, landmarksOf, roomInDialog } from '../utils/MapInFull';
+import { spotsOf } from '../../live-world/utils/Places';
 
 interface LocalMapProps {
     instance: MapInstance;
@@ -74,6 +76,15 @@ export const LocalMap: React.FC<LocalMapProps> = ({
         [instance, room, explored]
     );
 
+    /* In large, by name, what the party has seen that can be used: the stairs, a chest, the way out. */
+    const landmarks = useMemo(
+        () => (large && instance.rooms.length === 1 ? landmarksOf(spotsOf(instance, templates, true), explored) : []),
+        [large, instance, templates, explored]
+    );
+    const leader = instance.rooms.length === 1
+        ? instance.entities.find(entity => entity.faction === 'party' && !entity.incapacitated)?.position
+        : undefined;
+
     const drawn = useMemo(() => {
         if (!room) return null;
 
@@ -126,18 +137,23 @@ export const LocalMap: React.FC<LocalMapProps> = ({
 
     /*
      * In the corner: twice as wide and as high as it used to be, each cell twice as large, where
-     * the window has room for that beside the portraits and over the log. In a small window, and
-     * in the dialog that shows it in large, the size it always had.
+     * the window has room for that beside the portraits and over the log. In a small window the
+     * size it always had. In large, what is known of it fills the window (`utils/MapInFull.ts`).
      */
     const usual = localScale(drawn.width, drawn.height);
-    const scale = usual * (large ? 1
-        : cornerFit(LOCAL_CORNER_ZOOM, 1, { width: drawn.width * usual, height: drawn.height * usual }, viewport));
+    const part = large ? knownPart(explored, drawn.width, drawn.height) : { x: 0, y: 0, width: drawn.width, height: drawn.height };
+    const scale = large ? cellToFill(part, roomInDialog(viewport))
+        : usual * cornerFit(LOCAL_CORNER_ZOOM, 1, { width: drawn.width * usual, height: drawn.height * usual }, viewport);
 
     return (
         <div className="local-map">
+            <div className="local-map-window" style={{ width: part.width * scale, height: part.height * scale }}>
             <div
                 className="local-map-figure"
-                style={{ width: drawn.width * scale, height: drawn.height * scale }}
+                style={{
+                    width: drawn.width * scale, height: drawn.height * scale,
+                    ...(large ? { transform: `translate(${-part.x * scale}px, ${-part.y * scale}px)` } : {})
+                }}
             >
                 <canvas
                     ref={canvasRef}
@@ -179,6 +195,19 @@ export const LocalMap: React.FC<LocalMapProps> = ({
                         style={{ left: (at.x + 0.5) * scale, top: (at.y + 0.5) * scale }}
                     />
                 ))}
+                {landmarks.map(({ label: name, at }) => (
+                    <span
+                        key={`${name} ${at.x},${at.y}`}
+                        className={`local-map-landmark${at.x > part.x + part.width * 0.75 ? ' leftward' : ''}`}
+                        style={{ left: (at.x + 0.5) * scale, top: (at.y + 0.5) * scale }}
+                    >
+                        {name}
+                    </span>
+                ))}
+                {large && leader && (
+                    <span className="local-map-you" style={{ left: (leader.x + 0.5) * scale, top: (leader.y + 0.5) * scale }}>You</span>
+                )}
+            </div>
             </div>
             {label && <span className="local-map-label">{label}</span>}
         </div>

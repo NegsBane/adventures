@@ -13,6 +13,9 @@
  * somebody stands. And each solid thing is set down only where the ground around it stays in one
  * piece without it (`stays`), so whatever could be walked to before still can. A fence that would
  * close a yard leaves its last length out: that is its gate.
+ *
+ * What is left after the houses' own yards, the streets and the square is used up piece by piece
+ * (`Grounds.ts`): in a town that stands close there is no bare ground but where people walk.
  */
 
 import { CELL_TYPES, CellType, Room } from '../../room-editor/types/Room';
@@ -21,24 +24,30 @@ import { findPlacements } from '../../game-map/utils/Spawning';
 import { STAIR_CELLS, WALK_UP } from '../../game-map/utils/Relief';
 import { furnishLodging, LODGING_ROLES } from '../../game-map/data/town/Furnish';
 import { createRng, hashSeed, Rng } from '../../../shared/utils/Rng';
-import { FREE, hasHomes, Home, homesOf, STREET } from './Homes';
+import { FREE, greensOf, hasHomes, Home, homesOf, outOfTown, STREET } from './Homes';
+import { dressGreens, Site, fillGround } from './Grounds';
 import type { Layout } from './Places';
 
 /** What stands in the way. The rest of what is laid here is walked over: beds, crops, flowers. */
 const SOLID = new Set(['tree', 'fruit_tree', 'pine', 'palm', 'hedge', 'fence', 'stone_fence', 'bench', 'barrel', 'crate', 'sacks', 'market_stall',
-    'cart', 'wagon', 'wheelbarrow', 'haystack', 'beehives', 'trough', 'lumber_yard', 'coop', 'well', 'signpost']);
+    'cart', 'wagon', 'wheelbarrow', 'haystack', 'beehives', 'trough', 'lumber_yard', 'coop', 'well', 'signpost', 'lumber_rack', 'cart_shed',
+    'tannery', 'grave', 'weapon_rack', 'ornamental_tree', 'shrubs', 'cactus']);
 /** What winter takes: under snow the ground is only white. */
-const SUMMER = new Set(['flowers', 'grain_field', 'vegetable_field', 'garden_plot', 'berry_bushes', 'vine_rows']);
+const SUMMER = new Set(['flowers', 'grain_field', 'vegetable_field', 'garden_plot', 'berry_bushes', 'vine_rows', 'herb_field', 'mushroom_bed', 'desert_orchard']);
 
 /** How the flat maps draw what only the stage has a word for. */
 const DRAWN_AS: Record<string, CellType> = {
     fruit_tree: 'tree', pine: 'tree', palm: 'tree', stone_fence: 'fence', sacks: 'crate', market_stall: 'counter', cart: 'crate', wagon: 'crate',
-    wheelbarrow: 'crate', haystack: 'grain_field', beehives: 'crate', trough: 'crate', signpost: 'sign'
+    wheelbarrow: 'crate', haystack: 'grain_field', beehives: 'crate', trough: 'crate', signpost: 'sign', shrubs: 'hedge', cactus: 'hedge'
 };
 export const drawnAs = (kind: string): CellType => DRAWN_AS[kind] ?? (kind as CellType);
 
 /** No more solid things than this in one place: each is drawn, and each throws a shadow. */
 const MOST = 480;
+/** What the rest of the ground is used for may come to so many more. */
+const MOST_IN_ALL = 720;
+/** And no more of everything together, beds and flowers too. */
+const MOST_LAID = 1500;
 /** Of the 49 cells around one, so many have to be paved for it to lie on a square, and not on a street or a crossing. */
 const SQUARE = 32;
 /** The square of open ground that gets a field or an orchard, and how many are tilled: crops cost more to draw than trees. */
@@ -48,15 +57,18 @@ const MOST_FIELDS = 5;
 /** What lies on a town's free ground, by the cell's place in the layout. The same for the same town. */
 export type Yards = Map<number, string>;
 
+/** What stands on a town's free ground: its houses, its yards, and the courts where the ground is trodden bare. */
+export interface Town { homes: Home[]; yards: Yards; earth: Set<number> }
+
 /** Of each town's room: its houses and its yards. A town does not change. */
-const known = new WeakMap<Room, { homes: Home[]; yards: Yards }>();
-export const townOf = (map: MapInstance, templates: Map<string, Room>, layout: Layout): { homes: Home[]; yards: Yards } => {
+const known = new WeakMap<Room, Town>();
+export const townOf = (map: MapInstance, templates: Map<string, Room>, layout: Layout): Town => {
     const room = templates.get(map.rooms[0]?.roomTemplateId ?? '');
-    if (!hasHomes(map) || !room) return { homes: [], yards: new Map() };
+    if (!hasHomes(map) || !room) return { homes: [], yards: new Map(), earth: new Set() };
     let made = known.get(room);
     if (!made) {
         const homes = homesOf(map, templates, layout);
-        made = { homes, yards: yardsOf(map, templates, layout, homes) };
+        made = { homes, ...yardsOf(map, templates, layout, homes) };
         known.set(room, made);
     }
     return made;
@@ -64,7 +76,7 @@ export const townOf = (map: MapInstance, templates: Map<string, Room>, layout: L
 
 /** The layout with its yards in it, for the stage. Under snow only what stands above it. */
 export const withYards = (map: MapInstance, templates: Map<string, Room>, layout: Layout, snowed = false): Layout => {
-    const { homes, yards } = townOf(map, templates, layout);
+    const { homes, yards, earth } = townOf(map, templates, layout);
     if (yards.size === 0 && homes.length === 0) return layout;
     const kinds = [...layout.kinds];
     const unders = new Map(layout.unders ?? []);
@@ -81,6 +93,7 @@ export const withYards = (map: MapInstance, templates: Map<string, Room>, layout
     homes.forEach(({ x, y, w, h }) => {
         for (let cy = y; cy < y + h; cy++) for (let cx = x; cx < x + w; cx++) if (kinds[cy * layout.width + cx] === 'rubble') kinds[cy * layout.width + cx] = under;
     });
+    if (!snowed) earth.forEach(at => { if (FREE.has(kinds[at])) kinds[at] = 'dirt'; });
     yards.forEach((kind, at) => {
         /* (Stalls stand on the paving, beds on a floor, everything else on ground that is still open.) */
         if (FREE.has(kinds[at]) ? kinds[at] === 'snow' && SUMMER.has(kind) : !STREET.has(kinds[at]) && kinds[at] !== 'floor') return;
@@ -91,10 +104,13 @@ export const withYards = (map: MapInstance, templates: Map<string, Room>, layout
     return { ...layout, kinds, unders };
 };
 
-export const yardsOf = (map: MapInstance, templates: Map<string, Room>, layout: Layout, homes: Home[]): Yards => {
+export const yardsOf = (map: MapInstance, templates: Map<string, Room>, layout: Layout, homes: Home[]): Pick<Town, 'yards' | 'earth'> => {
     const { width, height, kinds, heights } = layout;
     const rng = createRng(hashSeed(`${map.id}:yards`));
     const yards: Yards = new Map();
+    const earth = new Set<number>();
+    const close = (map.layout ?? 1) >= 3;
+    let most = MOST;
     const at = (x: number, y: number): number => y * width + x;
     const inside = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < width && y < height;
 
@@ -141,7 +157,7 @@ export const yardsOf = (map: MapInstance, templates: Map<string, Room>, layout: 
         const i = at(x, y);
         if (!(paved ? inside(x, y) && open[i] === 1 && !clear[i] && STREET.has(kinds[i]) && !yards.has(i) : free(x, y)) || !even(x, y)) return false;
         if (SOLID.has(kind)) {
-            if (solid >= MOST || !stays(x, y)) return false;
+            if (solid >= most || !stays(x, y)) return false;
             open[i] = 0;
             solid++;
         }
@@ -166,6 +182,17 @@ export const yardsOf = (map: MapInstance, templates: Map<string, Room>, layout: 
     /* ---- Stalls and what belongs to them, on the square: paving that is broad all around, and not a street ---- */
     const market = rng.derive('market');
     const wide: Array<{ x: number; y: number }> = [];
+    const greens = greensOf(map, templates, layout);
+    const site: Site = {
+        width, height, free, sandy, full: () => solid >= most || yards.size >= MOST_LAID, out: outOfTown(map, templates, layout),
+        put: (x, y, kind, paved) => {
+            if (kind !== 'dirt') return put(x, y, kind, paved);
+            if (!free(x, y)) return false;
+            earth.add(at(x, y));
+            return true;
+        }
+    };
+    dressGreens(site, greens, rng.derive('greens'));
     kinds.forEach((kind, i) => {
         if (!STREET.has(kind)) return;
         const x = i % width, y = Math.floor(i / width);
@@ -238,7 +265,7 @@ export const yardsOf = (map: MapInstance, templates: Map<string, Room>, layout: 
     const country = rng.derive('fields');
     const shift = { x: country.int(0, FIELD.width - 1), y: country.int(0, FIELD.height - 1) };
     const fields: Array<{ x: number; y: number }> = [];
-    for (let y = shift.y; y + FIELD.height < height; y += FIELD.height) for (let x = shift.x; x + FIELD.width < width; x += FIELD.width) fields.push({ x, y });
+    if (!close) for (let y = shift.y; y + FIELD.height < height; y += FIELD.height) for (let x = shift.x; x + FIELD.width < width; x += FIELD.width) fields.push({ x, y });
     let tilled = 0;
     country.shuffle(fields).forEach(({ x: fx, y: fy }) => {
         const cells: Array<[number, number]> = [];
@@ -274,7 +301,10 @@ export const yardsOf = (map: MapInstance, templates: Map<string, Room>, layout: 
             put(country.int(fx + 2, right - 1), country.int(fy + 2, bottom - 1), tree(country));
         }
     });
-    return yards;
+
+    most = MOST_IN_ALL;
+    fillGround(site, rng.derive('ground'));
+    return { yards, earth };
 };
 
 /** The eight cells around one, in a ring: the odd ones are its sides. */

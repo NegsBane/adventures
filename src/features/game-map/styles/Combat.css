@@ -471,6 +471,35 @@
   pointer-events: none;
 }
 
+/* A number that needs a letter first: in the color of that letter, which stands beside the group's name. */
+.action-hotkey.after-letter,
+.key-first kbd {
+  background: #4f46e5;
+  color: #fff;
+}
+
+.key-first {
+  margin-left: 0.45rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.key-first kbd,
+.button-key {
+  padding: 0 0.28rem;
+  border-radius: 3px;
+  font: inherit;
+  font-size: 0.85em;
+  font-weight: 700;
+}
+
+/* The key of a button, on it. */
+.button-key {
+  margin-left: 0.3rem;
+  border: 1px solid currentColor;
+  opacity: 0.65;
+}
+
 .skills-toggle .action-glyph { font-size: 1.1rem; }
 
 /* What a second click on an enemy out of reach will do. */

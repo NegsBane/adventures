@@ -13,6 +13,7 @@ import { Item } from '../../items/types/Item';
 import { GameSession } from '../types/GameSession';
 import { usePlaySession, PlayLogEntry } from '../hooks/usePlaySession';
 import type { CampTerms } from '../hooks/useGameSession';
+import { SwapWeapons } from './SwapWeapons';
 import { iconForItem, iconForSpell, iconForUse, iconForShove, ActionIcon } from '../utils/ActionIcons';
 import { DungeonView, StationedFigure } from './DungeonView';
 import { LocalMap } from './LocalMap';
@@ -28,7 +29,8 @@ import { isBedCell } from '../../bases/utils/Rest';
 import { ClearingWork, PlacingWork, PlannedWork, useBaseWork } from '../hooks/useBaseWork';
 import { WorkCard } from './WorkCard';
 import { TryList } from './TryList';
-import { triesOf, useTryList } from '../hooks/useTryList';
+import { partOf } from '../utils/MapLabel';
+import { triesOf, TRY_KEY, useTryList } from '../hooks/useTryList';
 import { AimHere, aimFrom, Country, goOn, LivePlace, Offer, withHomes, WorkKind } from '../../live-world';
 import { closesOn, inReach, LIVE_REACH } from '../../bases/utils/Sites';
 import { isThrown, spellToThrow } from '../../live-world/utils/LiveCombat';
@@ -122,17 +124,19 @@ const IconButton: React.FC<{
     disabled?: boolean;
     /** A charge count, or anything else worth putting in the corner. */
     badge?: string | null;
-    /** The number key that presses it, in a fight — `docs/Combat-Experience.md`, 4d. In words where it takes two: T, then 1. */
-    hotkey?: number | string;
+    /** The number key that presses it, in a fight — `docs/Combat-Experience.md`, 4d. */
+    hotkey?: number;
+    /** A letter that has to be pressed before the number: the group says it once, in the same color (`KeyFirst`). */
+    first?: string;
     onClick: () => void;
-}> = ({ icon, name, reading, armed = false, disabled = false, badge, hotkey, onClick }) => (
+}> = ({ icon, name, reading, armed = false, disabled = false, badge, hotkey, first, onClick }) => (
     <button
         type="button"
         className={`action-icon${armed ? ' armed' : ''}`}
         disabled={disabled}
-        title={`${name} — ${reading}${hotkey ? ` [${hotkey}]` : ''}`}
+        title={`${name} — ${reading}${hotkey ? ` [${first ? `press ${first}, then ` : ''}${hotkey}]` : ''}`}
         aria-label={`${name}. ${reading}`}
-        aria-keyshortcuts={typeof hotkey === 'number' ? String(hotkey) : undefined}
+        aria-keyshortcuts={hotkey && !first ? String(hotkey) : undefined}
         /*
          * Hands the focus back after it has done its job.
          *
@@ -169,7 +173,7 @@ const IconButton: React.FC<{
 
         {badge ? <span className="action-badge">{badge}</span> : null}
 
-        {hotkey ? <span className="action-hotkey" aria-hidden="true">{hotkey}</span> : null}
+        {hotkey ? <span className={`action-hotkey${first ? ' after-letter' : ''}`} aria-hidden="true">{hotkey}</span> : null}
     </button>
 );
 
@@ -1265,9 +1269,9 @@ export const PlayView: React.FC<PlayViewProps> = ({
     const tries = useMemo(() => (live ? triesOf(skillOffers, iconForUse) : []), [live, skillOffers]);
     const tryIt = (useId: string, skillId: string) => play.attemptSkill(useId, skillId, liveAhead.current ?? actor?.position ?? { x: 0, y: 0 });
     const trying = useTryList({ enabled: live, tries, onPick: one => tryIt(one.useId, one.skillId) });
-    const tryKeyOf = (useId: string, skillId: string): string | undefined => {
+    const tryKeyOf = (useId: string, skillId: string): number | undefined => {
         const at = tries.findIndex(one => one.useId === useId && one.skillId === skillId);
-        return at >= 0 ? `T ${at + 1}` : undefined;
+        return at >= 0 ? at + 1 : undefined;
     };
 
     /*
@@ -1373,8 +1377,9 @@ export const PlayView: React.FC<PlayViewProps> = ({
     const [skillsOpen, setSkillsOpen] = useState(false);
 
     /*
-     * The live world has no cells to aim at. A spell that is thrown is made ready, and the F key
-     * throws it where the leader looks; one for the party's own is cast on the spot, on whoever
+     * The live world has no cells to aim at. The number of a spell that is thrown throws it where the
+     * leader looks, and F does so again; a click on its button only makes it ready for F, as the mouse
+     * points at the button then; one for the party's own is cast on the spot, on whoever
      * needs it. A carried thing goes to the nearest foe, or to its bearer, and a skill is tried
      * on whatever is in front of them.
      */
@@ -1383,13 +1388,13 @@ export const PlayView: React.FC<PlayViewProps> = ({
     const readySpell = live && actorCharacterId
         ? chosenSpells[actorCharacterId] ?? spellToThrow(charactersById.get(actorCharacterId)!)?.id
         : undefined;
-    const castNow = useCallback((spell: Spell) => {
+    const castNow = useCallback((spell: Spell, byKey: boolean) => {
         if (isThrown(spell)) {
             if (!actorCharacterId) return;
-            /* The number only makes it ready, which nobody could know who waited for it to fly. */
-            if (readySpell !== spell.id) play.say(`${nameAtPower(spell)} is ready: F throws it where you look.`);
+            /* The click only makes it ready, which nobody could know who waited for it to fly. */
+            if (!byKey && readySpell !== spell.id) play.say(`${nameAtPower(spell)} is ready: F throws it where you look.`);
             onChooseSpell?.(actorCharacterId, spell.id);
-            return;
+            if (!byKey) return;
         }
         const refused = liveCast.current?.(spell);
         if (refused) play.say(refused);
@@ -1415,7 +1420,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
             id: spell.id,
             run: () => {
                 if (refusal !== null) play.say(refusal);
-                else if (live) castNow(spell);
+                else if (live) castNow(spell, true);
                 else setArmed(now => (now?.id === spell.id ? null : { kind: 'spell', id: spell.id }));
             }
         }));
@@ -1726,9 +1731,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
      *
      * Below the `play.map` guard, because it reads the name off it.
      */
-    const quarterLabel = play.map.name.includes(', the ')
-        ? play.map.name.slice(play.map.name.indexOf(', the ') + 2)
-        : play.map.name.split(' — ')[1] ?? null;
+    const quarterLabel = partOf(play.map.name) ?? undefined;
 
     const marked = planned ? { planned: [...planned.ghosts.keys()], broken: [...(planned.broken?.keys() ?? [])], more: baseWork.more } : undefined;
 
@@ -2454,6 +2457,15 @@ export const PlayView: React.FC<PlayViewProps> = ({
                 </div>
             )}
 
+            {/* In a fight on the flat map the row above has every weapon; the key works there too. */}
+            <SwapWeapons
+                keyOnly={play.inCombat && !live}
+                who={actorCharacterId ? charactersById.get(actorCharacterId) ?? null : null}
+                items={items}
+                onChange={onCharacterChange}
+                onSay={play.say}
+            />
+
             {spellsHere.length > 0 && (
                 <div className="action-group">
                     {/*
@@ -2485,7 +2497,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                                 disabled={refusal !== null}
                                 badge={spell.focus > 0 ? String(spell.focus) : null}
                                 hotkey={hotkeyOf(spell.id)}
-                                onClick={() => (live ? castNow(spell) : setArmed(armed?.id === spell.id
+                                onClick={() => (live ? castNow(spell, false) : setArmed(armed?.id === spell.id
                                     ? null
                                     : { kind: 'spell', id: spell.id }))}
                             />
@@ -2505,7 +2517,11 @@ export const PlayView: React.FC<PlayViewProps> = ({
               */}
             {(skillOffers.length > 0 || canShove) && (
                 <div className="action-group">
-                    <span className="bar-label">Try</span>
+                    <span className="bar-label">
+                        Try
+                        {/* The corners said "T 1", and nobody could tell what that is. */}
+                        {tries.length > 0 && <span className="key-first">press <kbd>{TRY_KEY.toUpperCase()}</kbd>, then the number</span>}
+                    </span>
                     {/*
                       * Both halves of it, because the keyboard half is the one that is
                       * usually wanted and it is the one nothing could have told them. Above
@@ -2554,6 +2570,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                                 && armed.skillId === skill.id}
                             disabled={play.inCombat && !play.turnState?.actionAvailable}
                             hotkey={tryKeyOf(use.id, skill.id)}
+                            first={TRY_KEY.toUpperCase()}
                             onClick={() => (live
                                 ? tryIt(use.id, skill.id)
                                 : setArmed(armed?.kind === 'skill'

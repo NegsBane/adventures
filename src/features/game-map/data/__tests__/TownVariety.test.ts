@@ -183,10 +183,9 @@ describe('the edge of town', () => {
     it('has no wall-coloured mass filling the map', () => {
         const { room, footprint } = sized('town');
         const walls = room.cells.flat().filter(cell => cell.type === 'wall').length;
-        const outside = room.dimensions.width * room.dimensions.height - footprint;
 
         // Walls are buildings and the town wall, not the countryside.
-        expect(walls).toBeLessThan(outside);
+        expect(walls).toBeLessThan(footprint * 0.3);
     });
 
     /** A hamlet in a field: you leave the way you arrived, in any direction. */

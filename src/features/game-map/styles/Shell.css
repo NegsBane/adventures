@@ -494,6 +494,66 @@
   background: #3fbf6f;
 }
 
+/* In large only a part of the map is shown: the rest lies outside of this. */
+.local-map-window {
+  overflow: hidden;
+}
+
+/* What is there, by name, beside its cell; to the other side near the right edge. */
+.local-map-landmark,
+.local-map-you {
+  position: absolute;
+  transform: translate(0.6rem, -50%);
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.3rem;
+  background: rgba(10, 12, 18, 0.82);
+  color: #f3e6c4;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.local-map-landmark.leftward {
+  transform: translate(calc(-100% - 0.6rem), -50%);
+}
+
+.local-map-landmark::before,
+.local-map-you::before {
+  content: '';
+  position: absolute;
+  left: -0.6rem;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #e8a33d;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.75);
+}
+
+.local-map-landmark.leftward::before {
+  left: auto;
+  right: -0.6rem;
+  transform: translate(50%, -50%);
+}
+
+/* Over the spot, not beside it: whoever stands at the way out would cover its name. */
+.local-map-you {
+  transform: translate(-50%, calc(-100% - 0.6rem));
+  background: #fff;
+  color: #14161c;
+  font-weight: 700;
+}
+
+.local-map-you::before {
+  left: 50%;
+  top: calc(100% + 0.6rem);
+  width: 13px;
+  height: 13px;
+  background: #fff;
+}
+
 /* Which quarter, or which floor. The place’s own name is already in the header. */
 .local-map-label {
   line-height: 1.2;

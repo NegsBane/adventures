@@ -197,7 +197,7 @@ is missing.
 
 ## Heights
 
-A place under the sky may have hills, terraces and stairs: `place.heights` gives each cell a level, a whole number of steps
+A place may have hills, terraces and stairs, under the sky and below the earth: `place.heights` gives each cell a level, a whole number of steps
 of **half a meter**, coded as `cells` (row after row: a level, or `[level, how often]`; below 0 is lower than the land around).
 Without it all is flat, as towns and bases made before there were heights are. The engine's `Relief` (`Packs/Places`) makes the
 ground of it, and the app has the same rules in `src/features/game-map/utils/Relief.ts`; the two must stay the same:
@@ -214,6 +214,9 @@ ground of it, and the app has the same rules in `src/features/game-map/utils/Rel
   the cell before its door. Trees, hedges, fences and flowers stand on a slope as it is, and town walls go up it in steps.
 - At the edge of a town the levels should be 0, as high as the land beyond. Where they are not, as around a base, the ground
   comes back to that over 24 m.
+
+- Below the earth (`inside`) walls stand from the lowest floor beside them to the ceiling, whatever level they are said to have. A room
+  has one ceiling, four meters over its highest floor; along a passage it goes up and down with the ground, in steps; a door has its own.
 
 `cell` may carry a `level` too: somebody has dug the ground of that cell down or filled it up.
 

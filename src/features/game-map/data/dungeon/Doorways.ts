@@ -62,3 +62,27 @@ export const clearDoorways = (cells: RoomCell[][]): number => {
     });
     return moved;
 };
+
+/** Ground a doorway can be made of: not what is in a room, only what one walks on. */
+const isGround = (cell: RoomCell | undefined): boolean =>
+    isPlain(cell) && /^(floor|path|silt|masonry|mosaic|warped|dirt|sand|grass|snow|rubble|tunnel)$/.test(cell!.type);
+
+/**
+ * Takes out every door that stands beside an opening, and leaves the ground of the room there. Some prison rooms
+ * are drawn with cells that have no wall toward the passage: two doors stood free in the room, and led nowhere.
+ * Only a door goes, and no wall comes: whoever stands on such a floor in a saved game is still free to walk.
+ * What has a lock or a lever is left alone. Changes `cells`.
+ */
+export const dropLooseDoors = (cells: RoomCell[][]): number => {
+    let gone = 0;
+    const open = (x: number, y: number): boolean => cells[y]?.[x]?.walkable === true;
+    cells.forEach((row, y) => row.forEach((cell, x) => {
+        if (cell.type !== 'door' || cell.properties?.circuit) return;
+        const [west, east, north, south] = [open(x - 1, y), open(x + 1, y), open(x, y - 1), open(x, y + 1)];
+        if ([west, east, north, south].filter(Boolean).length < 3) return;
+        const ground = NEXT.map(one => cells[y + one.y]?.[x + one.x]).find(isGround);
+        row[x] = { ...cell, type: ground?.type ?? 'floor', walkable: true };
+        gone++;
+    }));
+    return gone;
+};

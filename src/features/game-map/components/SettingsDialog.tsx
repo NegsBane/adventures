@@ -16,7 +16,7 @@
  */
 
 import React from 'react';
-import { Modal } from '../../../shared/components';
+import { Button, Modal } from '../../../shared/components';
 import { EnemyPace } from './PlayView';
 import { ThemeChoice } from '../../../shared/utils/Theme';
 import { DefeatRule } from '../types/GameSession';
@@ -44,6 +44,8 @@ interface SettingsDialogProps {
     /** The live world's settings; absent where the browser cannot show it. */
     live?: LiveSettings;
     onLive?: (settings: LiveSettings) => void;
+    /** Opens the backups — see `features/backup`. */
+    onOpenBackup?: () => void;
 }
 
 const PACES: Array<{ value: EnemyPace; label: string }> = [
@@ -73,7 +75,7 @@ const THEMES: Array<{ value: ThemeChoice; label: string }> = [
 
 export const SettingsDialog: React.FC<SettingsDialogProps> = ({
     isOpen, onClose, encountersOn, onToggleEncounters, defeatRule, onDefeatRule, showRange,
-    onShowRange, enemyPace, onEnemyPace, theme, onTheme, live, onLive
+    onShowRange, enemyPace, onEnemyPace, theme, onTheme, live, onLive, onOpenBackup
 }) => (
     <Modal isOpen={isOpen} onClose={onClose} title="Settings" size="small">
         <div className="settings-dialog">
@@ -258,6 +260,21 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                     </div>
                 )}
             </fieldset>
+            {onOpenBackup && (
+                <fieldset className="settings-group">
+                    <legend>Your games</legend>
+                    <div className="settings-option">
+                        <span>
+                            <strong>Back up and restore</strong>
+                            <small>
+                                Games are kept in this browser only. A backup is a file: a copy to keep, and
+                                the way to another computer.
+                            </small>
+                            <Button variant="secondary" size="small" onClick={onOpenBackup}>Back up / Restore…</Button>
+                        </span>
+                    </div>
+                </fieldset>
+            )}
             <p className="settings-version">
                 Adventures {VERSION_ONE ? `version 1 (${APP_VERSION})` : `v${APP_VERSION}`}
                 {OTHER_VERSION && <> · <a href={OTHER_VERSION}>

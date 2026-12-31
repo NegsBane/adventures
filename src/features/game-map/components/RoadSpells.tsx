@@ -4,7 +4,8 @@
  * Until this, a party could only cast outside a fight once it had made camp, because the spell
  * bar belonged to the map of a place and the road had none. The rules are the live world's own,
  * the same as in a camp or a town: a spell costs its focus, a spell for the party's own happens on
- * the spot and is seen there, and one that is thrown is made ready for the F key.
+ * the spot and is seen there, and one that is thrown flies where they look at its
+ * number, and at F again. A click on its button only makes it ready for F.
  *
  * A spell that goes out at foes is not offered while there are none: the button says so.
  *
@@ -45,7 +46,7 @@ export const RoadSpells: React.FC<RoadSpellsProps> = ({ caster, fighting, chosen
     const spells = caster ? roadSpellsOf(caster, fighting, flat) : [];
     const ready = caster && !flat ? chosen ?? spellToThrow(caster)?.id : undefined;
 
-    const press = (one: RoadSpell) => {
+    const press = (one: RoadSpell, byKey: boolean) => {
         if (!caster) return;
         if (one.refusal) {
             onSay(one.refusal);
@@ -53,7 +54,7 @@ export const RoadSpells: React.FC<RoadSpellsProps> = ({ caster, fighting, chosen
         }
         if (one.thrown) {
             onChoose(caster.id, one.spell.id);
-            return;
+            if (!byKey) return;
         }
         const refused = onCast(one.spell);
         if (refused) onSay(refused);
@@ -69,7 +70,7 @@ export const RoadSpells: React.FC<RoadSpellsProps> = ({ caster, fighting, chosen
             const one = latest.current.spells[Number(event.key) - 1];
             if (!one) return;
             event.preventDefault();
-            latest.current.press(one);
+            latest.current.press(one, true);
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
@@ -99,7 +100,7 @@ export const RoadSpells: React.FC<RoadSpellsProps> = ({ caster, fighting, chosen
                             /* The keys go back to the world once it has done its job. */
                             onClick={event => {
                                 event.currentTarget.blur();
-                                press(one);
+                                press(one, false);
                             }}
                         >
                             {icon.image

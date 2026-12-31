@@ -410,19 +410,15 @@
 .big-map {
   display: flex;
   justify-content: center;
+  align-items: center;
+  min-height: calc(95vh - 8rem);
 }
 
 .big-map .minimap-overlay,
 .big-map .local-map-overlay {
   position: static;
-  zoom: 2.4;
   box-shadow: none;
   border-width: 1px;
-}
-
-/* The road's map is higher: all of it in the window at once. */
-.big-map .minimap-overlay {
-  zoom: min(2.2, calc((100vh - 16rem) / 310px));
 }
 
 .big-map .minimap-track {

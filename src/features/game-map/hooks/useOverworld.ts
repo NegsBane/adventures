@@ -27,7 +27,7 @@ import { baseLocationAt, baseLocationsIn } from '../../bases/utils/BaseLocation'
 
 /** Stable empty list, so a caller with no bases does not change every memo each render. */
 const NO_BASES: Base[] = [];
-import { MiniMapSource, chunksCovering, windowAround } from '../utils/MiniMap';
+import { LARGE_SPAN, MiniMapSource, chunksCovering, windowAround } from '../utils/MiniMap';
 import { GameSession } from '../types/GameSession';
 import { DEFAULT_COLS, DEFAULT_ROWS } from '../utils/Viewport';
 import { advanceTrail, conformTrail } from '../utils/PartyFormation';
@@ -319,7 +319,8 @@ export const useOverworld = (options: {
     }, [session?.exploredChunks, bounds]);
 
     const miniMap = useMemo<MiniMapSource>(() => {
-        const view = windowAround(partyPosition);
+        /* For the map in large, which shows more of the country than the corner does. */
+        const view = windowAround(partyPosition, LARGE_SPAN);
         const first = chunkCoordFor({ x: view.minX, y: view.minY });
         const last = chunkCoordFor({ x: view.maxX, y: view.maxY });
 

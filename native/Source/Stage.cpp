@@ -338,6 +338,7 @@ void Stage::obey(StringView text) {
         m_metered = m["light"].asBool(m_metered); // the log says how bright each picture is: see shelter()
     }
     else if (what == "work") work(m); // Work.cpp: whoever is led swings at what is before them: a tree, a rock, a wall that is built
+    else if (what == "throw") m_leader.wish.cast = m_ready && !m_paused; // the spell that is ready, as the key for it does
     else if (what == "float") floatText(m); // Floats.cpp: words that rise where the party has gained something
     else if (what == "guide") guide(m); // Ways.cpp: lights that lead somewhere
     else if (what == "walkalong") walkAlong(m); // Company.cpp: some of the party walk beside the leader for a while
@@ -630,7 +631,7 @@ bool Stage::siteOf(f32 x, f32 z, places::Site& s) const {
     s.biome = ground == places::Ground::Sand ? places::Biome::Desert : ground == places::Ground::Snow ? places::Biome::Tundra : places::Biome::Grass;
     s.snow = ground == places::Ground::Snow ? 1.0f : 0.0f;
     s.height = m_place.relief().at(x, z), s.slope = m_place.relief().slope(x, z), s.road = soil ? 3.0f : 0.0f; // streets are never far
-    s.floor = m_place.toFloor(x, z);
+    s.floor = m_place.toFloor(x, z), s.verge = m_place.toPath(x, z);
     s.free = soil && (places::whatIs(plan.at(cx, cy)) == places::What::Nothing || (m_place.open(cx, cy) && places::whatIs(plan.at(cx, cy)) == places::What::Floor));
     if (m_backdrop.built() && !m_backdrop.level(x, z)) s.free = false; // there the far country begins: nothing of the town grows on it
     for (i32 b = cy - 1; b <= cy + 1; ++b) { // a pond or a moat next to it
@@ -938,7 +939,7 @@ f32 Stage::worth(const Strike& s) {
         return much;
     }
     const String spell = s.spell >= 0 && static_cast<u32>(s.spell) < m_spells.size() ? quoted(m_spells[static_cast<u32>(s.spell)].view()) : String();
-    say("{\"say\":\"strike\",\"by\":\"%s\",\"to\":\"%s\",\"heavy\":%s,\"behind\":%s,\"worth\":%.2f,\"shot\":%s,\"spell\":\"%s\"}", by ? quoted(by->id.view()).cStr() : "", quoted(to->id.view()).cStr(), s.heavy ? "true" : "false", s.behind ? "true" : "false", static_cast<f64>(s.worth), s.spell >= 0 ? "true" : "false", spell.cStr());
+    say("{\"say\":\"strike\",\"by\":\"%s\",\"to\":\"%s\",\"heavy\":%s,\"behind\":%s,\"worth\":%.2f,\"shot\":%s,\"shaft\":%s,\"spell\":\"%s\"}", by ? quoted(by->id.view()).cStr() : "", quoted(to->id.view()).cStr(), s.heavy ? "true" : "false", s.behind ? "true" : "false", static_cast<f64>(s.worth), s.spell >= 0 ? "true" : "false", s.shaft ? "true" : "false", spell.cStr());
     return 0.0f; // the app knows how much that hurts
 }
 
@@ -969,9 +970,10 @@ void Stage::shoots(FrayMember& by, FrayMember* to) {
     m_magic.release(by.id);
     if (actor->showing > 0.0f) return void(actor->showing = 0.0f); // the app has let it happen already
     const Spell& spell = actor->spell;
-    const bool bow = by.fighter && by.fighter->arms().bow && spell.key.empty();
+    // Whoever is led says which of the two it is. The others shoot when they have no spell ready
+    const bool bow = by.fighter && by.fighter->arms().bow && (by.led ? by.fighter->looses() : spell.key.empty());
     // A spell is for the foe near the middle of the picture: aimed by the ray alone it burst on the floor before one's feet
-    if (by.led && !to) to = spell.own ? m_leader.meant() : m_leader.sought();
+    if (by.led && !to) to = spell.own && !bow ? m_leader.meant() : m_leader.sought();
     const Actor* const target = to ? actorOf(to->id) : nullptr;
     if (!bow) {
         m_engine->playAt(by.middle(), m_cast, 0.6f, 1.2f);
@@ -985,9 +987,10 @@ void Stage::shoots(FrayMember& by, FrayMember* to) {
     const Vec3 at = by.led && !(to && !bow) ? m_leader.aim() : to ? to->middle() : shot.at + by.facing() * 10.0f, off = at - shot.at;
     const f32 far = max(length(off), 0.1f), speed = bow ? 30.0f : spell.speed;
     shot.velocity = off * (speed / far);
+    const String key = bow ? String() : spell.key;
     u32 name = 0;
-    while (name < m_spells.size() && !(m_spells[name] == spell.key)) ++name;
-    if (name == m_spells.size()) m_spells.push(spell.key);
+    while (name < m_spells.size() && !(m_spells[name] == key)) ++name;
+    if (name == m_spells.size()) m_spells.push(key);
     shot.spell = static_cast<i32>(name);
     if (bow) {
         shot.gravity = 6.0f, shot.velocity.y += 0.5f * shot.gravity * far / speed, shot.sticks = true;
@@ -1295,6 +1298,7 @@ void Stage::follow(f32 dt) {
         a->showing = max(a->showing - dt, 0.0f);
         const FrayMember* const who = a->member ? m_fray.find(a->member) : nullptr;
         if (!who || who->down || (a->spell.key.empty() && a->showing <= 0.0f)) continue;
+        if (who->led && who->fighter && who->fighter->looses() && a->showing <= 0.0f) continue; // it is an arrow
         const bool casts = who->fighter ? who->fighter->act() == Fighter::Act::Cast : who->creature->doing() == Creature::Act::Cast || who->creature->doing() == Creature::Act::Breath;
         if (casts) m_magic.gather(who->id, a->showing > 0.0f ? a->shows : a->spell.look(), who->fighter ? who->fighter->castsFrom() : who->creature->mouth());
     }

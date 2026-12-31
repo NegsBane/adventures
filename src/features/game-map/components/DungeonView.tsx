@@ -40,7 +40,8 @@ import { npcFigure } from '../utils/NpcFigures';
 import { cellPicture, lampPicture, PORTAL_PICTURE, STREET_PICTURE } from '../utils/CellPictures';
 import { lampOf } from '../data/town/Lamps';
 import { terrainMotionAt, terrainPictureAt } from '../utils/TerrainPictures';
-import { reliefPictureAt } from '../utils/ReliefPictures';
+import { fittingPictureAt } from '../utils/FittingPictures';
+import { reliefPictureAt, underRoof } from '../utils/ReliefPictures';
 import { useElementSize } from '../../../shared';
 import { fitUnbounded, windowAround, TILE_MAX } from '../utils/Viewport';
 import { GainLayer, gainsOnPlace, useGainFloats } from './GainFloats';
@@ -373,6 +374,8 @@ export const DungeonView: React.FC<DungeonViewProps> = ({
 }) => {
     const healthOf = (who: Character) => shownHealth?.get(who.id) ?? who.currentHealth;
     const grid = useMemo(() => buildMapGrid(instance, templates), [instance, templates]);
+    /* Below the earth walls go up to the ceiling, and are no higher ground than what is beside them. */
+    const below = isUnderground(instance);
 
     /** Secret doors this party has found. Everything else of that type reads as rock. */
     const secrets = useMemo(() => foundSecrets(instance), [instance]);
@@ -909,7 +912,9 @@ export const DungeonView: React.FC<DungeonViewProps> = ({
                             undiscovered ? 'wall' : edge?.ground ?? cell.type, instance.id, position,
                             next => grid.cellAt(next)?.type);
                         // And how high it lies, on a map with hills (`utils/ReliefPictures.ts`).
-                        const rise = grid.levelAt ? reliefPictureAt({ cellAt: grid.cellAt, levelAt: grid.levelAt }, position) : null;
+                        const rise = grid.levelAt ? reliefPictureAt(below ? underRoof({ cellAt: grid.cellAt, levelAt: grid.levelAt }) : { cellAt: grid.cellAt, levelAt: grid.levelAt }, position) : null;
+                        // And what stands or lies there, where that is more than the cell's kind (`utils/FittingPictures.ts`).
+                        const thing = undiscovered || edge ? null : fittingPictureAt(cell);
                         // And whether that ground moves: water, lava, a hearth's fire.
                         const moving = terrain !== null
                             ? terrainMotionAt(cell.type, instance.id, position)
@@ -1148,7 +1153,7 @@ export const DungeonView: React.FC<DungeonViewProps> = ({
                                     boxShadow: appearance.outlineColor && !person
                                         ? `inset 0 0 0 3px ${appearance.outlineColor}`
                                         : undefined,
-                                    '--terrain': rise && terrain ? `${rise}, ${terrain}` : rise ?? terrain ?? undefined,
+                                    '--terrain': [rise, thing, terrain].filter(Boolean).join(', ') || undefined,
                                     '--phase': moving ? moving.phase : undefined,
                                     /*
                                      * The edge: darkening toward each open side, and a thin
@@ -1214,7 +1219,7 @@ export const DungeonView: React.FC<DungeonViewProps> = ({
                                             ? (barrier === 'shut'
                                                 ? 'Locked. Pick it, or put your backs into it.'
                                                 : 'A door you have already opened.')
-                                        /* A cell's own words, where its map gives it some (the gaol's barred stair). */
+                                        /* A cell's own words, where its map gives it some (the cell a party wakes in). */
                                         : typeof cell.properties?.title === 'string'
                                             ? cell.properties.title + (UNCLEARED_SAID[String(cell.properties.uncleared)] ?? '')
                                         : portal

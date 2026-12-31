@@ -25,6 +25,11 @@ interface GamesPanelProps {
     /** Show the new-game screen. */
     onNew: () => void;
     onClose: () => void;
+    /** Save one game as a file, and open the backups — see `features/backup`. */
+    onExport?: (partyId: string) => void;
+    onOpenBackup?: () => void;
+    /** What came of the last export. */
+    exported?: string | null;
 }
 
 /** *3 days ago*, which is how long ago a player thinks in. */
@@ -37,7 +42,7 @@ const since = (when: Date): string => {
 };
 
 export const GamesPanel: React.FC<GamesPanelProps> = ({
-    games, currentPartyId, onSwitch, onDelete, onRename, onNew, onClose
+    games, currentPartyId, onSwitch, onDelete, onRename, onNew, onClose, onExport, onOpenBackup, exported
 }) => {
     /**
      * Which card has asked to be deleted.
@@ -155,6 +160,17 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                                     {current ? 'Reload' : 'Open'}
                                 </Button>
 
+                                {onExport && (
+                                    <Button
+                                        variant="secondary"
+                                        size="small"
+                                        title="Save this game as a file, to keep or to open on another computer"
+                                        onClick={() => onExport(game.party.id)}
+                                    >
+                                        Export
+                                    </Button>
+                                )}
+
                                 {doomed === game.party.id ? (
                                     <>
                                         <Button
@@ -199,6 +215,17 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
                     A new game gets a new world. This one stays exactly as it is.
                 </span>
             </footer>
+
+            {onOpenBackup && (
+                <footer className="games-footer">
+                    <Button variant="secondary" size="small" onClick={onOpenBackup}>
+                        Back up / Restore…
+                    </Button>
+                    <span className="games-hint" role="status">
+                        {exported ?? 'Games are kept in this browser only. A backup is a file that is yours.'}
+                    </span>
+                </footer>
+            )}
         </div>
     );
 };

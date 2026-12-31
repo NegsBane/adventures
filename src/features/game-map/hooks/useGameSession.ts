@@ -98,6 +98,8 @@ import { withNews } from '../../bases/utils/News';
 import { withdrawRaiders, raidingFaction, raidIsDue, startRaid, raidEntrances, settleRaid, leaveRaid, announcement, forceName, raidWhere, layerCore, entranceRng } from '../../bases/utils/Raids';
 import { brokenAt, brokenTiles, breakableAt, repairChoice, repairStep, strikeTile, tileCellsAt } from '../../bases/utils/Breaking';
 import { Siege } from '../../bases/utils/RaiderObjectives';
+import { withSettledHands } from '../../character-builder/utils/Hands';
+import { wornItem } from '../../sprites/utils/Figures';
 import { musterDefenders, defenderEntityId, isDefender, militiaArmour, armForTower, returnTowerBow, tendAfterRaid } from '../../bases/utils/Defenders';
 import { trapAt, springTrap, rearmTraps } from '../../bases/utils/Traps';
 import { addRoute, removeRoute, goodsSaid } from '../../bases/utils/Couriers';
@@ -350,6 +352,12 @@ export interface GameSessionState {
     removeGame: (partyId: string) => void;
     /** Rename one. A party’s name is its save’s name. */
     renameCurrentGame: (partyId: string, name: string) => void;
+    /** Write what waits to be saved now; done when it is written. Before a backup is made (`features/backup`). */
+    flushSession: () => Promise<void>;
+    /** Let go of what waits to be saved: the game it is of has just been replaced by a backup. */
+    forgetUnsaved: () => void;
+    /** Games were added underneath, by a backup: the list is read again, and with `running` the game that is open too. */
+    gamesChanged: (running: boolean) => Promise<void>;
     /** Put the new-game screen in front of the player without leaving the current run. */
     foundingGame: boolean;
     setFoundingGame: (founding: boolean) => void;
@@ -662,6 +670,21 @@ const layoutOfTown = (session: GameSession, locationId: string): number | undefi
 };
 
 /**
+ * The version each floor of a dungeon is drawn by. One that somebody has been on keeps that it was made with: the
+ * first, if its map does not say. Every other one, and every floor of a dungeon nobody has been in, gets the newest.
+ */
+const layoutOfFloors = (session: GameSession, locationId: string) => {
+    const floors = new Map((session.mapInstances ?? []).filter(one => one.locationId === locationId).map(one => [one.id, one]));
+    return (mapId: string): number | undefined => {
+        const map = floors.get(mapId);
+        if (!map) return undefined;
+        const seen = map.id === session.currentMapInstanceId || map.entities.length > 0
+            || map.rooms.some(room => room.exploredCells.length > 0 || room.consumedPlacements.length > 0);
+        return map.layout ?? (seen ? 1 : undefined);
+    };
+};
+
+/**
  * Rebuild the Room template behind a generated map.
  *
  * Generated maps have two halves that live in different places: the `MapInstance` is
@@ -693,7 +716,9 @@ const generateLocationMap = (location: {
     /** The party's bases, for a base — whose map is built from its record. */
     bases?: Base[],
     /** For a town the party has been in: the layout it was made with (`MapInstance.layout`). */
-    layout?: number
+    layout?: number,
+    /** And for a dungeon, that of each of its floors. */
+    floorLayouts?: (mapId: string) => number | undefined
 ): { room: Room; instance: MapInstance; rooms: Room[]; instances: MapInstance[] } | null => {
     /*
      * A point of interest is built as a ruin.
@@ -761,7 +786,8 @@ const generateLocationMap = (location: {
             ...(location.kind === 'poi' ? { stackAs: 'mine' } : {}),
             ...shared,
             biome: location.biome as Biome | undefined,
-            library: underground
+            library: underground,
+            layout: floorLayouts
         });
     }
 
@@ -847,7 +873,8 @@ const restoreTemplates = (
     // Every level of the current location, not only the floor the party is standing on: a
     // reload part-way down a dungeon still has to be able to walk back up.
     if (session.currentLocation) {
-        const built = generateLocationMap(session.currentLocation, library, underground, bases, layoutOfTown(session, session.currentLocation.id));
+        const built = generateLocationMap(session.currentLocation, library, underground, bases,
+            layoutOfTown(session, session.currentLocation.id), layoutOfFloors(session, session.currentLocation.id));
         rooms.push(...(built?.rooms ?? []));
         instances.push(...(built?.instances ?? []));
 
@@ -1228,6 +1255,15 @@ export const useGameSession = (): GameSessionState => {
                     console.error('Failed to save a relevelled member:', saveError));
             });
 
+            /* And whoever holds a bow in the hand, or a trident in the off hand, from before those had rules (`Hands.ts`). */
+            [...(withPurse?.memberIds ?? []), ...(withPurse?.reserveIds ?? [])].forEach(id => {
+                const member = byId.get(id);
+                const moved = member ? withSettledHands(member, wornItem) : null;
+                if (!moved) return;
+                byId.set(id, moved);
+                void CharacterStorage.saveCharacter(moved).catch(saveError => console.error('Failed to save a member with their hands settled:', saveError));
+            });
+
             /* And a party whose tokens on the map no longer say who is there, or who is on their feet. */
             const mapNow = repaired && !repaired.turnState ? getCurrentMap(repaired) : null;
             const agreed = mapNow && withPurse ? partyAsItIs(mapNow, withPurse.marchingOrder.filter(id => byId.has(id)), byId) : null;
@@ -1458,7 +1494,7 @@ export const useGameSession = (): GameSessionState => {
     const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const lastSaved = useRef<number>(0);
 
-    const flushSession = useCallback(() => {
+    const flushSession = useCallback(async (): Promise<void> => {
         if (saveTimer.current) {
             clearTimeout(saveTimer.current);
             saveTimer.current = null;
@@ -1471,9 +1507,25 @@ export const useGameSession = (): GameSessionState => {
         const due = log ? { ...waiting, log } : waiting;
 
         lastSaved.current = Date.now();
-        void SessionStorage.saveSession(due).catch(saveError =>
+        await SessionStorage.saveSession(due).catch(saveError =>
             console.error('Failed to save session:', saveError));
     }, []);
+
+    const forgetUnsaved = useCallback(() => {
+        if (saveTimer.current) clearTimeout(saveTimer.current);
+        saveTimer.current = null;
+        pendingSave.current = null;
+    }, []);
+
+    const gamesChanged = useCallback(async (running: boolean): Promise<void> => {
+        if (running) {
+            /* Most recently played is what opens, and a game brought back may have been played since this one. */
+            const mine = party && await PartyStorage.getPartyById(party.id);
+            if (mine) await switchTo(mine);
+            await load();
+        }
+        await refreshGames();
+    }, [party, load, refreshGames]);
 
     /*
      * Nothing in flight is ever dropped.
@@ -1907,7 +1959,8 @@ export const useGameSession = (): GameSessionState => {
         const templateMissing = isBase || !stored || !templates.has(stored.rooms[0]?.roomTemplateId ?? '');
 
         if (templateMissing) {
-            const built = generateLocationMap({ ...location, factionId: holder }, elements, dungeonElements, basesNow, layoutOfTown(session, location.id));
+            const built = generateLocationMap({ ...location, factionId: holder }, elements, dungeonElements, basesNow,
+                layoutOfTown(session, location.id), layoutOfFloors(session, location.id));
             if (built) {
                 generatedRooms = built.rooms;
                 generatedInstances = built.instances;
@@ -4277,10 +4330,8 @@ export const useGameSession = (): GameSessionState => {
             const who = people.get(one.characterId);
             if (who && one.post === 'watchtower') {
                 const armed = armForTower(who, items);
-                if (armed.lent) {
-                    loans[who.id] = armed.held;
-                    void saveCharacter(armed.who);
-                }
+                if (armed.lent) loans[who.id] = armed.held;
+                if (armed.who !== who) void saveCharacter(armed.who);
             }
             const name = who?.name ?? 'Somebody';
             said.push(one.post === 'watchtower' ? `${name} takes the watchtower`
@@ -5582,6 +5633,9 @@ export const useGameSession = (): GameSessionState => {
         switchGame,
         removeGame,
         renameCurrentGame,
+        flushSession,
+        forgetUnsaved,
+        gamesChanged,
         foundingGame,
         setFoundingGame,
         saveSession,

@@ -147,6 +147,18 @@ describe('casting in the live world', () => {
         hook.unmount();
     });
 
+    it('has a thrown spell fly at its number, and lets the focus go when it leaves the hand', () => {
+        const caster = person('Wren');
+        caster.knownSpells = ['fireball'];
+        const { hook } = setUp([{ id: 'wren', side: 'party', name: 'Wren', character: caster }]);
+        mockOrders.length = 0;
+        act(() => { expect(hook.result.current.cast('wren', spell('Fireball'))).toBeNull(); });
+        expect(mockOrders.map(one => one.do)).toEqual(['stats', 'throw']);
+        expect((mockOrders[0].spell as { key: string }).key).toBe('fireball');
+        expect(caster.focus).toBe(99);
+        hook.unmount();
+    });
+
     it('does the same when the engine says that somebody cast', () => {
         const caster = person('Wren'), friend = person('Aldis');
         const foe = buildMonster(createRng(1), 1, allMonsterRaces().find(one => one.id === 'goblin')!);

@@ -6,6 +6,9 @@
  * the engine takes any of its models that fits, with rooms, stairs and furniture of its own. They stand
  * in rows, a gap of one cell between them, as houses along a street do; what is around them and what
  * grows on the rest of the ground is `Yards.ts`.
+ *
+ * A town of the third layout stands close (`game-map/data/town/Close.ts`), and has its houses in rows from
+ * the middle outward (`Rows.ts`). An older one keeps those it had, and gets rows where there was room for more.
  */
 
 import { Position, Room } from '../../room-editor/types/Room';
@@ -14,6 +17,7 @@ import { findPlacements } from '../../game-map/utils/Spawning';
 import { WALK_UP } from '../../game-map/utils/Relief';
 import { createRng, hashSeed } from '../../../shared/utils/Rng';
 import { layoutOf, type Layout } from './Places';
+import { buildRows } from './Rows';
 import { drawnAs, townOf } from './Yards';
 
 /** A lot on the stage's cells. `door` is the way it looks: 0 south, 1 east, 2 north, 3 west. */
@@ -39,6 +43,8 @@ const PASSABLE = new Set([...FREE, ...STREET]);
  */
 const STREET_PER_HOME = 13;
 const MOST = 84;
+/** And with the rows between them so many. More would be drawn at once than a page in a browser can. */
+const MOST_IN_ROWS = 112;
 /** How much the ground of a lot may rise from one side to the other, in levels. */
 const STEEPEST = 2;
 /** The longest row of houses that stand side by side. */
@@ -60,6 +66,34 @@ const KINDS = [
 ];
 /** From a street cell to the lot behind it, and which way the door looks then. */
 const SIDES = [{ dx: 0, dy: -1, door: 0 }, { dx: -1, dy: 0, door: 1 }, { dx: 0, dy: 1, door: 2 }, { dx: 1, dy: 0, door: 3 }];
+
+/**
+ * How far from its middle the old town reaches, in cells, by how large it is (`TownSizes.TOWN_TIERS`). Within that
+ * houses stand wall to wall; beyond there are gardens. A village is all gardens.
+ */
+const OLD_TOWN: Record<string, number> = { small_town: 14, town: 30, large_town: 40, small_city: 56, city: 74, major_city: 96 };
+
+/** How far out of the middle of a town each cell lies: 0 in its middle, 1 where its gardens begin, and more beyond. */
+export const outOfTown = (map: MapInstance, templates: Map<string, Room>, layout: Layout): ((x: number, y: number) => number) => {
+    const [instance] = map.rooms;
+    const room = templates.get(instance?.roomTemplateId ?? '');
+    const size = room?.tags?.find(tag => tag.startsWith('size:'))?.slice(5) ?? '';
+    const reach = OLD_TOWN[size];
+    if (!room || !reach) return () => 1;
+    const middle = room.anchor ?? { x: room.dimensions.width / 2, y: room.dimensions.height / 2 };
+    const mx = middle.x + instance.origin.x - layout.minX, my = middle.y + instance.origin.y - layout.minY;
+    /* Towns are wider than they are deep. */
+    return (x, y) => Math.hypot((x - mx) / 1.18, (y - my) * 1.18) / reach;
+};
+
+/** What the map knows of open places: the rects of its squares, graveyards and orchards, in cells of the stage. */
+export const greensOf = (map: MapInstance, templates: Map<string, Room>, layout: Layout): Array<{ part: string; x: number; y: number; w: number; h: number }> => {
+    const [instance] = map.rooms;
+    const room = templates.get(instance?.roomTemplateId ?? '');
+    return (room?.greens ?? []).map(({ part, at, width, height }) => ({
+        part, x: at.x + instance.origin.x - layout.minX, y: at.y + instance.origin.y - layout.minY, w: width, h: height
+    }));
+};
 
 /** Whether houses belong here: in the towns the world has, but not where the party builds its own. */
 export const hasHomes = (map: MapInstance): boolean => map.id.startsWith('city_');
@@ -85,6 +119,7 @@ export const homesOf = (map: MapInstance, templates: Map<string, Room>, layout: 
     const wanted = Math.min(MOST, Math.round(streets.length / STREET_PER_HOME));
     const count = new Map<string, number>();
     const homes: Home[] = [];
+    const close = (map.layout ?? 1) >= 3;
 
     const fits = (x: number, y: number, w: number, h: number): boolean => {
         let lowest = Infinity, highest = -Infinity;
@@ -125,7 +160,7 @@ export const homesOf = (map: MapInstance, templates: Map<string, Room>, layout: 
     };
 
     /* Tries in the order of chance, not every cell: a street keeps its gaps. */
-    for (let tries = streets.length * 3; tries > 0 && homes.length < wanted && streets.length > 0; tries--) {
+    for (let tries = close ? 0 : streets.length * 3; tries > 0 && homes.length < wanted && streets.length > 0; tries--) {
         const at = streets[rng.int(0, streets.length - 1)];
         const side = SIDES[rng.int(0, 3)];
         let last = build(at % width, Math.floor(at / width), side);
@@ -140,6 +175,19 @@ export const homesOf = (map: MapInstance, templates: Map<string, Room>, layout: 
             }
         }
     }
+
+    const ground = new Int16Array(width * height);
+    taken.forEach((one, at) => { ground[at] = one === 2 ? 2 : one; });
+    greensOf(map, templates, layout).forEach(one => {
+        for (let y = one.y; y < one.y + one.h; y++) for (let x = one.x; x < one.x + one.w; x++) if (x >= 0 && y >= 0 && x < width && y < height) ground[y * width + x] = 1;
+    });
+    buildRows({
+        width, height, level, taken: ground,
+        free: (x, y) => FREE.has(kindAt(x, y)),
+        street: (x, y) => STREET.has(kindAt(x, y)),
+        passable: (x, y) => PASSABLE.has(kindAt(x, y)),
+        out: outOfTown(map, templates, layout)
+    }, homes, MOST_IN_ROWS, rng.derive('rows'));
     return homes;
 };
 
@@ -162,7 +210,12 @@ export const withHomes = (maps: MapInstance[], templates: Map<string, Room>): Ma
         if (!shown) {
             const layout = layoutOf(map, templates);
             const cells = room.cells.map(row => [...row]);
-            const { homes, yards } = townOf(map, templates, layout);
+            const { homes, yards, earth } = townOf(map, templates, layout);
+            earth.forEach(at => {
+                const row = cells[Math.floor(at / layout.width) + layout.minY - instance.origin.y];
+                const x = at % layout.width + layout.minX - instance.origin.x;
+                if (row?.[x] && !row[x].placementType) row[x] = { ...row[x], type: 'dirt' };
+            });
             yards.forEach((kind, at) => {
                 const row = cells[Math.floor(at / layout.width) + layout.minY - instance.origin.y];
                 const x = at % layout.width + layout.minX - instance.origin.x;

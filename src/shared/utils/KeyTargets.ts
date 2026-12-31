@@ -39,3 +39,12 @@ export const isClaimedElsewhere = (event: KeyboardEvent): boolean =>
     isTypingTarget(event.target)
     || isActivationTarget(event.target)
     || event.ctrlKey || event.metaKey || event.altKey;
+
+const used = new WeakSet<KeyboardEvent>();
+
+/**
+ * One key with two uses: whoever has used a press says so, and the other looks a moment later. `defaultPrevented`
+ * cannot say it, because the canvas of the live world prevents what the browser does with every key.
+ */
+export const markKeyUsed = (event: KeyboardEvent): void => { used.add(event); };
+export const isUsedUp = (event: KeyboardEvent): boolean => used.has(event);

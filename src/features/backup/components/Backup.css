@@ -1,0 +1,122 @@
+/* Backups: see BackupDialog.tsx. */
+
+.backup-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  color: var(--color-text);
+}
+
+.backup-dialog:focus { outline: none; }
+.backup-dialog p { margin: 0; line-height: 1.5; }
+.backup-dialog h3 { margin: 0 0 0.35rem; font-size: 1.05rem; }
+
+.backup-part {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.backup-part + .backup-part {
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.backup-dialog .backup-small,
+.backup-game-what span {
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+}
+
+.backup-made .backup-small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.backup-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.backup-well {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1.25rem 1rem;
+  border: 2px dashed var(--color-border-light);
+  border-radius: 0.5rem;
+  background: var(--color-background-alt);
+  color: var(--color-text-secondary);
+}
+
+.backup-well.over {
+  border-color: var(--color-primary);
+  background: var(--color-primary-bg);
+}
+
+.backup-games {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.backup-game {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.4rem;
+  background: var(--color-background-alt);
+}
+
+.backup-game.left-out .backup-game-what { opacity: 0.55; }
+
+.backup-game-what {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.backup-game select {
+  flex: none;
+  max-width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--color-border-light);
+  border-radius: 0.35rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.backup-goes {
+  margin: 0;
+  padding-left: 1.25rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.backup-warning,
+.backup-said {
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.4rem;
+  overflow-wrap: anywhere;
+}
+
+.backup-warning { background: var(--color-error-light); }
+.backup-said { background: var(--color-success-light); }
+
+@media (max-width: 34rem) {
+  .backup-game { flex-direction: column; align-items: stretch; }
+  .backup-buttons > * { flex: 1 1 100%; }
+}

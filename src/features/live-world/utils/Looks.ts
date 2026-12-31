@@ -7,6 +7,7 @@
  */
 
 import { Character } from '../../character-builder/types/Character';
+import { handsOf } from '../../character-builder/utils/Hands';
 import { ClassDesign, Held } from '../../sprites/data/Bodies';
 import { dressFrom } from '../../sprites/data/Outfits';
 import { MonsterDesign, monsterDesign } from '../../sprites/data/Monsters';
@@ -70,10 +71,11 @@ const personLook = (character: Character): { look: Look; arms: Arms } => {
     const race = RACE_DESIGNS.find(one => one.id === character.race?.id) ?? RACE_DESIGNS[0];
     const sex = figureSexOf(character);
     const slot = (name: keyof NonNullable<Character['equipment']>) => wornItem(character.equipment?.[name]);
-    const main = slot('main_hand');
+    const hands = handsOf(character);
+    const main = wornItem(hands.main);
     const wear = dressFrom({
         chest: slot('chest'), back: slot('back'), head: slot('head'), feet: slot('feet'),
-        legs: slot('legs'), hands: slot('hands'), mainHand: main, offHand: slot('off_hand')
+        legs: slot('legs'), hands: slot('hands'), mainHand: main, offHand: wornItem(hands.off)
     });
     const { colours, garment } = wear.outfit;
     const hair = race.hair[sex];
@@ -225,7 +227,7 @@ export const lookOfCharacter = (character: Character): { look: Look; arms?: Arms
     if (!playable || character.controlType === 'monster') {
         const design = monsterDesign(id);
         if (design?.plan === 'upright') {
-            const held = wornItem(character.equipment?.main_hand);
+            const held = wornItem(handsOf(character).main);
             const { look, arms } = uprightLook(design, held ? dressFrom({ mainHand: held }).held : undefined, held?.name ?? '', id);
             return { look, arms };
         }

@@ -4,7 +4,7 @@
  */
 export type EquipmentSlotName =
   | 'head' | 'chest' | 'legs' | 'feet' | 'hands'
-  | 'main_hand' | 'off_hand'
+  | 'main_hand' | 'off_hand' | 'ranged'
   | 'ring_1' | 'ring_2' | 'neck' | 'back'
   | 'ammunition';
 

@@ -39,7 +39,7 @@ import { Position } from '../../room-editor/types/Room';
 import { Character } from '../../character-builder/types/Character';
 import { Item } from '../../items/types/Item';
 import { MapGrid } from '../../game-map/utils/MapGrid';
-import { isRanged } from '../../game-map/utils/Reach';
+import { isMadeForRange } from '../../items/utils/RangedWeapons';
 import { Base } from '../types/Base';
 import { BASE_CHUNK_SIZE, layerOf, parseKey } from './BaseTiles';
 import { memberScore, staffOf } from './Roles';
@@ -162,18 +162,24 @@ export const militiaArmour = (base: Base, characterId: string, people: Map<strin
  */
 export const armForTower = (who: Character, items: Item[]): { who: Character; lent: boolean; held: string | null } => {
     const held = who.equipment?.main_hand ?? null;
-    const weapon = held ? items.find(item => item.id === held) : undefined;
-    if (isRanged(weapon)) return { who, lent: false, held };
-    return { who: { ...who, equipment: { ...who.equipment, main_hand: TOWER_BOW } }, lent: true, held };
+    /* Their own, slung or in the hand of somebody from before it had a slot. */
+    if (who.equipment?.ranged) return { who: who.drawn === 'ranged' ? who : { ...who, drawn: 'ranged' }, lent: false, held };
+    if (isMadeForRange(items.find(item => item.id === held))) return { who, lent: false, held };
+    return { who: { ...who, equipment: { ...who.equipment, ranged: TOWER_BOW }, drawn: 'ranged' }, lent: true, held };
 };
 
 /** The tower's bow back on its rack, and what they held before back in their hand. */
 export const returnTowerBow = (who: Character, held: string | null): Character => {
-    if (who.equipment?.main_hand !== TOWER_BOW) return who;
     const equipment = { ...who.equipment };
-    if (held) equipment.main_hand = held;
-    else delete equipment.main_hand;
-    return { ...who, equipment };
+    if (equipment.ranged === TOWER_BOW) {
+        delete equipment.ranged;
+        /* Lent in a game from before, into the hand itself: what was there has waited in the loan. */
+        if (held && !equipment.main_hand && !who.inventory.items.some(one => one.itemId === held)) equipment.main_hand = held;
+    } else if (equipment.main_hand === TOWER_BOW) {
+        if (held) equipment.main_hand = held;
+        else delete equipment.main_hand;
+    } else return who;
+    return { ...who, equipment, drawn: 'melee' };
 };
 
 /**

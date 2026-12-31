@@ -543,7 +543,7 @@ export const LAIR_MASTER_HEALTH = 1.5;
 /** Cells that do something, which nothing is ever put down on. */
 const NOT_TO_STAND_ON = new Set([
     'door', 'secret_door', 'stairs_up', 'stairs_down', 'hatch_up', 'hatch_down',
-    'elevator_up', 'elevator_down', 'pit_down', 'entrance', 'exit', 'tunnel'
+    'elevator_up', 'elevator_down', 'pit_down', 'entrance', 'exit', 'tunnel', 'steps', 'timber_steps'
 ]);
 
 /**

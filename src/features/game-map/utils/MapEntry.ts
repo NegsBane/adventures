@@ -39,11 +39,9 @@ import { isDefender } from '../../bases/utils/Defenders';
  *
  * A party should never have to go looking for the door they just came through.
  *
- * **`stairs_up` deliberately still outranks `exit`**, and that is not an oversight. The gaol
- * has both: a stairway the party wakes beside and a door they have to reach to escape through.
- * Putting `exit` first would have them wake on the way out, which is the prison break with the
- * prison taken out. A dungeon's entrance floor has no `stairs_up` at all, so it is unaffected —
- * the narrow change is the only one needed, and the broad one quietly broke a set piece.
+ * **And before all of them, the cell a map says the party wakes on** (`wakes`). The gaol has a door
+ * they have to reach to escape through, and it is the only way in or out it has: arriving on that would
+ * be the prison break with the prison taken out.
  */
 const ENTRY_CELL_TYPES: RoomCell['type'][] = ['entrance', 'stairs_up', 'exit', 'stairs_down', 'door'];
 
@@ -68,6 +66,9 @@ export const findEntryCell = (room: Room, approach?: Position): Position | null 
         const facing = exitFacing(room, all, approach);
         if (facing) return facing;
     }
+
+    const wakes = all.find(entry => entry.cell.properties?.wakes === true);
+    if (wakes) return wakes.position;
 
     for (const type of ENTRY_CELL_TYPES) {
         const match = all.find(entry => entry.cell.type === type);
@@ -654,6 +655,7 @@ export const refreshConnections = (
          */
         const same =
             rebuilt.name === instance.name
+            && (rebuilt.layout === undefined || rebuilt.layout === instance.layout)
             && rebuilt.connections.length === instance.connections.length &&
             rebuilt.connections.every((connection, at) => {
                 const had = instance.connections[at];
@@ -668,7 +670,11 @@ export const refreshConnections = (
         if (same) return instance;
 
         changed = true;
-        return { ...instance, name: rebuilt.name, connections: rebuilt.connections };
+        /* And which version of the layout that was: from now on this map is drawn by the same one. */
+        return {
+            ...instance, name: rebuilt.name, connections: rebuilt.connections,
+            ...(rebuilt.layout !== undefined ? { layout: rebuilt.layout } : {})
+        };
     });
 
     return changed ? next : instances;

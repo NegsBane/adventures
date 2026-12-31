@@ -50,7 +50,7 @@ export interface SavedGame {
 }
 
 /** Where a party is standing, said the way a save card wants it. */
-const whereabouts = (session: GameSession | null): string => {
+export const whereabouts = (session: GameSession | null): string => {
     if (!session) return 'Not yet set out';
     if (session.ended) return 'Fallen — this journey is over';
     if (session.captured) return 'Taken';

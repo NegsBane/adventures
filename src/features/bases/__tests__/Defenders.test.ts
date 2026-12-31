@@ -141,7 +141,12 @@ describe('the stationed, to arms', () => {
         const fighter = { ...person('ann'), equipment: { main_hand: sword } };
         const lent = armForTower(fighter, ALL_ITEMS);
         expect(lent).toMatchObject({ lent: true, held: sword });
-        expect(lent.who.equipment.main_hand).toBe(TOWER_BOW);
+        expect(lent.who.equipment).toMatchObject({ ranged: TOWER_BOW, main_hand: sword });
+        expect(lent.who.drawn).toBe('ranged');
+        expect(returnTowerBow(lent.who, lent.held).equipment.ranged).toBeUndefined();
+        /* Lent in a game from before the bow had a slot. */
+        const before = { ...fighter, equipment: { main_hand: TOWER_BOW } };
+        expect(returnTowerBow(before, sword).equipment.main_hand).toBe(sword);
         expect(returnTowerBow(lent.who, lent.held).equipment.main_hand).toBe(sword);
         const archer = { ...person('bo'), equipment: { main_hand: TOWER_BOW } };
         expect(armForTower(archer, ALL_ITEMS).lent).toBe(false);

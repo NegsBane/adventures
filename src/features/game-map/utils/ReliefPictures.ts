@@ -5,7 +5,7 @@
  * Laid over the ground's own picture and under everything else in the cell, as one more background.
  */
 
-import { Position } from '../../room-editor/types/Room';
+import { CellType, Position } from '../../room-editor/types/Room';
 import { FOUR_WAYS, HighGround, WALK_UP, wayOf } from './Relief';
 
 const overlay = (body: string): string =>
@@ -26,6 +26,19 @@ const FLIGHT = `${[0, 1, 2, 3, 4].map(i => `<rect x="3" y="${24 - i * 6}" width=
 const turned = (body: string, way: number): string => (way === 0 ? body : `<g transform="rotate(${way * 90} 15 15)">${body}</g>`);
 
 const drawn = new Map<string, string>();
+
+const ROCK: ReadonlySet<CellType> = new Set<CellType>(['wall', 'rock', 'masonry', 'warped']);
+/**
+ * The same ground below the earth, where walls go up to the ceiling: they are as high as each other, whatever
+ * their cells say, and the floor of a dais does not end in a ledge at the wall behind it.
+ */
+export const underRoof = (ground: HighGround): HighGround => ({
+    levelAt: ground.levelAt,
+    cellAt: at => {
+        const cell = ground.cellAt(at);
+        return cell && ROCK.has(cell.type) ? null : cell;
+    }
+});
 
 /** The picture over one cell of a map with heights, as a CSS `url()`, or `null` where there is nothing to hint at. */
 export const reliefPictureAt = (ground: HighGround, at: Position): string | null => {

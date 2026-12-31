@@ -33,7 +33,7 @@ import { CellType, Position } from '../../room-editor/types/Room';
 import { MapInstance } from '../../world/types/World';
 import { Closes, firstInReach, inReach, LIVE_REACH, REACH, rowBetween, Site, stride } from '../../bases/utils/Sites';
 import { Aim, AimHere, dialogIsOpen, GroundMark, MARK_COLORS } from '../../live-world';
-import { isClaimedElsewhere } from '../../../shared/utils/KeyTargets';
+import { isClaimedElsewhere, markKeyUsed } from '../../../shared/utils/KeyTargets';
 import { PlacingMode, workCard, WorkCardView } from '../utils/WorkCard';
 
 export interface ClearingWork {
@@ -236,6 +236,9 @@ export const useBaseWork = (options: {
                 event.preventDefault();
                 now.onOpenBuild();
             } else if (key === 'x') {
+                /* With nothing to stop, X is for the weapons (`SwapWeapons`). */
+                if (now.job || now.following || now.placing || now.marks.length > 0
+                    || (now.aimed && now.planned?.cancel && now.planned.ghosts.has(keyOf(now.aimed)))) markKeyUsed(event);
                 event.preventDefault();
                 if (now.job) now.stopJob();
                 else if (now.following) setFollowing(false);

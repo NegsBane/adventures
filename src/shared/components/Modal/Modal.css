@@ -77,6 +77,12 @@
   color: var(--color-text);
 }
 
+/* All of the window but the title is for what is shown. */
+.modal-content--fullscreen .modal-body {
+  padding: 1rem;
+  max-height: calc(95vh - 5rem);
+}
+
 .modal-body {
   padding: 2rem;
   overflow-y: auto;

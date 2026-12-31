@@ -93,6 +93,14 @@ describe('blows', () => {
         heavy: false, behind: false, shot: false, rollFn: () => 0.5, ...more
     });
 
+    it('is worth half with the shaft of a pole, and says why', () => {
+        const [point, shaft] = [blow({ rollFn: () => 0.95 }), blow({ rollFn: () => 0.95, shaft: true })];
+        expect(shaft.damage).toBeLessThanOrEqual(point.damage);
+        expect(shaft.damage).toBeGreaterThan(0);
+        expect(shaft.lines[0]).toMatch(/^Too near for the point: /);
+        expect(point.lines[0]).not.toMatch(/point/);
+    });
+
     it('always hurts, and hurts more when it is heavy or comes from behind', () => {
         for (let roll = 0; roll < 1; roll += 0.1) expect(blow({ rollFn: () => roll }).damage).toBeGreaterThan(0);
         expect(blow({ heavy: true }).damage).toBeGreaterThanOrEqual(blow().damage);

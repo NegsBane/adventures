@@ -308,7 +308,7 @@ export interface Outfit {
 export const outfitOf = (character: Character): Outfit => {
     const name = (id: string | undefined): string | undefined => wornItem(id)?.name;
     /* What is seen on them first, then the rest in the order it is held. */
-    const first: Array<keyof Character['equipment']> = ['main_hand', 'off_hand', 'chest', 'head'];
+    const first: Array<keyof Character['equipment']> = ['main_hand', 'off_hand', 'ranged', 'chest', 'head'];
     const slots = [...first, ...(Object.keys(character.equipment) as Array<keyof Character['equipment']>).filter(slot => !first.includes(slot))];
     const worn = slots.map(slot => name(character.equipment[slot])).filter((one): one is string => Boolean(one));
     const packed = character.inventory.items

@@ -24,6 +24,11 @@ export type EquipmentSlot =
     | 'hands'
     | 'main_hand'
     | 'off_hand'
+    /**
+     * A bow, a crossbow, a sling: what they shoot or throw with. Its own slot, so a sword and a shield stay in
+     * the hands under it and one key changes from one to the other (`Character.drawn`, `utils/Hands.ts`).
+     */
+    | 'ranged'
     | 'ring_1'
     | 'ring_2'
     | 'neck'
@@ -298,6 +303,8 @@ export interface Character {
 
     // Equipment and inventory
     equipment: Equipment;
+    /** Which of their weapons is in hand, where they wear one of each kind. Absent: the one for near. */
+    drawn?: 'ranged' | 'melee';
     inventory: Inventory;
 
     // Experience and progression

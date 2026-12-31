@@ -22,6 +22,8 @@ import { isCampGear } from '../../items/utils/CampGear';
 import { isSocialItem } from '../../items/utils/SocialItems';
 import { isExplorationGear } from '../../items/utils/ExplorationGear';
 import { stealthSlotOf } from '../../items/utils/StealthGear';
+import { isMadeForRange } from '../../items/utils/RangedWeapons';
+import { isLongWeapon } from '../../items/utils/LongWeapons';
 
 /** Slots a hand can hold a weapon in. */
 const WEAPON_SLOTS: EquipmentSlot[] = ['main_hand', 'off_hand'];
@@ -57,7 +59,7 @@ export const getValidSlotsForItem = (item: Item): EquipmentSlot[] => {
      * paperdoll was unreachable. The authored slot is kept **first**, so it remains the
      * preferred one and nothing about which finger it lands on changes by default.
      */
-    if (item.slot) {
+    if (item.slot && !isMadeForRange(item)) {
         return RING_SLOTS.includes(item.slot)
             ? [item.slot, ...RING_SLOTS.filter(slot => slot !== item.slot)]
             : [item.slot];
@@ -92,6 +94,9 @@ export const getValidSlotsForItem = (item: Item): EquipmentSlot[] => {
         ...(stealthSlotOf(item) && item.category !== 'Armor' ? [stealthSlotOf(item) as EquipmentSlot] : [])
     ];
 
+    /* A bow has a slot of its own, and leaves the hands to a blade and a shield. */
+    if (isMadeForRange(item)) return ['ranged', ...carried];
+    if (isLongWeapon(item)) return ['main_hand', ...carried];
     if (item.category === 'Weapon') return [...WEAPON_SLOTS, ...carried];
     if (carried.length > 0) return carried;
 
@@ -143,6 +148,7 @@ export const getPreferredSlot = (item: Item, character: Character): EquipmentSlo
      * the free left hand of a bard, who went on fighting with the lute in the right. Only what is
      * made for the other hand, a dagger, goes there of itself beside a weapon.
      */
+    if (isMadeForRange(item)) return 'ranged';
     if (item.category === 'Weapon' && !(character.equipment.main_hand && SIDE_ARM.test(item.name))) return 'main_hand';
     // Prefer an empty slot over displacing something already worn.
     return validSlots.find(slot => !character.equipment[slot]) ?? validSlots[0];
@@ -231,6 +237,9 @@ export const equipItem = (
         ...updated,
         equipment: { ...updated.equipment, [targetSlot]: item.id }
     };
+    /* Whoever takes up a weapon means to hold it. */
+    if (targetSlot === 'ranged') updated.drawn = 'ranged';
+    else if (item.category === 'Weapon' && (targetSlot === 'main_hand' || targetSlot === 'off_hand')) updated.drawn = 'melee';
 
     return { character: updated, ok: true, displacedItemId };
 };

@@ -140,12 +140,31 @@ export const toRgb = (hex: string): Rgb => {
     };
 };
 
+/** How many tiles a minimap shows. */
+export interface TileSpan { width: number; height: number }
+
+const IN_THE_CORNER: TileSpan = { width: MINIMAP_WIDTH, height: MINIMAP_HEIGHT };
+
+/** The most of the country that is shown at once, in large: as many tiles as the source knows places in. */
+export const LARGE_SPAN: TileSpan = { width: 301, height: 151 };
+
+/** How many tiles to show in so much room, and how many screen pixels each: all of the corner's, and as much more of the country as fits beside them. */
+export const spanToFill = (room: { width: number; height: number }): { span: TileSpan; scale: number } => {
+    const scale = Math.max(1, Math.min(room.width / MINIMAP_WIDTH, room.height / MINIMAP_HEIGHT));
+    /* Odd, so that the party has a tile of its own in the middle. */
+    const odd = (tiles: number, least: number, most: number) => Math.max(least, Math.min(most, 2 * Math.floor((tiles - 1) / 2) + 1));
+    return {
+        scale,
+        span: { width: odd(room.width / scale, MINIMAP_WIDTH, LARGE_SPAN.width), height: odd(room.height / scale, MINIMAP_HEIGHT, LARGE_SPAN.height) }
+    };
+};
+
 /** The window of tiles a minimap centred here covers. */
-export const windowAround = (centre: Position) => ({
-    minX: centre.x - (MINIMAP_WIDTH - 1) / 2,
-    minY: centre.y - (MINIMAP_HEIGHT - 1) / 2,
-    maxX: centre.x + (MINIMAP_WIDTH - 1) / 2,
-    maxY: centre.y + (MINIMAP_HEIGHT - 1) / 2
+export const windowAround = (centre: Position, span: TileSpan = IN_THE_CORNER) => ({
+    minX: centre.x - (span.width - 1) / 2,
+    minY: centre.y - (span.height - 1) / 2,
+    maxX: centre.x + (span.width - 1) / 2,
+    maxY: centre.y + (span.height - 1) / 2
 });
 
 /** Every chunk key a rectangle of tiles touches. What travelling marks as seen. */
@@ -189,10 +208,10 @@ export interface MiniMapSource {
  * of where the party has been, and marking iron in country nobody has seen would make it a
  * prospector's chart. Only nodes with something left, and never on a town or a dungeon.
  */
-export const trackedNodesIn = (source: MiniMapSource, party: Position, kinds: Set<string>): Position[] => {
+export const trackedNodesIn = (source: MiniMapSource, party: Position, kinds: Set<string>, span: TileSpan = IN_THE_CORNER): Position[] => {
     if (kinds.size === 0 || !source.nodeKindAt) return [];
 
-    const bounds = windowAround(party);
+    const bounds = windowAround(party, span);
     const occupied = new Set(source.locations.map(one => `${one.position.x},${one.position.y}`));
     const found: Position[] = [];
 
@@ -243,21 +262,21 @@ export const colourAt = (
  * Row-major and fully opaque, which is what `putImageData` wants. Returned rather than drawn
  * so the expensive part is a pure function the component can memoise on the party's tile.
  */
-export const renderMiniMap = (source: MiniMapSource, party: Position): Uint8ClampedArray => {
-    const bounds = windowAround(party);
-    const pixels = new Uint8ClampedArray(MINIMAP_WIDTH * MINIMAP_HEIGHT * 4);
+export const renderMiniMap = (source: MiniMapSource, party: Position, span: TileSpan = IN_THE_CORNER): Uint8ClampedArray => {
+    const bounds = windowAround(party, span);
+    const pixels = new Uint8ClampedArray(span.width * span.height * 4);
 
     const locationsByTile = new Map(
         source.locations.map(location =>
             [`${location.position.x},${location.position.y}`, location] as const)
     );
 
-    for (let row = 0; row < MINIMAP_HEIGHT; row++) {
-        for (let column = 0; column < MINIMAP_WIDTH; column++) {
+    for (let row = 0; row < span.height; row++) {
+        for (let column = 0; column < span.width; column++) {
             const position = { x: bounds.minX + column, y: bounds.minY + row };
             const { r, g, b } = toRgb(colourAt(position, source, party, locationsByTile));
 
-            const at = (row * MINIMAP_WIDTH + column) * 4;
+            const at = (row * span.width + column) * 4;
             pixels[at] = r;
             pixels[at + 1] = g;
             pixels[at + 2] = b;

@@ -27,7 +27,7 @@ export interface Goal {
 }
 
 /** Where a job goes on, and with whom: its step in hand, or whoever waits for it once it is done. */
-const nextOf = (quest: Quest): { locationId?: string; role?: string; text: string } => {
+export const nextOf = (quest: Quest): { locationId?: string; role?: string; text: string } => {
     if (isQuestDone(quest)) {
         return {
             text: describeHandIn(quest),

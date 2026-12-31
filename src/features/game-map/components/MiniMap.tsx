@@ -21,8 +21,9 @@
 import React, { useContext, useEffect, useMemo, useRef } from 'react';
 import { Position } from '../../room-editor/types/Room';
 import {
-    MiniMapSource, renderMiniMap, trackedNodesIn, windowAround, cornerFit, MINIMAP_WIDTH, MINIMAP_HEIGHT, MINIMAP_SCALE, MINIMAP_CORNER_SCALE
+    MiniMapSource, renderMiniMap, spanToFill, trackedNodesIn, windowAround, cornerFit, MINIMAP_WIDTH, MINIMAP_HEIGHT, MINIMAP_SCALE, MINIMAP_CORNER_SCALE
 } from '../utils/MiniMap';
+import { roomInDialog } from '../utils/MapInFull';
 import { useViewport } from '../hooks/useViewport';
 import { MapInLarge } from './BigMap';
 import { START_LABEL, StartStar } from './StartStar';
@@ -53,18 +54,22 @@ export const MiniMap: React.FC<MiniMapProps> = ({ source, partyPosition, tracked
     /*
      * In the corner of the map it is half again as large as it used to be, every tile three screen
      * pixels, where the window has room beside the portraits and over the log; in a small window
-     * it is as large as it always was. The dialog that shows it in large enlarges the usual size.
+     * it is as large as it always was. In large it fills the dialog, with more of the country
+     * beside what the corner shows (`spanToFill`), and the places have their names.
      */
     const large = useContext(MapInLarge);
     const viewport = useViewport();
-    const scale = large ? MINIMAP_SCALE
-        : cornerFit(MINIMAP_CORNER_SCALE, MINIMAP_SCALE, { width: MINIMAP_WIDTH, height: MINIMAP_HEIGHT }, viewport);
+    const { span, scale } = useMemo(() => (large ? spanToFill(roomInDialog(viewport)) : {
+        span: { width: MINIMAP_WIDTH, height: MINIMAP_HEIGHT },
+        scale: cornerFit(MINIMAP_CORNER_SCALE, MINIMAP_SCALE, { width: MINIMAP_WIDTH, height: MINIMAP_HEIGHT }, viewport)
+    }), [large, viewport]);
 
     const marks = useMemo(
-        () => (tracked ? trackedNodesIn(source, partyPosition, tracked) : []),
-        [source, partyPosition, tracked]
+        () => (tracked ? trackedNodesIn(source, partyPosition, tracked, span) : []),
+        [source, partyPosition, tracked, span]
     );
-    const corner = windowAround(partyPosition);
+    const corner = windowAround(partyPosition, span);
+    const shows = (at: Position) => at.x >= corner.minX && at.x <= corner.maxX && at.y >= corner.minY && at.y <= corner.maxY;
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -77,9 +82,9 @@ export const MiniMap: React.FC<MiniMapProps> = ({ source, partyPosition, tracked
          */
         if (!canvas || !context) return;
 
-        const pixels = renderMiniMap(source, partyPosition);
-        context.putImageData(new ImageData(pixels, MINIMAP_WIDTH, MINIMAP_HEIGHT), 0, 0);
-    }, [source, partyPosition]);
+        const pixels = renderMiniMap(source, partyPosition, span);
+        context.putImageData(new ImageData(pixels, span.width, span.height), 0, 0);
+    }, [source, partyPosition, span]);
 
     return (
         <div className="minimap-figure">
@@ -92,20 +97,20 @@ export const MiniMap: React.FC<MiniMapProps> = ({ source, partyPosition, tracked
                  * style is how large it is drawn on screen. Enlarging the second without touching
                  * the first is what keeps this a pixel map rather than a blurry photograph of one.
                  */
-                width={MINIMAP_WIDTH}
-                height={MINIMAP_HEIGHT}
+                width={span.width}
+                height={span.height}
                 style={{
-                    width: MINIMAP_WIDTH * scale,
-                    height: MINIMAP_HEIGHT * scale
+                    width: span.width * scale,
+                    height: span.height * scale
                 }}
                 role="img"
                 aria-label={
-                    `Overworld minimap, ${MINIMAP_WIDTH} by ${MINIMAP_HEIGHT} tiles, `
+                    `Overworld minimap, ${span.width} by ${span.height} tiles, `
                     + `centered on ${partyPosition.x}, ${partyPosition.y}. `
                     + 'Towns magenta, roads pale tan, rivers light blue, dungeons and unexplored country black, your party white.'
                 }
                 title={
-                    `${MINIMAP_WIDTH} x ${MINIMAP_HEIGHT} tiles, one pixel each. `
+                    `${span.width} x ${span.height} tiles, one pixel each. `
                     + 'Magenta: town. Pale tan: road. Light blue: river. Black: dungeon, or country you have not had on screen.'
                     + (start ? ' Gold star: where your journey began.' : '')
                     + (tracked && tracked.size > 0 ? ` Yellow rings: the marked resource, ${marks.length} in sight.` : '')
@@ -150,6 +155,26 @@ export const MiniMap: React.FC<MiniMapProps> = ({ source, partyPosition, tracked
                     }}
                 />
             ))}
+            {/* A base is several tiles, and has its name once. */}
+            {large && source.locations
+                .filter(one => shows(one.position) && (one.kind !== 'base' || one.baseTile?.keep !== false))
+                .map(one => (
+                    <span
+                        key={one.id}
+                        className={`local-map-landmark${one.position.x > corner.minX + span.width * 0.8 ? ' leftward' : ''}`}
+                        style={{ left: (one.position.x - corner.minX + 0.5) * scale, top: (one.position.y - corner.minY + 0.5) * scale }}
+                    >
+                        {one.name}
+                    </span>
+                ))}
+            {large && (
+                <span
+                    className="local-map-you"
+                    style={{ left: (partyPosition.x - corner.minX + 0.5) * scale, top: (partyPosition.y - corner.minY + 0.5) * scale }}
+                >
+                    You
+                </span>
+            )}
             {compass && <Compass />}
         </div>
     );

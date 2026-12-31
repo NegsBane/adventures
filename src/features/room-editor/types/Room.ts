@@ -385,6 +385,12 @@ export interface Room {
      */
     landmarks?: Array<{ part: string; name: string; at: Position; width: number; height: number }>;
     /**
+     * What else lies open in a town, by its part (`TownElements`): its orchards, allotments and pens. Nobody asks the
+     * way there; it is for whoever draws the town, so that things grow in an orchard and no house stands on it
+     * (`live-world/utils/Yards.ts`). Only towns of the third layout say it.
+     */
+    greens?: Array<{ part: string; at: Position; width: number; height: number }>;
+    /**
      * How high each cell lies, `[y][x]` as `cells`, in steps of half a meter
      * (`game-map/utils/Relief.ts`). Absent: all of it is flat, as every map is that was made
      * before there were heights.

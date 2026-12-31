@@ -58,6 +58,9 @@ export interface Blow {
     big: boolean;
 }
 
+/** What a blow with the shaft is worth beside one with the point. */
+const SHAFT = 0.5;
+
 export const strikeBlow = (options: {
     attacker: Character;
     defender: Character;
@@ -66,11 +69,13 @@ export const strikeBlow = (options: {
     heavy: boolean;
     behind: boolean;
     shot: boolean;
+    /** With the shaft of a pole, from too near for its point: half of what the point does. */
+    shaft?: boolean;
     /** More armor than they wear: a militia's, at its own base. */
     armour?: number;
     rollFn?: () => number;
 }): Blow => {
-    const { attacker, defender, items, byParty, heavy, behind, shot, armour = 0, rollFn } = options;
+    const { attacker, defender, items, byParty, heavy, behind, shot, shaft = false, armour = 0, rollFn } = options;
     const result = resolveAttack({
         attacker,
         defender,
@@ -81,9 +86,9 @@ export const strikeBlow = (options: {
         distance: shot ? 4 : 1,
         glancing: GLANCING,
         extraArmour: armour,
-        force: (byParty ? PACE.party : PACE.foes) * (heavy ? HEAVY : 1) * (behind ? BEHIND : 1)
+        force: (byParty ? PACE.party : PACE.foes) * (heavy ? HEAVY : 1) * (behind ? BEHIND : 1) * (shaft ? SHAFT : 1)
     });
-    const lines = [result.description];
+    const lines = [shaft && result.hit ? `Too near for the point: ${result.description}` : result.description];
     if (result.afflicted) lines.push(`${defender.name} is ${result.afflicted.toLowerCase()}.`);
     return {
         damage: result.damage,

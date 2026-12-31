@@ -26,9 +26,11 @@ import { withArticle } from '../../shared/utils/Words';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useGameSession, ENCOUNTER_LOCATION_ID, CAMP_LOCATION_ID } from './hooks/useGameSession';
+import { useCampKey } from './hooks/useCampKey';
 import { useOverworld, OVERWORLD_VIEW_WIDTH, OVERWORLD_VIEW_HEIGHT } from './hooks/useOverworld';
 import { NewGameSetup } from './components/NewGameSetup';
 import { GamesPanel } from './components/GamesPanel';
+import { BackupDialog, useBackup } from '../backup';
 import { StoryOverlay } from './components/StoryOverlay';
 import { PartyPanel } from './components/PartyPanel';
 import { PartyStrip } from './components/PartyStrip';
@@ -46,6 +48,7 @@ import { useGoal } from './hooks/useGoal';
 import { GoalLine } from './components/GoalLine';
 import { OverworldView } from './components/OverworldView';
 import { RoadSpells } from './components/RoadSpells';
+import { SwapWeapons } from './components/SwapWeapons';
 import { castOnRoad } from './utils/RoadSpells';
 import { Character } from '../character-builder/types/Character';
 import { MANY_DAYS, PlayedBefore, goOn, stageOver, countryAround, LiveLand, showWork, snowLies, useLiveWorld, weatherWord, withHomes } from '../live-world';
@@ -55,6 +58,8 @@ import { PanelMenu, ContextTab } from './components/PanelMenu';
 import { LogCard } from './components/LogCard';
 import { BigMap } from './components/BigMap';
 import { TownMapDialog } from './components/TownMapDialog';
+import { WorldMapDialog } from './components/WorldMapDialog';
+import { nextOf } from './utils/Goal';
 import { FastTravelPanel } from './components/FastTravelPanel';
 import { isOnOverworld, getCurrentMap } from './types/GameSession';
 import { Button, useRemembered, useTheme } from '../../shared';
@@ -176,6 +181,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
         awards, openCamp, restAtCamp, campTerms,
         attemptSkill, recordConversation, recallPartyMember,
         games, switchGame, removeGame, renameCurrentGame, foundingGame, setFoundingGame,
+        flushSession, forgetUnsaved, gamesChanged,
         finishPrologue,
         movePartyMember,
         conveyances, buyConveyance, gainConveyance,
@@ -288,6 +294,8 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
     const [baseMapOpen, setBaseMapOpen] = useState(false);
     /* Everywhere else, the minimap in large (`BigMap`). */
     const [bigMapOpen, setBigMapOpen] = useState(false);
+    /* The whole world the party knows, from anywhere (`WorldMapDialog`). */
+    const [worldMapOpen, setWorldMapOpen] = useState(false);
     /* Every base, from anywhere — see `bases/components/BaseOverview`. */
     const [overviewOpen, setOverviewOpen] = useState(false);
     /* The visitor at the base the party speaks to (`bases/components/VisitorDialog`), and the question before a base is founded. */
@@ -324,6 +332,18 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
             if (event.ctrlKey || event.metaKey || event.altKey) return;
             const target = event.target as HTMLElement | null;
             if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+            /* With Shift the map of the whole world, wherever the party is; and away with it by either. */
+            if (document.querySelector('.world-map')) {
+                event.preventDefault();
+                setWorldMapOpen(false);
+                return;
+            }
+            if (event.shiftKey) {
+                if (document.querySelector('.modal-overlay, [role="dialog"]')) return;
+                event.preventDefault();
+                setWorldMapOpen(true);
+                return;
+            }
             /* The same key puts the big map away again. */
             if (document.querySelector('.big-map')) {
                 event.preventDefault();
@@ -344,6 +364,10 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, []);
+
+    /** What N does: set where the camp's button is made. */
+    const campHere = useRef<(() => void) | null>(null);
+    useCampKey(campHere);
 
     /**
      * Whether the minimap is drawn. Remembered, because it is a preference about how the
@@ -468,12 +492,20 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
     const runIsOver = party === null || foundingGame || session?.ended === true || partyDefeated;
     useEffect(() => { if (runIsOver) stageOver(); }, [runIsOver]);
 
+    /* Games out to a file, and back in from one (`features/backup`). */
+    const backup = useBackup({ currentPartyId: party?.id ?? null, flushSession, forgetUnsaved, gamesChanged });
+    const openBackup = () => { setGamesOpen(false); setSettingsOpen(false); backup.open(); };
+    const openGame = (partyId: string) => { setGamesOpen(false); leaveTitle(); switchGame(partyId); };
+
     /** The list of games. Another one opened is another game on the screen, so the list goes. */
     const gamesList = gamesOpen && (
         <GamesPanel
             games={games}
             currentPartyId={party?.id ?? null}
-            onSwitch={partyId => { setGamesOpen(false); leaveTitle(); switchGame(partyId); }}
+            onSwitch={openGame}
+            onExport={backup.saveGame}
+            onOpenBackup={openBackup}
+            exported={backup.note?.text}
             onDelete={removeGame}
             onRename={renameCurrentGame}
             onNew={() => { setGamesOpen(false); leaveTitle(); setFoundingGame(true); }}
@@ -498,8 +530,10 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
             onTheme={setTheme}
             live={liveAble ? liveSettings : undefined}
             onLive={setLiveSettings}
+            onOpenBackup={openBackup}
         />
     );
+    const backupDialog = <BackupDialog flow={backup} games={games} onOpenGame={openGame} />;
 
     /* Asked once for a town: four hundred tiles of country are looked at. */
     const inTown = session?.currentLocation?.kind === 'city' ? session.worldPosition : null;
@@ -534,11 +568,13 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
                     onOpenGames={games.length > 0 ? () => setGamesOpen(true) : undefined}
                     onOpenHallOfFame={games.length > 0 ? () => setHallOpen(true) : undefined}
                     onOpenSettings={() => setSettingsOpen(true)}
+                    onOpenBackup={openBackup}
                     onOpenHelp={onOpenHelp}
                 />
                 {hallOpen && <HallOfFame onClose={() => setHallOpen(false)} />}
                 {gamesList}
                 {settingsDialog(false)}
+                {backupDialog}
             </>
         );
     }
@@ -625,6 +661,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
                 )}
 
                 {gamesList}
+                {backupDialog}
             </div>
         );
     }
@@ -974,6 +1011,19 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
 
     const titleEnd = (
         <>
+            {/* The whole world, wherever the party is: also where it cannot set out from, to look. */}
+            {world && session && (
+                <button
+                    type="button"
+                    className={`hud-button world-map-toggle ${worldMapOpen ? 'active' : ''}`}
+                    aria-pressed={worldMapOpen}
+                    aria-label="Show the world map"
+                    title="World map: every town, ruin and base you know, and the way there (Shift M)"
+                    onClick={() => setWorldMapOpen(true)}
+                >
+                    🌍
+                </button>
+            )}
             {/*
               * The whole town on one map, every quarter of it. In a town only: a dungeon is
               * found out by walking it, and a map of every floor would undo its fog.
@@ -1188,6 +1238,10 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
         })
         : null;
 
+    /* Not by a key in the middle of a fight on the road: nobody means it there. */
+    campHere.current = onOverworld && members.length > 0 && roadFoes.every(one => one.currentHealth <= 0)
+        ? () => { openCamp(); goOn(); }
+        : null;
     const campAction = onOverworld && actionsSlot && members.length > 0 ? createPortal(
         <section className="panel actions-card" aria-label="Actions">
             <h3>Actions</h3>
@@ -1196,9 +1250,10 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
                     variant="secondary"
                     size="small"
                     onClick={() => { openCamp(); goOn(); }}
-                    title={`Stop here for the night: a day, some health, all of your focus. Pitch the tent and make camp by it. About ${Math.max(1, Math.round(campRisk * 100))} in 100 that something finds you.`}
+                    title={`Stop here for the night: a day, some health, all of your focus. Pitch the tent and make camp by it. About ${Math.max(1, Math.round(campRisk * 100))} in 100 that something finds you. (N)`}
+                    aria-keyshortcuts="N"
                 >
-                    ⛺ Make camp
+                    ⛺ Make camp <kbd className="button-key" aria-hidden="true">N</kbd>
                 </Button>
                 {charterCarrier && (
                     /*
@@ -1218,7 +1273,8 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
             </div>
             {live && !partyDefeated && (() => {
                 const caster = members.find(one => one.id === roadLed) ?? members.find(one => one.currentHealth > 0) ?? null;
-                return (
+                return (<>
+                    <SwapWeapons who={caster} items={items} onChange={saveOnRoad} onSay={text => sayOnRoad(text)} />
                     <RoadSpells
                         caster={caster}
                         fighting={roadFoes.some(one => one.currentHealth > 0)}
@@ -1227,7 +1283,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
                         onCast={spell => roadCast.current?.(spell) ?? null}
                         onSay={text => sayOnRoad(text)}
                     />
-                );
+                </>);
             })()}
             {/* The flat map, with the live world off: a row for each member, by the rules alone (`castOnRoad`). */}
             {!live && !partyDefeated && members.filter(one => one.currentHealth > 0).map(member => (
@@ -1655,6 +1711,24 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
                 {campAction}
             </main>
 
+            {worldMapOpen && world && session && (
+                <WorldMapDialog
+                    world={world}
+                    explored={session.exploredChunks ?? []}
+                    party={session.worldPosition}
+                    destinations={fastTravelDestinations}
+                    jobs={(quests ?? []).filter(quest => quest.status === 'active')
+                        .flatMap(quest => {
+                            const { locationId } = nextOf(quest);
+                            return locationId ? [{ title: quest.title, locationId }] : [];
+                        })}
+                    cleared={clearedLocationIds}
+                    enabled={canFastTravel}
+                    onTravel={location => { fastTravelTo(location); setWorldMapOpen(false); goOn(); }}
+                    onClose={() => setWorldMapOpen(false)}
+                />
+            )}
+
             {townMapOpen && townStreet && session && (
                 <TownMapDialog
                     townName={session.currentLocation?.name ?? 'Town'}
@@ -1864,6 +1938,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
             )}
 
             {settingsDialog(true)}
+            {backupDialog}
         </div>
     );
 };

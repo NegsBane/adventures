@@ -1595,6 +1595,15 @@
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
+.games-footer .btn { flex: none; }
+
+/* On a narrow screen the buttons go under what they are for, not beside it. */
+@media (max-width: 34rem) {
+  .game-card,
+  .games-footer { flex-wrap: wrap; }
+  .game-what { flex-basis: 100%; }
+}
+
 /* Getting back out of the new-game screen without starting one. */
 .game-founding-bar {
   padding: 0.5rem 0.75rem 0;

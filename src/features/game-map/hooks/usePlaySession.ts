@@ -23,6 +23,7 @@ import {
 import {
     carefulBudget, partyConcealment, MINIMUM_NOTICE, inCover
 } from '../utils/Stealth';
+import { withOtherDrawn } from '../../character-builder/utils/Hands';
 import { resolveAttack, AttackResult, isDowned, getEquippedWeapon } from '../utils/Combat';
 import {
     TurnState,
@@ -4114,7 +4115,11 @@ export const usePlaySession = (options: {
             .map(slot => items.find(item => item.id === slot.itemId))
             .filter((item): item is Item => item?.category === 'Weapon');
 
-        const all = held ? [held, ...carried.filter(one => one.id !== held.id)] : carried;
+        /* And the one at the back or the belt: a bow while the sword is drawn, and the other way round. */
+        const slung = [actorCharacter.equipment?.main_hand, actorCharacter.equipment?.ranged]
+            .map(id => items.find(item => item.id === id))
+            .filter((item): item is Item => item?.category === 'Weapon');
+        const all = [...new Map([...(held ? [held] : []), ...slung, ...carried].map(one => [one.id, one])).values()];
 
         return all.map(item => ({
             item,
@@ -4140,7 +4145,9 @@ export const usePlaySession = (options: {
         const weapon = items.find(item => item.id === itemId);
         if (!weapon) return;
 
-        const result = equipItem(actorCharacter, weapon);
+        const worn = [actorCharacter.equipment?.main_hand, actorCharacter.equipment?.ranged].includes(itemId);
+        const other = worn ? withOtherDrawn(actorCharacter) : null;
+        const result = other ? { ok: true, character: other, reason: undefined } : equipItem(actorCharacter, weapon);
         if (!result.ok) {
             append(entry(result.reason ?? `${weapon.name} cannot be drawn.`, 'info'));
             return;
@@ -4214,7 +4221,9 @@ export const usePlaySession = (options: {
             return;
         }
 
-        const result = equipItem(actorCharacter, shield, 'off_hand');
+        const raised = equipItem(actorCharacter, shield, 'off_hand');
+        /* It is of no use on the back: with a bow in hand, raising it means the blade as well. */
+        const result = raised.ok ? { ...raised, character: { ...raised.character, drawn: 'melee' as const } } : raised;
         if (!result.ok) {
             append(entry(result.reason ?? `${shield.name} cannot be raised.`, 'info'));
             return;

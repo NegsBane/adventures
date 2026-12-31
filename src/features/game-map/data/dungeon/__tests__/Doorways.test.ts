@@ -1,7 +1,7 @@
 import { CELL_TYPES, CellType, RoomCell } from '../../../../room-editor/types/Room';
 import { createRng } from '../../../../../shared/utils/Rng';
-import { generateDungeonLevel } from '../../DungeonGeneration';
-import { clearDoorways } from '../Doorways';
+import { buildDungeonInstance, generateDungeonLevel } from '../../DungeonGeneration';
+import { clearDoorways, dropLooseDoors } from '../Doorways';
 
 const drawn = (...rows: string[]): RoomCell[][] => rows.map(row => [...row].map(letter => {
     const type: CellType = letter === '#' ? 'wall' : letter === '+' ? 'door' : 'floor';
@@ -34,6 +34,29 @@ describe('the way through a door', () => {
                 const [x, y] = spot.split(',').map(Number);
                 const beside = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => room.cells[y + b]?.[x + a]?.type ?? 'wall');
                 expect([seed, spot, beside.filter(type => /door|gate|portcullis/.test(type))]).toEqual([seed, spot, []]);
+            });
+        }
+    });
+});
+
+describe('a door beside an opening', () => {
+    it('goes, and the wall it stood in stays', () => {
+        const cells = drawn('#######', '#.#.#.#', '#.....#', '#+#.#+#', '#.....#', '###+###', '#.....#');
+        expect(dropLooseDoors(cells)).toBe(0);
+        const loose = drawn('#########', '#.#...#.#', '#.+...+.#', '#.......#', '####+####');
+        expect(dropLooseDoors(loose)).toBe(2);
+        expect(loose[2].map(cell => cell.type)).toEqual(['wall', 'floor', 'floor', 'floor', 'floor', 'floor', 'floor', 'floor', 'wall']);
+        expect(loose[4][4].type).toBe('door');
+    });
+
+    it('is on no floor of any dungeon', () => {
+        for (let seed = 0; seed < 30; seed++) {
+            buildDungeonInstance({ rng: createRng(`loose${seed}`), locationId: `d${seed}`, name: 'A deep place', difficulty: 1 + seed % 4 }).rooms.forEach(room => {
+                room.cells.forEach((row, y) => row.forEach((cell, x) => {
+                    if (cell.type !== 'door') return;
+                    const ways = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => room.cells[y + b]?.[x + a]?.walkable).length;
+                    expect([seed, room.id, x, y, ways <= 2]).toEqual([seed, room.id, x, y, true]);
+                }));
             });
         }
     });

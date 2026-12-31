@@ -20,6 +20,8 @@ interface TitlePageProps {
     onOpenGames?: () => void;
     onOpenHallOfFame?: () => void;
     onOpenSettings: () => void;
+    /** Backups: here even before there is a game, since on a new computer this is where the old ones come in. */
+    onOpenBackup?: () => void;
     onOpenHelp?: () => void;
 }
 
@@ -32,7 +34,7 @@ export const TitleGround: React.FC<{ children: React.ReactNode; className?: stri
 );
 
 export const TitlePage: React.FC<TitlePageProps> = ({
-    game, onContinue, onNewGame, onOpenGames, onOpenHallOfFame, onOpenSettings, onOpenHelp
+    game, onContinue, onNewGame, onOpenGames, onOpenHallOfFame, onOpenSettings, onOpenBackup, onOpenHelp
 }) => {
     const first = useRef<HTMLButtonElement>(null);
     /* Enter goes on, without a reach for the mouse. */
@@ -60,6 +62,7 @@ export const TitlePage: React.FC<TitlePageProps> = ({
                         {onOpenGames && <button type="button" onClick={onOpenGames}>Games</button>}
                         {onOpenHallOfFame && <button type="button" onClick={onOpenHallOfFame}>Hall of fame</button>}
                         <button type="button" onClick={onOpenSettings}>Settings</button>
+                        {onOpenBackup && <button type="button" onClick={onOpenBackup}>{game ? 'Back up / Restore' : 'Restore a backup'}</button>}
                         {onOpenHelp && <button type="button" onClick={onOpenHelp}>Help</button>}
                     </div>
                 </nav>

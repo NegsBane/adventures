@@ -37,6 +37,11 @@ export interface TownGround {
     walled: boolean;
     /** Where people come in: from here everything has to be reached. */
     entry: Position;
+    /**
+     * A town that stands close (`Close.ts`). On half the ground its hills are half as high, or they would be steeper than
+     * a house can stand on; and a terrace is smaller and looked for longer, as there are few gaps for its edge to run through.
+     */
+    close?: boolean;
 }
 
 /** How high a terrace stands above the ground before it, in levels: one flight of stairs, whatever the slope does there. */
@@ -49,6 +54,10 @@ const BROADEST_STAIRS = 3;
 /** Cells of a map for each terrace. */
 const CELLS_PER_TERRACE = 2600;
 const MOST_TERRACES = 4;
+/** The same in a town that stands close, how high its hills are, and how small a terrace may be there. */
+const CELLS_PER_CLOSE_TERRACE = 1500;
+const CLOSE_HILLS = 0.55;
+const CLOSE_LEAST = 7;
 
 const far = (rect: Rect, x: number, y: number): number => Math.max(
     rect.x - x, x - (rect.x + rect.width - 1), rect.y - y, y - (rect.y + rect.height - 1), 0);
@@ -57,7 +66,7 @@ const far = (rect: Rect, x: number, y: number): number => Math.max(
 export const raiseGround = (town: TownGround): number[][] | undefined => {
     const rng = town.rng.derive('relief');
     for (const [hills, terraces] of [[1, 1], [1, 0.5], [0.5, 1], [0.6, 0], [0.3, 0]]) {
-        const made = attempt(town, rng.derive(`${hills}:${terraces}`), hills, terraces);
+        const made = attempt(town, rng.derive(`${hills}:${terraces}`), hills * (town.close ? CLOSE_HILLS : 1), terraces);
         if (made) return made;
     }
     return undefined;
@@ -207,18 +216,19 @@ const attempt = (town: TownGround, rng: Rng, hills: number, terraces: number): n
     const things = [...parts, ...(square ? [square] : [])];
     if (square && !town.walled && terraces >= 1 && square.width >= 7 && square.height >= 5 && deepEnough(square) && rng.bool(0.4)
         && parts.every(one => holds(square, one, 1) || apart(square, one, 1))) blocks.push({ ...square, rise: -TERRACE });
-    const wanted = Math.round(Math.min(MOST_TERRACES, Math.max(rng.bool(0.6) ? 1 : 0, all / CELLS_PER_TERRACE)) * terraces);
-    const least = Math.min(width, height) < 34 ? 7 : 10;
+    const wanted = Math.round(Math.min(MOST_TERRACES, Math.max(rng.bool(0.6) ? 1 : 0, all / (town.close ? CELLS_PER_CLOSE_TERRACE : CELLS_PER_TERRACE))) * terraces);
+    const least = town.close ? CLOSE_LEAST : Math.min(width, height) < 34 ? 7 : 10;
     for (let raised = 0; raised < wanted; raised++) {
         let best: Rect | null = null;
         let bestWorth = 0;
-        for (let tries = 0; tries < 160; tries++) {
+        for (let tries = 0; tries < (town.close ? 900 : 160); tries++) {
             const size = { width: rng.int(least, Math.max(least, Math.min(30, Math.floor(width / 3)))), height: rng.int(least - 2, Math.max(least - 2, Math.min(24, Math.floor(height / 3)))) };
             const spot: Rect = { x: rng.int(2, Math.max(2, width - size.width - 3)), y: rng.int(2, Math.max(2, height - size.height - 3)), ...size };
             if (spot.x + spot.width > width - 2 || spot.y + spot.height > height - 2 || !deepEnough(spot)) continue;
             if (!blocks.every(one => apart(spot, one, 3))) continue;
-            /* What stands on it stands on it whole, with room to walk around; what does not is clear of the wall and its stairs. */
-            if (!things.every(one => holds(spot, one, 1) || apart(spot, one, 2))) continue;
+            /* What stands on it stands on it whole, with room to walk around; what does not is clear of the wall and its stairs. (In a
+               close town clear of the wall: the stairs look for their own room below, and all is walked at the end.) */
+            if (!things.every(one => holds(spot, one, 1) || apart(spot, one, town.close ? 1 : 2))) continue;
             const inside = parts.filter(one => holds(spot, one, 1));
             const worth = inside.reduce((sum, one) => sum + one.width * one.height, 0) / (spot.width * spot.height) + Math.min(inside.length, 4) * 0.12;
             if (inside.length > 0 && worth > bestWorth) { best = spot; bestWorth = worth; }

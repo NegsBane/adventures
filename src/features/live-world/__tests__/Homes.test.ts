@@ -11,22 +11,24 @@ const town = (seed: number, population: number) => {
 };
 
 describe('houses on free ground', () => {
-    it('stand on grass, apart from each other, with a street before the door', () => {
+    it('stand on grass, in rows with open ground around each row, and with a street before the door', () => {
         for (const [seed, population] of [[1, 120], [3, 900]]) {
             const { map, templates, layout } = town(seed, population);
             const homes = homesOf(map, templates, layout);
             expect(homes.length).toBeGreaterThan(8);
-            const cells = new Set<string>();
+            const doors = new Map<string, number>();
+            homes.forEach(({ x, y, w, h, door }) => { for (let cy = y; cy < y + h; cy++) for (let cx = x; cx < x + w; cx++) { expect(doors.has(`${cx},${cy}`)).toBe(false); doors.set(`${cx},${cy}`, door); } });
             const kindAt = (x: number, y: number) => layout.kinds[y * layout.width + x];
             homes.forEach(({ x, y, w, h, door }) => {
                 for (let cy = y - 1; cy <= y + h; cy++) {
                     for (let cx = x - 1; cx <= x + w; cx++) {
                         const beside = cy < y || cx < x || cy === y + h || cx === x + w;
-                        expect(cells.has(`${cx},${cy}`)).toBe(false);
                         if (!beside) expect(['grass', 'flowers']).toContain(kindAt(cx, cy));
+                        /* Wall to wall only with one of the same row, whose door looks the same way. */
+                        else if (doors.has(`${cx},${cy}`)) expect(doors.get(`${cx},${cy}`)).toBe(door);
+                        else expect(['grass', 'flowers', 'path']).toContain(kindAt(cx, cy));
                     }
                 }
-                for (let cy = y; cy < y + h; cy++) for (let cx = x; cx < x + w; cx++) cells.add(`${cx},${cy}`);
                 const front = [[x + Math.floor((w - 1) / 2), y + h], [x + w, y + Math.floor((h - 1) / 2)], [x + Math.floor((w - 1) / 2), y - 1], [x - 1, y + Math.floor((h - 1) / 2)]][door];
                 expect(kindAt(front[0], front[1])).toBe('path');
             });

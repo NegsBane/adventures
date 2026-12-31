@@ -52,6 +52,7 @@ import { useHoverTip } from '../../../shared/components/HoverTip/HoverTip';
 import { Attribute, attributeRules, baseJobsOf, nextPointGains, skillsOf } from '../utils/AttributeEffects';
 import { calculateWeightLoad, getWeightLoadDisplay } from '../../character-builder/utils/WeightSystem';
 import { activeInjuries, scars, tallyScars } from '../../character-builder/utils/Injuries';
+import { canSwap, shootsNow } from '../../character-builder/utils/Hands';
 import {
     getEquippedEntries, equipItem, unequipSlot, getPreferredSlot, getValidSlotsForItem,
     removeFromInventory, getInventoryQuantity
@@ -150,7 +151,7 @@ const ATTRIBUTE_LABELS: Array<[keyof Character['attributes'], string]> = [
  */
 const PAPERDOLL_SLOTS = [
     'head', 'neck', 'back',
-    'chest', 'main_hand', 'off_hand',
+    'chest', 'main_hand', 'off_hand', 'ranged',
     'hands', 'ring_1', 'ring_2',
     'legs', 'feet', 'ammunition', 'utility', 'container', 'gathering', 'camping', 'social',
     'exploration'
@@ -158,7 +159,7 @@ const PAPERDOLL_SLOTS = [
 
 const SLOT_LABELS: Record<string, string> = {
     head: 'Head', chest: 'Chest', legs: 'Legs', feet: 'Feet', hands: 'Hands',
-    main_hand: 'Main hand', off_hand: 'Off hand', ring_1: 'Ring', ring_2: 'Ring',
+    main_hand: 'Main hand', off_hand: 'Off hand', ranged: 'Ranged', ring_1: 'Ring', ring_2: 'Ring',
     neck: 'Neck', back: 'Back', ammunition: 'Ammunition', utility: 'Tool', container: 'Container',
     gathering: 'Gathering', camping: 'Camping', social: 'Social', exploration: 'Exploration'
 };
@@ -1142,6 +1143,7 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
                                             >
                                                 <span className="doll-label">
                                                     {SLOT_LABELS[slot] ?? slot}
+                                                    {canSwap(member) && slot === (shootsNow(member) ? 'ranged' : 'main_hand') && ' · in hand'}
                                                 </span>
                                                 <span className="doll-item">
                                                     {worn ? worn.item.name : '—'}

@@ -29,6 +29,7 @@ import { elementMultiplier } from '../../magic/utils/Casting';
 import { Element } from '../../magic/types/Spell';
 import { conditionById } from '../../magic/data/Conditions';
 import { traitsOf } from '../../character-builder/utils/Abilities';
+import { handsOf, shootsNow } from '../../character-builder/utils/Hands';
 import { ammunitionEffect } from '../../items/utils/Ammunition';
 import { attackSkillOf } from './Reach';
 
@@ -99,16 +100,14 @@ export const COMBAT = {
 /** Cells covered before a blow counts as a charge rather than a step. */
 export const CHARGE_CELLS = 2;
 
-/** Slots whose contents count as a weapon for attack purposes. */
-const WEAPON_SLOTS = ['main_hand', 'off_hand'] as const;
-
 const findItem = (items: Item[], itemId?: string): Item | undefined =>
     itemId ? items.find(item => item.id === itemId) : undefined;
 
-/** The item a character attacks with, if any. */
+/** The item a character attacks with, if any: the one that is drawn, where they wear a bow and a blade. */
 export const getEquippedWeapon = (character: Character, items: Item[]): Item | undefined => {
-    for (const slot of WEAPON_SLOTS) {
-        const item = findItem(items, character.equipment?.[slot]);
+    const { main, off } = handsOf(character);
+    for (const id of [main, off]) {
+        const item = findItem(items, id);
         if (item?.category === 'Weapon') return item;
     }
     return undefined;
@@ -209,7 +208,10 @@ const rollDamageAverage = (notation: string): number => {
  * Sums `armorValue` across every equipped item that has one.
  */
 export const calculateArmorBonus = (character: Character, items: Item[]): number => {
-    const equippedIds = Object.values(character.equipment ?? {}).filter(Boolean) as string[];
+    /* A bow takes both hands, and a shield on the back stops nothing. */
+    const onBack = shootsNow(character) ? character.equipment.off_hand : undefined;
+    const equippedIds = Object.entries(character.equipment ?? {})
+        .filter(([slot, id]) => id && !(slot === 'off_hand' && id === onBack)).map(([, id]) => id as string);
     return equippedIds.reduce((total, itemId) => {
         const item = findItem(items, itemId);
         return total + (item?.armorValue ?? 0);

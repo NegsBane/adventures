@@ -39,12 +39,20 @@
  * It survived because the only structural test asked whether an **exit** was reachable, and
  * it was. Nothing ever asked whether everything else was. `escapable` now checks every
  * marker, which is why the three below are laid out the way they are.
+ *
+ * ## What it looks like to wake there
+ *
+ * The party woke on a stair, "barred above": five steps in the middle of a bare cell that ended in the
+ * air, and in the live world that was the first thing anybody saw of the place. There is no stair now. They
+ * wake on the floor of a cell with straw in it and somebody's bones, before a gate of iron bars whose lock
+ * no longer holds, and there are more such cells beside it. The walls are where they always were.
  */
 
 import { Room, RoomCell, CellType, Position } from '../../room-editor/types/Room';
 import { MapInstance } from '../../world/types/World';
 import { Rng } from '../../../shared/utils/Rng';
 import { lockCircuit } from '../utils/Mechanisms';
+import { fitted, FittingId } from './dungeon/Fittings';
 
 /**
  * Every gaol is this size.
@@ -72,7 +80,11 @@ export interface GaolSketch {
     description: string;
     /**
      * `#` wall · `.` floor · `<` where the party wakes · `E` the way out
-     * `S` a guard · `T` a strongbox · `L` a locked door
+     * `S` a guard · `T` a strongbox · `L` a locked door · `G` a gate of bars that opens
+     *
+     * And what is in the rooms (`FURNISHED`): `_` straw, `;` a bucket, `,` bones and `j` somebody who
+     * never left, which people walk over; `b` a bedroll, `C` a cage, `K` stocks, `t` a table, `p` a bench,
+     * `o` barrels, `w` armor on its stand and `B` a brazier, which are in the way.
      */
     rows: string[];
 }
@@ -93,13 +105,13 @@ export const GAOL_SKETCHES: GaolSketch[] = [
         description: 'Straw, cold iron, and a corridor that turns more often than it needs to.',
         rows: [
             '#########################',
-            '#...#...#...#...........#',
-            '#.<.....#.......#####.#.#',
-            '#...#...#...#...#...#.#.#',
-            '#####.###.###.###.#.#.#.#',
-            '#.....................#.#',
+            '#b._#_.j#b..#_..........#',
+            '#.<.G...#...G...#####.#.#',
+            '#;.j#..,#.;_#...#.,.#.#.#',
+            '#####G###G###G###.#.#.#.#',
+            '#....,.....;..........#.#',
             '#.###.#####.#####.###.#.#',
-            '#.#T#.#...#.#...#.#.#...#',
+            '#.#T#.#o.w#.#.Bo#.#.#...#',
             /*
              * Two changes from the original, and the second is the bug.
              *
@@ -110,9 +122,9 @@ export const GAOL_SKETCHES: GaolSketch[] = [
              * it the right-hand stair well is sealed and the exit is unreachable.
              */
             '#.L.#...S.#...S.#.#.###.#',
-            '#.#.#.#...#.#...#.#.....#',
+            '#.#.#.#.pt#.#pt.#.#.....#',
             '#.#.#.#####.#####.#####.#',
-            '#.#.................#...#',
+            '#.#....,........;...#...#',
             '#.#################.#.#E#',
             '#...................#...#',
             '#########################'
@@ -126,16 +138,16 @@ export const GAOL_SKETCHES: GaolSketch[] = [
             '#########################',
             '#.......................#',
             '#.#####################.#',
-            '#.#...#...#...#...#...#.#',
-            '#.#.<.#...#...#...#.T.#.#',
-            '#.#...#...#...#...#...#.#',
+            '#.#b._#_.j#b..#._.#...#.#',
+            '#.#.<.#...#...#..,#.T.#.#',
+            '#.#;.j#,._#_.;#b..#...#.#',
             /* The lock is on the cell holding the strongbox, four doors along from yours. */
-            '#.##.###.###.###.##L##..#',
-            '#.......................#',
+            '#.##G###G###G###G##L##..#',
+            '#......,..........;.....#',
             '#.##.##.####.####.##.##.#',
-            '#.#...#.#...S...#.#...#.#',
-            '#.#.S.#.#.......#.#...#.#',
-            '#.#...#.#.......#.#...#.#',
+            '#.#o.w#.#...S..w#.#_.,#.#',
+            '#.#.S.#.#.......#.#.K.#.#',
+            '#.#pt.#.#B.ptp.o#.#..j#.#',
             '#.####..#########..####.#',
             '#......................E#',
             '#########################'
@@ -147,36 +159,43 @@ export const GAOL_SKETCHES: GaolSketch[] = [
         description: 'Built into the wall, so the way out is the way everybody comes in.',
         rows: [
             '#########################',
-            '#...#...#...............#',
-            '#.<.#...#...#########...#',
-            '#...#...#...#.......#...#',
+            '#b._#_.j#...............#',
+            '#.<.#.,.#...#########...#',
+            '#.;j#b..#.C.#_.....,#...#',
             /* Twenty-two cells behind this one, and a strongbox in the middle of them. */
-            '#.#####.#...#..T....L...#',
-            '#.....#.#...#.......#...#',
+            '#G#####G#...#..T....L...#',
+            '#.....#.#.K.#..j..._#...#',
             '#.###.#.#...#########...#',
-            '#.#.S.#.#...............#',
-            '#.#...#.###############.#',
-            '#.#####.................#',
+            '#.#.S.#.#....;..........#',
+            '#.#ot.#.###############.#',
+            '#.#####....,............#',
             '#.......######.########.#',
-            '#########.............#.#',
-            '#.............S.......#.#',
-            '#.....................#E#',
+            '#########o.B...w.o..p.#.#',
+            '#.,...........S.......#.#',
+            '#o.b.b..t.p.......,...#E#',
             '#########################'
         ]
     }
 ];
 
-/** What the gaol's stair says: barred, and where the way out is. */
-export const GAOL_STAIR_TITLE = 'The stair you were brought down, barred above. The way out is the exit, past the guards.';
+/** What the cell says where the party wakes: what this is, that it is not shut, and where the way out is. */
+export const GAOL_WAKES_TITLE = 'The cell you woke in. The lock on its gate has rusted through. The way out is the exit, past the guards.';
 
 const CHAR_TO_CELL: Record<string, { type: CellType; placement?: RoomCell['placementType'] }> = {
     '#': { type: 'wall' },
     '.': { type: 'floor' },
-    '<': { type: 'stairs_up' },
+    '<': { type: 'floor' },
+    'G': { type: 'gate' },
     'E': { type: 'exit' },
     'S': { type: 'floor', placement: 'spawn_point' },
     'T': { type: 'floor', placement: 'treasure_chest' },
     'L': { type: 'door', placement: 'locked_door' }
+};
+
+/** What stands and lies about in a gaol, on its floor. */
+const FURNISHED: Record<string, FittingId> = {
+    _: 'straw_mats', ';': 'litter', ',': 'bones', j: 'skeleton',
+    b: 'bedroll', C: 'cage', K: 'stocks', t: 'table', p: 'bench', o: 'barrel', w: 'armor_stand', B: 'brazier'
 };
 
 /**
@@ -212,6 +231,7 @@ export const buildGaol = (sketch: GaolSketch): Room => ({
     dimensions: { width: PRISON_WIDTH, height: PRISON_HEIGHT },
     cells: sketch.rows.map((row, y) =>
         [...row].map((char, x): RoomCell => {
+            if (FURNISHED[char]) return fitted({ type: 'floor', walkable: true }, FURNISHED[char]);
             const mapping = CHAR_TO_CELL[char] ?? CHAR_TO_CELL['.'];
 
             return {
@@ -235,19 +255,15 @@ export const buildGaol = (sketch: GaolSketch): Room => ({
                 ...(mapping.placement === 'spawn_point'
                     ? { properties: { races: GAOLER_RACES } }
                     : {}),
-                /*
-                 * The stair the party was brought down is barred above it: the way out is the
-                 * exit. Said on the stair, which looked like a way up (the Phase 2 playtest
-                 * stood on it in a fight, trying to leave).
-                 */
-                ...(mapping.type === 'stairs_up'
-                    ? { properties: { title: GAOL_STAIR_TITLE } }
+                /* Nothing is drawn where the party wakes; whoever points at it is told where they are. */
+                ...(char === '<'
+                    ? { properties: { wakes: true, title: GAOL_WAKES_TITLE } }
                     : {})
             };
         })
     ),
     createdAt: new Date('2026-09-12'),
-    updatedAt: new Date('2026-09-26'),
+    updatedAt: new Date('2026-12-31'),
     tags: ['prison', 'setpiece'],
     difficulty: 1
 });
@@ -275,11 +291,14 @@ export const prisonRoomById = (id: string): Room | null => {
 export const buildPrisonRoom = (rng?: Rng): Room =>
     buildGaol(rng ? rng.pick(GAOL_SKETCHES) : GAOL_SKETCHES[0]);
 
+/** Whether this is the cell the party wakes on (`MapEntry.findEntryCell` looks for it before any way in). */
+export const wakesHere = (cell: RoomCell): boolean => cell.properties?.wakes === true;
+
 /** Where the party wakes in a given gaol, matching its `<`. */
 export const prisonEntry = (room: Room): Position => {
     for (let y = 0; y < room.cells.length; y++) {
         for (let x = 0; x < room.cells[y].length; x++) {
-            if (room.cells[y][x].type === 'stairs_up') return { x, y };
+            if (wakesHere(room.cells[y][x])) return { x, y };
         }
     }
     return { x: 1, y: 1 };

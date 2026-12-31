@@ -98,16 +98,20 @@ const EVERY_TOPIC: HelpTopic[] = [
             ['Space', 'Jump'],
             ['C', 'Crouch, and be harder to notice'],
             ['Alt', 'Dodge, the way you are going'],
-            ['Left button', 'Strike, or shoot'],
+            ['Left button', 'Strike; with a bow, shoot an arrow'],
             ['Right button', 'Block; just in time, parry'],
             ['Middle button or R', 'A heavy blow'],
             ['V', 'Thrust'],
-            ['F', 'Throw the spell that is ready'],
-            ['1 to 9', 'The spells and things on the bar'],
+            ['X', 'Change between the bow and what is in your hands'],
+            ['F', 'Throw the spell that is ready: the last one you used'],
+            ['1 to 9', 'Cast the spell, or use the thing, with that number on the bar'],
             ['E', 'Use, speak, help up, climb, ride'],
             ['T', 'Try a skill: a list opens, and a number picks from it'],
             ['Q and Z', 'Be the next or the previous member'],
             ['H', 'Whistle for your horse'],
+            ['N', 'On the road: make camp for the night'],
+            ['M', 'The map of where you are, as large as the window'],
+            ['Shift M', 'The world map: every place you know, and setting out for it'],
             ['B', 'Put to sea, or land; at your base, build'],
             ['G', 'At your base: mark ground to clear, or lay a row'],
             ['X', 'At your base: stop, or cancel a plan']
@@ -237,6 +241,16 @@ const EVERY_TOPIC: HelpTopic[] = [
             + 'or begin a new one. The last lines of the log are kept with each.',
             'Starting a new game does not touch the old one. Deleting one asks first, and '
             + 'then it is gone: the party, its world and everything that happened in it.',
+            '**Your games are kept in this browser, on this computer only.** To keep a copy, open **Back up / Restore** '
+            + '(on the title page, in the list of games and in the settings) and choose **Back up everything**: '
+            + 'the browser saves one file with every game, your characters, the hall of fame and your settings. '
+            + 'Keep it somewhere else, on a stick or in a cloud folder. **Export** beside a game saves only that one.',
+            '**To move to another computer:** 1. Here, back up everything. 2. Take the file along. 3. Open the game '
+            + 'there, and on its title page choose **Restore a backup**. 4. Choose the file, or drop it on the window. '
+            + '5. Look at what is in it, and choose **Restore everything**. Then open a game and play on.',
+            'Where there are games already, those in the file are **added beside them**. If one of them is there too, '
+            + 'keep both or put the one from the file in its place. **Replace everything here** clears that '
+            + 'computer first, and asks before it does. Close the game’s other windows while you restore.',
             'The same **☰** opens **Settings**: whether random encounters happen on the road '
             + '(kept per game), and whether the cells the party can reach are ringed on the map '
             + '(kept for every game, and off unless you turn it on).'

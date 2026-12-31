@@ -1052,7 +1052,7 @@
     'head   neck   back'
     'main   chest  off'
     'hands  ring1  ring2'
-    'legs   feet   .'
+    'legs   feet   ranged'
     'ammo   util   pack'
     'gather camp   social'
     'explore .     .';
@@ -1066,6 +1066,7 @@
 .slot-main_hand { grid-area: main; }
 .slot-chest     { grid-area: chest; }
 .slot-off_hand  { grid-area: off; }
+.slot-ranged    { grid-area: ranged; }
 .slot-hands     { grid-area: hands; }
 .slot-ring_1    { grid-area: ring1; }
 .slot-ring_2    { grid-area: ring2; }
@@ -1248,8 +1249,17 @@
  * A strip rather than a native tooltip. A `title` is invisible until somebody suspects there is
  * something to find — the objection this project has already recorded once — so the detail has
  * somewhere it always is, and the `title` stays as a second way in for touch.
+ *
+ * It stays at the lower edge while the sheet scrolls: below a long pack, what the pointer was on at
+ * the top was told where nobody could see it. The pointer goes through it to the row underneath, or
+ * the strip would grow over that row, take the pointer from it, shrink, and flicker.
  */
 .sheet-detail {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  pointer-events: none;
+  box-shadow: 0 -6px 14px rgba(0, 0, 0, 0.18);
   margin: 0.4rem 0 0;
   padding: 0.5rem 0.65rem;
   min-height: 3.2rem;

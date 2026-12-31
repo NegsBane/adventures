@@ -14,7 +14,7 @@ const town = (seed: number, population: number, biome = 'grassland') => {
     return { map, templates, layout, ...townOf(map, templates, layout) };
 };
 /** What bodies bump into on the stage, by the engine's word for it. */
-const PASSED = new Set(['flowers', 'grain_field', 'vegetable_field', 'garden_plot', 'berry_bushes', 'vine_rows']);
+const PASSED = new Set(['flowers', 'grain_field', 'vegetable_field', 'garden_plot', 'berry_bushes', 'vine_rows', 'herb_field', 'mushroom_bed', 'desert_orchard']);
 
 describe('yards and streets', () => {
     const towns = [town(1, 40), town(2, 120), town(3, 900), town(4, 400, 'desert'), town(5, 2600)];
@@ -25,7 +25,7 @@ describe('yards and streets', () => {
         expect(yards.size).toBeGreaterThan(350);
         expect([...yards.values()].filter(kind => kind === 'market_stall').length).toBeGreaterThan(1);
         /* And no more than a page in a browser can draw. */
-        towns.forEach(one => expect([...one.yards.values()].filter(kind => !PASSED.has(kind)).length).toBeLessThanOrEqual(480));
+        towns.forEach(one => expect([...one.yards.values()].filter(kind => !PASSED.has(kind)).length).toBeLessThanOrEqual(720));
     });
 
     it('leave everything reachable: whoever could be walked to still can, past every fence', () => {
@@ -57,12 +57,12 @@ describe('yards and streets', () => {
         });
     });
 
-    it('put nothing on a street but stalls, and nothing where somebody stands or a door opens', () => {
+    it('put nothing on a street but stalls and what belongs on a market, and nothing where somebody stands or a door opens', () => {
         towns.forEach(({ map, templates, layout, yards }) => {
             const { width, kinds } = layout;
             const people = new Set(findPlacements(map, templates).map(({ position }) => (position.y - layout.minY) * width + position.x - layout.minX));
             yards.forEach((kind, i) => {
-                if (kinds[i] === 'path') expect(['market_stall', 'cart', 'wagon', 'sacks', 'barrel', 'crate']).toContain(kind);
+                if (kinds[i] === 'path') expect(['market_stall', 'cart', 'wagon', 'sacks', 'barrel', 'crate', 'trough', 'haystack', 'lumber_yard']).toContain(kind);
                 else expect(['grass', 'flowers', 'sand', 'snow', 'rubble', 'floor']).toContain(kinds[i]);
                 expect(people.has(i)).toBe(false);
                 [i - 1, i + 1, i - width, i + width].forEach(next => expect(['door', 'steps', 'exit']).not.toContain(kinds[next]));

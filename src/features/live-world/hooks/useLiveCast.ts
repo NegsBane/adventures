@@ -362,7 +362,7 @@ export const useLiveCast = (options: LiveCastOptions) => {
         touch(who);
     }, [touch]);
 
-    /** The player calls for a spell by name: thrown ones wait for the F key, the others happen now. */
+    /** The player calls for a spell by name: one that is thrown flies where they look, the others happen on the spot. */
     const cast = useCallback((byId: string, spell: Spell): string | null => {
         const by = find(byId);
         if (!by?.character) return null;
@@ -371,6 +371,12 @@ export const useLiveCast = (options: LiveCastOptions) => {
         const against = by.side === 'party' ? 'foes' : 'party';
         if (isOutward(spell) && !now.current.players.some(one => one.side === against && one.character && one.character.currentHealth > 0)) {
             return `There is nobody here to cast ${spell.name} at.`;
+        }
+        /* It is made ready first, and paid for when it leaves the hand (`cast` below). */
+        if (isThrown(spell)) {
+            ready.current.set(byId, spell.id);
+            stage.tell({ do: 'stats', id: byId, spell: boltOf(spell) }, { do: 'throw' });
+            return null;
         }
         pay(by.character, spell);
         stage.tell({ do: 'note', id: byId, note: spell.name, color: colorOfSpell(spell) });
@@ -412,7 +418,7 @@ export const useLiveCast = (options: LiveCastOptions) => {
                 }
                 const blow = strikeBlow({
                     attacker: by.character, defender: to.character, items, byParty: by.side === 'party',
-                    heavy: report.heavy, behind: report.behind, shot: report.shot, armour: to.armour
+                    heavy: report.heavy, behind: report.behind, shot: report.shot, shaft: report.shaft, armour: to.armour
                 });
                 blow.lines.forEach(line => onSay(line, by.side === 'party' ? 'combat' : 'danger'));
                 settle(to, by, { text: blow.note, color: to.side === 'party' ? '#ff7a66' : '#ffe28a', size: blow.big ? 44 : 34 });

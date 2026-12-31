@@ -56,7 +56,7 @@ describe('spells on the road', () => {
     it('makes a thrown spell ready for the F key instead of casting it at nothing', async () => {
         const { cast, onChoose, view } = setUp();
         const dart = screen.getByRole('button', { name: /^Flame Dart\./ });
-        expect(dart.getAttribute('title')).toMatch(/F throws it where you look/);
+        expect(dart.getAttribute('title')).toMatch(/Its number throws it where you look, and F throws it again/);
         await userEvent.click(dart);
         expect(onChoose).toHaveBeenCalledWith('wren', 'flame_dart');
         expect(cast).toEqual([]);
@@ -99,6 +99,14 @@ describe('spells on the road', () => {
         /* Not while somebody types, and not with a key held that means something else. */
         fireEvent.keyDown(window, { key: key('Mending Touch'), ctrlKey: true });
         expect(cast).toHaveLength(1);
+    });
+
+    it('throws a spell at its number, and makes it the one that F throws again', () => {
+        const { cast, onChoose } = setUp();
+        const at = screen.getAllByRole('button').findIndex(one => /^Flame Dart/.test(one.getAttribute('aria-label')!));
+        fireEvent.keyDown(window, { key: String(at + 1) });
+        expect(onChoose).toHaveBeenCalledWith('wren', 'flame_dart');
+        expect(cast.map(one => one.id)).toEqual(['flame_dart']);
     });
 
     it('shows nothing for somebody who knows no spells, or with nobody to lead', () => {

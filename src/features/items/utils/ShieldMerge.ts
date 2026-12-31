@@ -73,7 +73,7 @@ const markRun = (): void => {
 };
 
 /** Rewrite one character's pack and hands. Returns null when nothing changed. */
-const rewriteCharacter = (character: Character): Character | null => {
+export const rewriteCharacter = (character: Character): Character | null => {
     let touched = false;
 
     /*

@@ -57,8 +57,62 @@ export interface RaceModifierMigrationResult {
     errors: string[];
 }
 
-const findCanonicalRace = (raceId: string): Race | undefined =>
+export const findCanonicalRace = (raceId: string): Race | undefined =>
     RACES.find(r => r.id === raceId) || allMonsterRaces().find(r => r.id === raceId);
+
+/**
+ * Correct one character, in place, and say what changed; null when nothing had to. Apart from the
+ * storage, so that characters read from a backup file can have it before they are stored.
+ */
+export const correctRaceModifiers = (character: Character, canonicalRace: Race): CharacterMigrationChange | null => {
+    const storedRace = character.race;
+
+    // Difference between what was baked in and what the race grants now.
+    const attributeDeltas: Partial<Record<keyof CharacterAttributes, number>> = {};
+    let needsUpdate = false;
+
+    for (const key of ATTRIBUTE_KEYS) {
+        const storedModifier = storedRace.attributeModifiers?.[key] || 0;
+        const canonicalModifier = canonicalRace.attributeModifiers[key] || 0;
+        const delta = storedModifier - canonicalModifier;
+        if (delta !== 0) {
+            attributeDeltas[key] = delta;
+            needsUpdate = true;
+        }
+    }
+
+    if (!needsUpdate) return null;
+
+    const oldMaxHealth = character.maxHealth;
+    const oldCapacity = character.inventory.capacity;
+
+    for (const key of ATTRIBUTE_KEYS) {
+        const delta = attributeDeltas[key];
+        if (delta) {
+            character.attributes[key] -= delta;
+        }
+    }
+
+    // Refresh the snapshot so a second run sees zero deltas.
+    character.race = canonicalRace;
+
+    // These are derived from attributes at creation time, so recompute them
+    // the same way createBaseCharacter does.
+    character.maxHealth = calculateHealth(character);
+    character.currentHealth = Math.min(character.currentHealth, character.maxHealth);
+    character.inventory.capacity = calculateCarryingCapacity(character);
+
+    return {
+        id: character.id,
+        name: character.name,
+        raceId: canonicalRace.id,
+        attributeDeltas,
+        oldMaxHealth,
+        newMaxHealth: character.maxHealth,
+        oldCapacity,
+        newCapacity: character.inventory.capacity
+    };
+};
 
 export const hasRunRaceModifierMigration = (): boolean => {
     try {
@@ -120,54 +174,13 @@ export const migrateCharacterRaceModifiers = async (
                 continue;
             }
 
-            // Difference between what was baked in and what the race grants now.
-            const attributeDeltas: Partial<Record<keyof CharacterAttributes, number>> = {};
-            let needsUpdate = false;
-
-            for (const key of ATTRIBUTE_KEYS) {
-                const storedModifier = storedRace.attributeModifiers?.[key] || 0;
-                const canonicalModifier = canonicalRace.attributeModifiers[key] || 0;
-                const delta = storedModifier - canonicalModifier;
-                if (delta !== 0) {
-                    attributeDeltas[key] = delta;
-                    needsUpdate = true;
-                }
-            }
-
-            if (!needsUpdate) continue;
-
-            const oldMaxHealth = character.maxHealth;
-            const oldCapacity = character.inventory.capacity;
-
-            for (const key of ATTRIBUTE_KEYS) {
-                const delta = attributeDeltas[key];
-                if (delta) {
-                    character.attributes[key] -= delta;
-                }
-            }
-
-            // Refresh the snapshot so a second run sees zero deltas.
-            character.race = canonicalRace;
-
-            // These are derived from attributes at creation time, so recompute them
-            // the same way createBaseCharacter does.
-            character.maxHealth = calculateHealth(character);
-            character.currentHealth = Math.min(character.currentHealth, character.maxHealth);
-            character.inventory.capacity = calculateCarryingCapacity(character);
+            const change = correctRaceModifiers(character, canonicalRace);
+            if (!change) continue;
 
             await CharacterStorage.saveCharacter(character);
 
             result.changed++;
-            result.changes.push({
-                id: character.id,
-                name: character.name,
-                raceId: canonicalRace.id,
-                attributeDeltas,
-                oldMaxHealth,
-                newMaxHealth: character.maxHealth,
-                oldCapacity,
-                newCapacity: character.inventory.capacity
-            });
+            result.changes.push(change);
         } catch (error) {
             result.errors.push(`${character.name || character.id}: ${String(error)}`);
         }

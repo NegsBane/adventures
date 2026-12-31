@@ -49,9 +49,9 @@ import {
 } from '../../room-editor/types/Room';
 import { ElementLibrary, ElementDesign, buildElementLibrary } from '../../room-editor/utils/Elements';
 import { MapInstance, Connection } from '../../world/types/World';
-import { Rng, createRng } from '../../../shared/utils/Rng';
+import { Rng, createRng, hashSeed } from '../../../shared/utils/Rng';
 import { SIDES, Side, STEP, doorsFor, isUsableElement } from './elements/Slots';
-import { clearDoorways } from './dungeon/Doorways';
+import { clearDoorways, dropLooseDoors } from './dungeon/Doorways';
 import { DUNGEON_PARTS, DungeonPart, LAIR_PART, weightFor, designQuery } from './dungeon/DungeonParts';
 import {
     EnvironmentVector, deriveEnvironment, describeEnvironment, fillFor
@@ -72,6 +72,8 @@ import { filledWith } from './elements/Fills';
 import { Biome } from '../../world/types/Biome';
 import { mechanismFor, lockCircuit } from '../utils/Mechanisms';
 import { BUILT_IN_DUNGEON_ELEMENTS } from './dungeon/BuiltInDungeonElements';
+import { levelFloor } from './dungeon/Levels';
+import { dressFloor } from './dungeon/Dressing';
 import { gargantuanRoster } from '../../character-builder/data/Roster';
 
 /** The library used when a caller has none. The running game passes the player's own. */
@@ -86,6 +88,17 @@ export const BUILT_IN_DUNGEON_LIBRARY: ElementLibrary =
  * close to the 97 × 57 these used to be, which is the calibration §2.3 asks for: most dungeons
  * stay about the size they are now, and the framework is about the *tail* existing.
  */
+/**
+ * Which version of a floor's look is drawn.
+ *
+ * 1: what the passes below make. 2: ground that goes up and down (`dungeon/Levels.ts`), and rooms with
+ * something in them (`dungeon/Dressing.ts`), over the same walls, doors, stairs, chests and creatures.
+ *
+ * A floor is drawn anew from its seed whenever its dungeon is loaded, so a floor that somebody has been
+ * on has to be asked for by the version it was first made with (`MapInstance.layout`).
+ */
+export const DUNGEON_LAYOUT = 2;
+
 export const DUNGEON_WIDTH = extentFor(Number.MAX_SAFE_INTEGER).width;
 export const DUNGEON_HEIGHT = extentFor(Number.MAX_SAFE_INTEGER).height;
 
@@ -1937,6 +1950,58 @@ const setCellIn = (room: Room, at: Position, type: CellType): void => {
     row[at.x] = { ...row[at.x], type, walkable: CELL_TYPES[type].walkable };
 };
 
+/** From so little worked stone on, a room is a cave to look at: it has slopes rather than stairs. */
+const ROUGH_BELOW = 2;
+/** Rooms where somebody or something is looked up to. */
+const GRAND = new Set(['worship', 'leadership', 'ritual', 'magic']);
+
+/**
+ * What the second layout adds to a finished floor: heights, and things in its rooms.
+ *
+ * Over everything that was decided before, and changing none of it: walls and doors, the ways between
+ * floors, chests and markers stay where they are, and all that could be reached still can
+ * (`Levels.ts` and `Dressing.ts` say how they make sure).
+ */
+const furnishFloor = (level: DungeonLevel): void => {
+    const { room, placements, territories, origin, entry } = level;
+    const { cells } = room;
+    const rng = createRng(hashSeed(room.id)).derive('layout:2');
+    const hearts: Position[] = [];
+    const ways: Position[] = [entry];
+    cells.forEach((row, y) => row.forEach((cell, x) => {
+        if (isLairHeart(cell)) hearts.push({ x, y });
+        if (MEANS_SOMETHING.includes(cell.type) && !cell.type.endsWith('door')) ways.push({ x, y });
+    }));
+
+    const rooms = placements.map(placement => {
+        const ground = territoryAt(territories, centreOf(placement.rect));
+        const construction = placement.slot?.construction ?? ground.construction;
+        const need = placement.part.need ?? placement.slot?.need;
+        return {
+            ...placement.rect,
+            part: placement.part.id,
+            family: placement.part.family,
+            need,
+            kind: placement.part.kind,
+            natural: construction < ROUGH_BELOW || (placement.part.family === 'hollow' && construction === ROUGH_BELOW),
+            ruined: placement.slot?.ruined ?? false,
+            abandoned: placement.slot?.abandoned ?? false,
+            resident: placement.slot?.resident ?? ground.resident,
+            timber: origin.id === 'mine' || origin.id === 'wreck' || origin.id === 'treehouse',
+            grand: need !== undefined && GRAND.has(need),
+            lair: placement.part.kind === 'lair'
+        };
+    });
+
+    const levels = levelFloor({ cells, rng, rooms, entry, calm: [...hearts, ...ways] });
+    if (levels) room.heights = levels.heights;
+    dressFloor({
+        cells, rng, rooms, origin, ways, hearts,
+        heights: levels?.heights ?? null,
+        pieces: levels?.pieces ?? []
+    });
+};
+
 export const buildDungeonInstance = (options: {
     rng: Rng;
     locationId: string;
@@ -1962,6 +2027,11 @@ export const buildDungeonInstance = (options: {
     stackAs?: string;
     /** A lair on the bottom floor whatever the seed says — see `DungeonOptions.lair`. */
     lairAtBottom?: boolean;
+    /**
+     * Which version of the look to draw: one for all floors, or for each by the id of its map. Left out, or
+     * nothing for that floor: the newest (`DUNGEON_LAYOUT`).
+     */
+    layout?: number | ((mapId: string) => number | undefined);
 }): {
     room: Room;
     instance: MapInstance;
@@ -2131,6 +2201,7 @@ export const buildDungeonInstance = (options: {
             locationId,
             name: level.room.name,
             level: floor.level,
+            layout: (typeof options.layout === 'function' ? options.layout(instanceId) : options.layout) ?? DUNGEON_LAYOUT,
             seed: rng.seed,
             rooms: [{
                 instanceId: `${instanceId}_r0`,
@@ -2323,6 +2394,12 @@ export const buildDungeonInstance = (options: {
          */
         join(floor.at, 0, below, above, 'level', `${baseId}_shaft_${floor.level}`,
             { returnOnly: true });
+    });
+
+    /* ---- Last: heights, and what is in the rooms. Every way between floors has its cell by now ---- */
+    levels.forEach((level, index) => {
+        if ((instances[index].layout ?? 1) >= 2) furnishFloor(level);
+        dropLooseDoors(level.room.cells);
     });
 
     return {

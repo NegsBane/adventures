@@ -1,0 +1,190 @@
+/* The world the party knows, over the whole window (`components/WorldMapDialog`). */
+.world-map {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  height: calc(95vh - 8rem);
+}
+
+.world-map-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+}
+
+.world-map-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+}
+
+.world-map-count,
+.world-map-hint,
+.world-map-where {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.world-map-zoom {
+  display: inline-flex;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
+.world-map-frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #0b0c10;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.world-map-frame:active {
+  cursor: grabbing;
+}
+
+.world-map-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  image-rendering: pixelated;
+}
+
+.world-map-place,
+.world-map-start,
+.world-map-you {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.world-map-place {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid #d04fd0;
+  border-radius: 50%;
+  background: #f6efe0;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.7);
+  cursor: pointer;
+}
+
+.world-map-place.dungeon { border-color: #3b3f4a; }
+.world-map-place.base { border-color: #ff8c1a; }
+.world-map-place.done { opacity: 0.7; }
+.world-map-place.afar { border-style: dashed; opacity: 0.75; }
+
+.world-map-place:hover,
+.world-map-place:focus-visible,
+.world-map-place.picked {
+  z-index: 2;
+  outline: 3px solid #ffd24a;
+  opacity: 1;
+}
+
+.world-map-picture {
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+}
+
+.world-map-name,
+.world-map-you {
+  padding: 0.05rem 0.4rem;
+  border-radius: 0.3rem;
+  background: rgba(10, 12, 18, 0.82);
+  color: #f3e6c4;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.world-map-name {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translate(-50%, 0.15rem);
+}
+
+.world-map-job {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 15px;
+  border-radius: 50%;
+  background: #ffd24a;
+  color: #3a2606;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 15px;
+}
+
+.world-map-start {
+  width: 26px;
+  height: 26px;
+}
+
+.world-map-start svg {
+  display: block;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
+}
+
+/* Over the spot: whoever stands at a gate would cover the town. */
+.world-map-you {
+  z-index: 1;
+  transform: translate(-50%, calc(-100% - 18px));
+  background: #fff;
+  color: #14161c;
+  font-weight: 700;
+}
+
+.world-map-you::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  border: 6px solid transparent;
+  border-top-color: #fff;
+  transform: translateX(-50%);
+}
+
+.world-map-card {
+  position: absolute;
+  z-index: 3;
+  max-width: 19rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--color-border-light);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+  transform: translate(22px, -12px);
+  pointer-events: none;
+}
+
+.world-map-card.leftward { transform: translate(calc(-100% - 22px), -12px); }
+.world-map-card.upward { transform: translate(22px, calc(-100% + 12px)); }
+.world-map-card.leftward.upward { transform: translate(calc(-100% - 22px), calc(-100% + 12px)); }
+.world-map-card.pinned { pointer-events: auto; cursor: default; }
+
+.world-map-card p {
+  margin: 0.25rem 0 0;
+  font-size: 0.88rem;
+}
+
+.world-map-card .button,
+.world-map-card button {
+  margin-top: 0.5rem;
+}
+
+.world-map-goal { font-style: italic; }
+.world-map-work { font-weight: 600; }

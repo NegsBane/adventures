@@ -5,8 +5,11 @@
 
 import { Character, CharacterClass, Profession, Background, Equipment } from '../types/Character';
 import { ALL_ITEMS } from '../../items/data';
+import { Item } from '../../items/types/Item';
 import { containerCapacity } from '../../items/utils/Containers';
 import { getValidSlotsForItem, equipItem } from './EquipmentManager';
+import { isMadeForRange } from '../../items/utils/RangedWeapons';
+import { handsOf } from './Hands';
 
 // Mapping of common item names to actual item IDs from our items system
 const ITEM_NAME_TO_ID_MAP: Record<string, string> = {
@@ -164,6 +167,9 @@ export function assignStartingEquipment(
 
     // Assign equipment to appropriate slots
     updatedCharacter.equipment = equipment;
+    /* What they are known for is in their hand: a ranger sets out with the bow, and the sword at the belt. */
+    const first = allStartingEquipment.map(id => ALL_ITEMS.find(item => item.id === id)).find(item => item?.category === 'Weapon');
+    if (equipment.ranged && isMadeForRange(first)) updatedCharacter.drawn = 'ranged';
 
     /*
      * Add the rest to the pack — one entry per item, counted.
@@ -195,6 +201,20 @@ const mostOf = (itemId: string | undefined): number => {
     return sides ? Number(dice) * Number(sides) + Number(more ?? 0) : 0;
 };
 
+/** And the best of the other kind beside it, a bow or a blade, where they carry one: it is a key away then. */
+const withSecondWeapon = (character: Character): Character => {
+    const slot = character.equipment.ranged ? 'main_hand' : 'ranged';
+    if (character.equipment[slot]) return character;
+    const item = character.inventory.items
+        .map(entry => ALL_ITEMS.find(one => one.id === entry.itemId))
+        .filter((one): one is Item => one?.category === 'Weapon' && one.slot !== 'ammunition' && isMadeForRange(one) === (slot === 'ranged'))
+        .sort((one, other) => mostOf(other.id) - mostOf(one.id))[0];
+    if (!item) return character;
+    const { equipment, inventory } = equipItem(character, item, slot).character;
+    /* What was in hand stays there. */
+    return Object.assign(character, { equipment, inventory, drawn: slot === 'ranged' ? 'melee' : 'ranged' });
+};
+
 /**
  * Somebody who joins the party has their best weapon out.
  *
@@ -203,16 +223,17 @@ const mostOf = (itemId: string | undefined): number => {
  * they carried.
  */
 export const withBestWeapon = (character: Character): Character => {
-    const held = character.equipment.main_hand;
+    const held = handsOf(character).main;
     const best = character.inventory.items
         .filter(entry => mostOf(entry.itemId) > mostOf(held))
         .sort((one, other) => mostOf(other.itemId) - mostOf(one.itemId))[0];
     const item = best && ALL_ITEMS.find(one => one.id === best.itemId);
-    if (!item) return character;
-    const drawn = equipItem(character, item, 'main_hand').character;
+    if (!item) return withSecondWeapon(character);
+    const drawn = equipItem(character, item, isMadeForRange(item) ? 'ranged' : 'main_hand').character;
     character.equipment = drawn.equipment;
+    character.drawn = drawn.drawn;
     character.inventory = drawn.inventory;
-    return character;
+    return withSecondWeapon(character);
 };
 
 /**
@@ -238,7 +259,12 @@ function categorizeStartingItems(itemIds: string[]): {
 
         // Try to equip weapons
         if (weaponIds.includes(itemId)) {
-            if (!equipment.main_hand) {
+            if (isMadeForRange(ALL_ITEMS.find(one => one.id === itemId))) {
+                if (!equipment.ranged) {
+                    equipment.ranged = itemId;
+                    equipped = true;
+                }
+            } else if (!equipment.main_hand) {
                 equipment.main_hand = itemId;
                 equipped = true;
             } else if (!equipment.off_hand && sideArmIds.includes(itemId)) {

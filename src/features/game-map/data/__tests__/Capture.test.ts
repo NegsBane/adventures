@@ -17,7 +17,7 @@ import {
     PRISON_WIDTH,
     PRISON_HEIGHT,
     GAOLER_RACES,
-    GAOL_STAIR_TITLE
+    GAOL_WAKES_TITLE
 } from '../PrisonMaps';
 import { buildEncounter, rebuildEncounterRoom, isEncounterInstance } from '../WildernessMaps';
 import { buildMapGrid } from '../../utils/MapGrid';
@@ -120,7 +120,7 @@ describe('the gaols', () => {
     it('wakes the party somewhere, in every one of them', () => {
         buildAllPrisonRooms().forEach(room => {
             const entry = prisonEntry(room);
-            expect(room.cells[entry.y][entry.x].type).toBe('stairs_up');
+            expect(room.cells[entry.y][entry.x]).toMatchObject({ type: 'floor', walkable: true });
             expect(findEntryCell(room)).toEqual(entry);
         });
     });
@@ -425,15 +425,29 @@ describe('who keeps the gaol', () => {
     });
 });
 
-describe("the gaol's stair", () => {
-    /* The Phase 2 playtest stood on it in a fight, trying to leave: it is barred, and says where the way out is. */
-    it('says it is barred and the way out is the exit, in every gaol', () => {
+describe('the cell a party wakes in', () => {
+    /* It had a stair in it, barred above: in three dimensions five steps in the middle of the cell that led nowhere. */
+    it('has no stair that leads nowhere, in any gaol', () => {
+        buildAllPrisonRooms().forEach(room =>
+            expect(room.cells.flat().filter(cell => /stairs|hatch/.test(cell.type))).toEqual([]));
+    });
+
+    it('says what it is, and that the way out is the exit', () => {
         buildAllPrisonRooms().forEach(room => {
-            const stairs = room.cells.flat().filter(cell => cell.type === 'stairs_up');
-            expect(stairs.length).toBeGreaterThan(0);
-            stairs.forEach(cell => expect(cell.properties?.title).toBe(GAOL_STAIR_TITLE));
+            const at = prisonEntry(room);
+            expect(room.cells[at.y][at.x].properties?.title).toBe(GAOL_WAKES_TITLE);
         });
-        expect(GAOL_STAIR_TITLE).toMatch(/barred/);
-        expect(GAOL_STAIR_TITLE).toMatch(/exit/);
+        expect(GAOL_WAKES_TITLE).toMatch(/cell/);
+        expect(GAOL_WAKES_TITLE).toMatch(/exit/);
+    });
+
+    /* Whoever opens their eyes there sees it: bars before them, and straw on the floor. */
+    it('is a cell to look at: a gate of bars, and straw within two steps', () => {
+        buildAllPrisonRooms().forEach(room => {
+            const at = prisonEntry(room);
+            const near = room.cells.flatMap((row, y) => row.filter((_, x) => Math.max(Math.abs(x - at.x), Math.abs(y - at.y)) <= 2));
+            expect(near.some(cell => cell.type === 'gate')).toBe(true);
+            expect(near.some(cell => cell.properties?.look === 'straw_mats')).toBe(true);
+        });
     });
 });

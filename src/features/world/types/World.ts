@@ -303,9 +303,10 @@ export interface MapInstance {
     /** Depth within the location. 0 is the entry level. */
     level: number;
     /**
-     * For a town: which version of the layout it was first made with (`CityGeneration.TOWN_LAYOUT`).
-     * It is made again from its seed with the same one, so a town somebody has been in stays as it
-     * was. Absent on every map saved before there was more than the first.
+     * For a town or a dungeon's floor: which version of the layout it was first made with
+     * (`CityGeneration.TOWN_LAYOUT`, `DungeonGeneration.DUNGEON_LAYOUT`). It is made again from its
+     * seed with the same one, so a place somebody has been in stays as it was. Absent on every map
+     * saved before there was more than the first.
      */
     layout?: number;
     seed: number;
