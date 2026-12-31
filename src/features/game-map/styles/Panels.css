@@ -1633,3 +1633,30 @@
 li.has-tip > strong:has(.from-gear, .from-food) {
   white-space: nowrap;
 }
+
+/* The floors of a dungeon that can be gone to at once: over the large map, and first in the Travel panel. */
+.floors-known {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0 0 0.6rem;
+}
+
+.floors-known-label,
+.floors-known-refusal {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+/* A mine of forty floors has them in one row to scroll, and the map keeps its room. */
+.big-map .floors-known {
+  max-height: 2.4rem;
+  overflow-y: auto;
+}
+
+.big-map:has(.floors-known) {
+  flex-direction: column;
+  align-items: center;
+}

@@ -248,8 +248,9 @@ void Stage::obey(StringView text) {
     } else if (what == "unspot") unspot(m["id"].asString());
     else if (what == "cell" && m_where == Where::Place) {
         if (m["level"].isNumber()) m_place.raise(static_cast<u32>(whole(m, "x")), static_cast<u32>(whole(m, "y")), whole(m, "level"));
-        // Something solid: whoever stands there steps aside first
-        if (const u32 kind = places::placeCell(m["kind"].asString()); !places::walkable(kind)) m_fray.makeWay(m_place.at(whole(m, "x"), whole(m, "y")), {0.5f * places::kCell, 0.5f * places::kCell});
+        // Something solid: whoever stands there steps aside first. Not for a chest that opens: whoever opens it stands before it
+        const u32 was = m_place.plan().at(static_cast<i32>(whole(m, "x")), static_cast<i32>(whole(m, "y")));
+        if (const u32 kind = places::placeCell(m["kind"].asString()); !places::walkable(kind) && !places::sameThing(was, kind)) m_fray.makeWay(m_place.at(whole(m, "x"), whole(m, "y")), {0.5f * places::kCell, 0.5f * places::kCell});
         m_place.change(static_cast<u32>(whole(m, "x")), static_cast<u32>(whole(m, "y")), places::placeCell(m["kind"].asString()), m["under"].asString().empty() ? 0u : places::placeCell(m["under"].asString()));
         m_cover.renew(m_place.at(whole(m, "x"), whole(m, "y")), 3.6f); // other plants grow there now, or none
     }

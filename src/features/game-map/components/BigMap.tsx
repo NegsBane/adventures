@@ -15,15 +15,19 @@ import { Modal } from '../../../shared/components/Modal/Modal';
  * itself how much it can show and how large, and says what is where (`MiniMap`, `LocalMap`).
  */
 export const MapInLarge = React.createContext(false);
+/** How many pixels of the window something over the map takes. */
+export const TakenAbove = React.createContext(0);
 
 interface BigMapProps {
     minimap: React.ReactNode;
     title: string;
     open: boolean;
     onOpen: (open: boolean) => void;
+    /** Over the map in large: the floors to go to. */
+    above?: React.ReactNode;
 }
 
-export const BigMap: React.FC<BigMapProps> = ({ minimap, title, open, onOpen }) => (
+export const BigMap: React.FC<BigMapProps> = ({ minimap, title, open, onOpen, above }) => (
     <>
         <div
             className="minimap-opens-town"
@@ -45,7 +49,7 @@ export const BigMap: React.FC<BigMapProps> = ({ minimap, title, open, onOpen }) 
         </div>
         {open && createPortal(
             <Modal isOpen onClose={() => onOpen(false)} title={title} size="fullscreen">
-                <div className="big-map"><MapInLarge.Provider value>{minimap}</MapInLarge.Provider></div>
+                <div className="big-map">{above}<TakenAbove.Provider value={above ? 46 : 0}><MapInLarge.Provider value>{minimap}</MapInLarge.Provider></TakenAbove.Provider></div>
             </Modal>,
             document.body
         )}

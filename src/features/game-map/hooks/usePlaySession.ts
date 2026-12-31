@@ -122,7 +122,7 @@ import {
 import {
     layGlow, dimGlows, lightsOn, lampsOn, isDark, isUnderground, keepsHours, isNightInTown, partyNightSight, morningsBetween
 } from '../utils/Light';
-import { inSight, explored as exploredOn, recordSeen, fogApplies } from '../utils/Fog';
+import { inSight, explored as exploredOn, recordSeen, fogApplies, roomAround } from '../utils/Fog';
 import {
     summonBeside, joinEncounter, hasSummoned, recordSummon
 } from '../utils/Summoning';
@@ -1358,10 +1358,10 @@ export const usePlaySession = (options: {
         if (!session) return;
 
         const seen = fogApplies(updated, session.currentLocation?.kind)
-            ? recordSeen(
-                updated,
-                templates,
-                inSight(updated, buildMapGrid(updated, templates), charactersById, items))
+            ? (() => {
+                const floor = buildMapGrid(updated, templates);
+                return recordSeen(recordSeen(updated, templates, inSight(updated, floor, charactersById, items)), templates, roomAround(updated, floor));
+            })()
             : updated;
 
         /*
@@ -5083,8 +5083,9 @@ export const usePlaySession = (options: {
 
         const known = exploredOn(map);
         inView.forEach(one => known.add(one));
+        if (grid) roomAround(map, grid).forEach(one => known.add(one));
         return known;
-    }, [map, inView]);
+    }, [map, inView, grid]);
 
     const lightHere = useMemo(() => {
         if (!map || !isUnderground(map)) return 0;

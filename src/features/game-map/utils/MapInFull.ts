@@ -45,10 +45,10 @@ export const knownPart = (explored: Set<string> | null | undefined, width: numbe
 export const cellToFill = (part: Part, room: { width: number; height: number }): number =>
     Math.max(1, Math.min(LARGEST_CELL, room.width / part.width, room.height / part.height));
 
-/** What the dialog leaves for a map in large: the window less its frame, its title and a line under the map. */
-export const roomInDialog = (viewport: { width: number; height: number } | null): { width: number; height: number } => ({
+/** What the dialog leaves for a map in large: the window less its frame, its title and a line under the map. `line`: pixels of another one there. */
+export const roomInDialog = (viewport: { width: number; height: number } | null, line = 0): { width: number; height: number } => ({
     width: Math.max(280, (viewport?.width ?? 1280) * 0.95 - 56),
-    height: Math.max(200, (viewport?.height ?? 720) * 0.95 - 150)
+    height: Math.max(200, (viewport?.height ?? 720) * 0.95 - 150 - line)
 });
 
 /** Something to use on the map, by name. */
@@ -74,4 +74,96 @@ export const landmarksOf = (spots: Landmark[], explored: Set<string> | null | un
         out.push({ label, at });
     }
     return out;
+};
+
+const NEXT: Position[] = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
+/** From so many unseen cells on there is more to find than the corner of a room. */
+const MORE = 12;
+
+/**
+ * Where a floor goes on beyond what the party has seen: one spot for each such opening, at the edge of what is known.
+ *
+ * A door nobody had come near was as dark as the rock around it, and so a floor of which one room was missing looked
+ * finished, with no way down. `passes`: whether one can walk there, as far as the party knows: a secret door that
+ * nobody has noticed is a wall here too.
+ */
+export const leadsOn = (
+    size: { width: number; height: number },
+    passes: (at: Position) => boolean,
+    explored: Set<string> | null | undefined
+): Position[] => {
+    if (!explored || explored.size === 0) return [];
+    const key = (at: Position): string => `${at.x},${at.y}`;
+    const around = (at: Position): Position[] => NEXT.map(one => ({ x: at.x + one.x, y: at.y + one.y }))
+        .filter(one => one.x >= 0 && one.y >= 0 && one.x < size.width && one.y < size.height && passes(one));
+
+    /* How large the unseen ground is that each unseen cell belongs to. */
+    const sizes = new Map<string, number>();
+    const ground = (from: Position): number => {
+        const known = sizes.get(key(from));
+        if (known !== undefined) return known;
+        const seen = new Set([key(from)]);
+        const left = [from];
+        while (left.length > 0) {
+            around(left.pop()!).forEach(one => {
+                if (seen.has(key(one)) || explored.has(key(one))) return;
+                seen.add(key(one));
+                left.push(one);
+            });
+        }
+        seen.forEach(one => sizes.set(one, seen.size));
+        return seen.size;
+    };
+
+    const edge = new Map<string, Position>();
+    explored.forEach(one => {
+        const [x, y] = one.split(',').map(Number);
+        const at = { x, y };
+        if (passes(at) && around(at).some(next => !explored.has(key(next)) && ground(next) >= MORE)) edge.set(one, at);
+    });
+
+    /* A wide opening, or a room seen halfway, is one place to go on from. */
+    const spots: Position[] = [];
+    while (edge.size > 0) {
+        const [first] = edge.values();
+        edge.delete(key(first));
+        const together = [first];
+        for (let i = 0; i < together.length; i++) {
+            for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) {
+                const other = edge.get(`${together[i].x + dx},${together[i].y + dy}`);
+                if (other && edge.delete(key(other))) together.push(other);
+            }
+        }
+        together.sort((a, b) => a.x - b.x || a.y - b.y);
+        spots.push(together[Math.floor(together.length / 2)]);
+    }
+    return spots;
+};
+
+export type Side = 'right' | 'left' | 'below' | 'above';
+
+/** On which side of its spot each name stands, so that no two lie over each other, nor over a mark or whoever leads. `cell`: screen pixels of one. */
+export const sidesOf = (landmarks: Landmark[], cell: number, part: Part, marks: Position[] = [], you?: Position): Side[] => {
+    const HEIGHT = 20, GAP = 10;
+    const boxes: Array<[number, number, number, number]> = landmarks.map(({ at }) => {
+        const [x, y] = [(at.x + 0.5) * cell, (at.y + 0.5) * cell];
+        return [x - 6, y - 6, x + 6, y + 6];
+    });
+    marks.forEach(at => boxes.push([(at.x + 0.5) * cell - 10, (at.y + 0.5) * cell - 10, (at.x + 0.5) * cell + 10, (at.y + 0.5) * cell + 10]));
+    if (you) boxes.push([(you.x + 0.5) * cell - 18, (you.y + 0.5) * cell - 30, (you.x + 0.5) * cell + 18, (you.y + 0.5) * cell + 8]);
+    return landmarks.map(({ label, at }, index) => {
+        const [x, y] = [(at.x + 0.5) * cell, (at.y + 0.5) * cell];
+        const wide = 14 + 7 * label.length;
+        const places: Array<[Side, [number, number, number, number]]> = [
+            ['right', [x + GAP, y - HEIGHT / 2, x + GAP + wide, y + HEIGHT / 2]],
+            ['left', [x - GAP - wide, y - HEIGHT / 2, x - GAP, y + HEIGHT / 2]],
+            ['below', [x - wide / 2, y + GAP, x + wide / 2, y + GAP + HEIGHT]],
+            ['above', [x - wide / 2, y - GAP - HEIGHT, x + wide / 2, y - GAP]]
+        ];
+        const [side, box] = places.find(([, [left, top, right, bottom]]) =>
+            left >= part.x * cell && right <= (part.x + part.width) * cell
+            && boxes.every((other, i) => i === index || right <= other[0] || left >= other[2] || bottom <= other[1] || top >= other[3])) ?? places[0];
+        boxes.push(box);
+        return side;
+    });
 };

@@ -415,6 +415,9 @@ const FLOORS: Record<string, string> = {
     pit_down: 'Climb down the pit'
 };
 
+/** The way between the two halves of a deep floor (`DungeonGeneration`, "Across"), by where it leads. */
+const acrossFrom = (map: MapInstance): string => (/the far side$/.test(map.name) ? `Cross over to level ${map.level}` : `Cross over to the far side of level ${map.level}`);
+
 /**
  * The ways from this floor to another, which are asked for as gates are: nobody falls into a cellar
  * because they stepped back a little. The streets between a town's quarters are not among them, nor a
@@ -422,12 +425,13 @@ const FLOORS: Record<string, string> = {
  */
 export const waysOf = (map: MapInstance, cellAt: (at: Position) => RoomCell | null): Spot[] => {
     const here = map.rooms[0]?.roomTemplateId;
+    const across = new Set(map.connections.filter(one => one.id.includes('_across_')).flatMap(one => [one.fromRoomId === here ? one.fromCell : one.toCell]).map(at => `${at.x},${at.y}`));
     const cells = map.connections.filter(one => one.kind !== 'district' && one.fromRoomId !== one.toRoomId).flatMap(one => [
         ...(one.fromRoomId === here ? [one.fromCell] : []),
         ...(one.toRoomId === here && !one.oneWay ? [one.toCell] : [])
     ]);
     return [...new Map(cells.map(at => [`${at.x},${at.y}`, at])).entries()]
-        .map(([key, at]) => ({ id: `way:${key}`, at, label: FLOORS[cellAt(at)?.type ?? ''] ?? 'Go on from here', reach: 3 }));
+        .map(([key, at]) => ({ id: `way:${key}`, at, label: FLOORS[cellAt(at)?.type ?? ''] ?? (across.has(key) ? acrossFrom(map) : 'Go on from here'), reach: 3 }));
 };
 
 /**

@@ -1,6 +1,6 @@
 /** The map in large is for reading: what is known fills the window, and what is there has a name. */
 
-import { cellToFill, knownPart, landmarksOf } from '../MapInFull';
+import { cellToFill, knownPart, landmarksOf, leadsOn, sidesOf } from '../MapInFull';
 
 const seen = (...cells: Array<[number, number]>) => new Set(cells.map(([x, y]) => `${x},${y}`));
 
@@ -43,5 +43,40 @@ describe('what is named on it', () => {
         const rim = Array.from({ length: 12 }, (_, x) => [at('Leave', x, 0), at('Leave', x, 7)]).flat()
             .concat(Array.from({ length: 6 }, (_, y) => [at('Leave', 0, y + 1), at('Leave', 11, y + 1)]).flat());
         expect(landmarksOf(rim, null)).toHaveLength(1);
+    });
+});
+
+describe('where a floor goes on', () => {
+    /* A room, a door in its west wall that nobody has come near, and a long passage behind it. */
+    const floor = ['##########################', '#####################....#', '#...............+........#', '#.###################....#', '#.########################'];
+    const passes = (at: { x: number; y: number }) => /[.+]/.test(floor[at.y]?.[at.x] ?? '#');
+    const size = { width: 26, height: 5 };
+    const room = new Set([1, 2, 3].flatMap(y => [20, 21, 22, 23, 24, 25].map(x => `${x},${y}`)));
+
+    it('says so at the edge of what is known, once', () => {
+        expect(leadsOn(size, passes, room)).toEqual([{ x: 20, y: 2 }]);
+    });
+
+    it('says nothing where all is seen, where nothing is hidden, and for the corner of a room', () => {
+        const all = new Set(floor.flatMap((row, y) => [...row].map((_, x) => `${x},${y}`)));
+        expect(leadsOn(size, passes, all)).toEqual([]);
+        expect(leadsOn(size, passes, null)).toEqual([]);
+        all.delete('24,1');
+        expect(leadsOn(size, passes, all)).toEqual([]);
+    });
+
+    it('does not give away a door that nobody has noticed', () => {
+        expect(leadsOn(size, at => passes(at) && floor[at.y][at.x] !== '+', new Set([...room, '17,2', '18,2', '19,2']))).toEqual([]);
+    });
+});
+
+describe('the names on it', () => {
+    it('do not lie over each other', () => {
+        const part = { x: 0, y: 0, width: 100, height: 60 };
+        const two = [{ label: 'Go up the stairs', at: { x: 40, y: 20 } }, { label: 'Cross over to level 3', at: { x: 46, y: 20 } }];
+        expect(sidesOf(two, 10, part)).toEqual(['left', 'right']);
+        expect(sidesOf(two.slice(0, 1), 10, part, [{ x: 43, y: 20 }])).toEqual(['left']);
+        expect(sidesOf([{ label: 'Leave', at: { x: 98, y: 20 } }], 10, part)).toEqual(['left']);
+        expect(sidesOf([{ label: 'Leave', at: { x: 10, y: 20 } }], 10, part)).toEqual(['right']);
     });
 });

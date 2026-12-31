@@ -19,8 +19,10 @@ import { MapInstance } from '../../world/types/World';
 import { renderLocalMap, localScale, crossingsOn, exitsOn, stitchRooms, LOCAL_MAX_WIDTH, LOCAL_MAX_HEIGHT, LOCAL_CORNER_ZOOM } from '../utils/LocalMap';
 import { cornerFit } from '../utils/MiniMap';
 import { useViewport } from '../hooks/useViewport';
-import { MapInLarge } from './BigMap';
-import { cellToFill, knownPart, landmarksOf, roomInDialog } from '../utils/MapInFull';
+import { MapInLarge, TakenAbove } from './BigMap';
+import { cellToFill, knownPart, landmarksOf, leadsOn, roomInDialog, sidesOf } from '../utils/MapInFull';
+import { disguised } from '../utils/Fog';
+import { isFound } from '../utils/Secrets';
 import { spotsOf } from '../../live-world/utils/Places';
 
 interface LocalMapProps {
@@ -43,6 +45,7 @@ export const LocalMap: React.FC<LocalMapProps> = ({
 }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const large = useContext(MapInLarge);
+    const above = useContext(TakenAbove);
     const viewport = useViewport();
 
     const room = useMemo(() => {
@@ -81,6 +84,15 @@ export const LocalMap: React.FC<LocalMapProps> = ({
         () => (large && instance.rooms.length === 1 ? landmarksOf(spotsOf(instance, templates, true), explored) : []),
         [large, instance, templates, explored]
     );
+    /* Where a floor goes on into the dark. Not in a town: its map is no secret, and its streets lead everywhere. */
+    const onward = useMemo(() => {
+        if (!large || !room || instance.rooms.length !== 1 || instance.locationId.startsWith('loc_city')) return [];
+        const passes = (at: { x: number; y: number }) => {
+            const cell = room.cells[at.y]?.[at.x];
+            return cell?.walkable === true && (cell.type !== 'secret_door' || isFound(instance, at));
+        };
+        return leadsOn({ width: room.cells[0]?.length ?? 0, height: room.cells.length }, passes, explored);
+    }, [large, room, instance, explored]);
     const leader = instance.rooms.length === 1
         ? instance.entities.find(entity => entity.faction === 'party' && !entity.incapacitated)?.position
         : undefined;
@@ -118,7 +130,7 @@ export const LocalMap: React.FC<LocalMapProps> = ({
         }
 
         return renderLocalMap({
-            cells: room.cells, heights: room.heights, entities: instance.entities, partyIds, explored
+            cells: disguised(room.cells, at => isFound(instance, at)), heights: room.heights, entities: instance.entities, partyIds, explored
         });
     }, [instance, room, templates, explored]);
 
@@ -142,8 +154,10 @@ export const LocalMap: React.FC<LocalMapProps> = ({
      */
     const usual = localScale(drawn.width, drawn.height);
     const part = large ? knownPart(explored, drawn.width, drawn.height) : { x: 0, y: 0, width: drawn.width, height: drawn.height };
-    const scale = large ? cellToFill(part, roomInDialog(viewport))
+    const scale = large ? cellToFill(part, roomInDialog(viewport, above + (onward.length > 0 ? 34 : 0)))
         : usual * cornerFit(LOCAL_CORNER_ZOOM, 1, { width: drawn.width * usual, height: drawn.height * usual }, viewport);
+
+    const sides = sidesOf(landmarks, scale, part, onward, leader);
 
     return (
         <div className="local-map">
@@ -195,10 +209,21 @@ export const LocalMap: React.FC<LocalMapProps> = ({
                         style={{ left: (at.x + 0.5) * scale, top: (at.y + 0.5) * scale }}
                     />
                 ))}
-                {landmarks.map(({ label: name, at }) => (
+                {onward.map(at => (
+                    <span
+                        key={`on ${at.x},${at.y}`}
+                        className="local-map-onward"
+                        style={{ left: (at.x + 0.5) * scale, top: (at.y + 0.5) * scale }}
+                        role="img"
+                        aria-label="Not explored yet: it goes on here"
+                    >
+                        ?
+                    </span>
+                ))}
+                {landmarks.map(({ label: name, at }, index) => (
                     <span
                         key={`${name} ${at.x},${at.y}`}
-                        className={`local-map-landmark${at.x > part.x + part.width * 0.75 ? ' leftward' : ''}`}
+                        className={`local-map-landmark ${sides[index]}`}
                         style={{ left: (at.x + 0.5) * scale, top: (at.y + 0.5) * scale }}
                     >
                         {name}
@@ -209,6 +234,9 @@ export const LocalMap: React.FC<LocalMapProps> = ({
                 )}
             </div>
             </div>
+            {onward.length > 0 && (
+                <p className="local-map-key"><span className="local-map-onward" aria-hidden="true">?</span> It goes on here, and you have not been there yet.</p>
+            )}
             {label && <span className="local-map-label">{label}</span>}
         </div>
     );

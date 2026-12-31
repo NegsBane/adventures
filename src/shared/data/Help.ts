@@ -110,7 +110,7 @@ const EVERY_TOPIC: HelpTopic[] = [
             ['Q and Z', 'Be the next or the previous member'],
             ['H', 'Whistle for your horse'],
             ['N', 'On the road: make camp for the night'],
-            ['M', 'The map of where you are, as large as the window'],
+            ['M', 'The map of where you are, as large as the window; in a dungeon, also to the floors you know'],
             ['Shift M', 'The world map: every place you know, and setting out for it'],
             ['B', 'Put to sea, or land; at your base, build'],
             ['G', 'At your base: mark ground to clear, or lay a row'],

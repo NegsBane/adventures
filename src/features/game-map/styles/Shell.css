@@ -514,7 +514,7 @@
   pointer-events: none;
 }
 
-.local-map-landmark.leftward {
+.local-map-landmark.left {
   transform: translate(calc(-100% - 0.6rem), -50%);
 }
 
@@ -532,10 +532,48 @@
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.75);
 }
 
-.local-map-landmark.leftward::before {
+.local-map-landmark.left::before {
   left: auto;
   right: -0.6rem;
   transform: translate(50%, -50%);
+}
+
+.local-map-landmark.below { transform: translate(-50%, 0.6rem); }
+.local-map-landmark.above { transform: translate(-50%, calc(-100% - 0.6rem)); }
+.local-map-landmark.below::before { left: 50%; top: -0.6rem; }
+.local-map-landmark.above::before { left: 50%; top: calc(100% + 0.6rem); }
+
+/* Where a floor goes on into the dark. */
+.local-map-onward {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #ffd24a;
+  color: #14161c;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.75);
+}
+
+.local-map-figure .local-map-onward {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.local-map-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.35rem 0.6rem;
+  background: #0a0c12;
+  color: #f3e6c4;
+  font-size: 0.85rem;
 }
 
 /* Over the spot, not beside it: whoever stands at the way out would cover its name. */

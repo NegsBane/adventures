@@ -37,7 +37,7 @@
  * more finely than the light's — see the note on it.
  */
 
-import { Position, Room } from '../../room-editor/types/Room';
+import { Position, Room, RoomCell } from '../../room-editor/types/Room';
 import { MapInstance, MapInstanceRoom } from '../../world/types/World';
 import { Character } from '../../character-builder/types/Character';
 import { Item } from '../../items/types/Item';
@@ -151,6 +151,54 @@ export const inSight = (
     });
 
     return seen;
+};
+
+/** What a room ends at: its walls, and whatever stands in a way out of it. Not the water or the tables in it. */
+const ENDS = /^(void|wall|rock|masonry|warped|timber_wall|iron_wall|glass_wall|crystal_wall)$|door$|^gate$|^portcullis$/;
+
+/**
+ * All of the room or the hall that somebody of the party stands in, with its walls and doors, keyed `"x,y"`.
+ *
+ * Whoever walks into a room knows how large it is. By sight alone a corner that nobody had come near stayed dark,
+ * and a door in it was missed: a floor looked finished whose stairs lay behind that door. In a doorway it is
+ * neither yet. A secret door that nobody has noticed is a wall, and `disguised` draws it as one.
+ */
+export const roomAround = (map: MapInstance, grid: MapGrid): Set<string> => {
+    const seen = new Set<string>();
+    const inside = new Set<string>();
+    map.entities.filter(one => one.faction === 'party' && !one.incapacitated).forEach(({ position }) => {
+        const start = grid.cellAt(position);
+        if (!start || ENDS.test(start.type) || inside.has(key(position))) return;
+        const left = [position];
+        inside.add(key(position));
+        while (left.length > 0) {
+            const at = left.pop()!;
+            for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                    const next = { x: at.x + dx, y: at.y + dy };
+                    const cell = grid.cellAt(next);
+                    if (!cell) continue;
+                    seen.add(key(next));
+                    /* On through the open, and not around the corner of two walls. */
+                    if ((dx !== 0 && dy !== 0) || inside.has(key(next)) || ENDS.test(cell.type)) continue;
+                    inside.add(key(next));
+                    left.push(next);
+                }
+            }
+        }
+    });
+    return seen;
+};
+
+/** The cells as the party knows them: a secret door that nobody has noticed is a piece of the wall it is in. */
+export const disguised = (cells: RoomCell[][], found: (at: Position) => boolean): RoomCell[][] => {
+    const secret = (x: number, y: number): boolean => cells[y]?.[x]?.type === 'secret_door' && !found({ x, y });
+    if (!cells.some((row, y) => row.some((_, x) => secret(x, y)))) return cells;
+    return cells.map((row, y) => row.map((cell, x) => {
+        if (!secret(x, y)) return cell;
+        const beside = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => cells[y + dy]?.[x + dx]).find(one => one && !one.walkable && ENDS.test(one.type));
+        return { ...cell, type: beside?.type ?? 'wall', walkable: false };
+    }));
 };
 
 /** Every cell this party has ever seen on this map. */

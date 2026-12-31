@@ -61,6 +61,9 @@ import { TownMapDialog } from './components/TownMapDialog';
 import { WorldMapDialog } from './components/WorldMapDialog';
 import { nextOf } from './utils/Goal';
 import { FastTravelPanel } from './components/FastTravelPanel';
+import { FloorsKnown } from './components/FloorsKnown';
+import { knownFloors, travelToFloor } from './utils/FloorTravel';
+import { useBeset } from '../live-world/hooks/useBeset';
 import { isOnOverworld, getCurrentMap } from './types/GameSession';
 import { Button, useRemembered, useTheme } from '../../shared';
 import { isTypingTarget } from '../../shared/utils/KeyTargets';
@@ -406,6 +409,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
 
     /* ---- The live world: three dimensions, no turns (`features/live-world`) ---- */
     const { live, able: liveAble, settings: liveSettings, setSettings: setLiveSettings } = useLiveWorld();
+    const beset = useBeset(live);
     useEffect(() => { liveRoad.current = live; }, [live, liveRoad]);
     const [chosenSpells, setChosenSpells] = useRemembered<Record<string, string>>('adventures.live.spells', NO_SPELLS);
     const chooseSpell = useCallback((characterId: string, spellId: string) => {
@@ -834,6 +838,20 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
      * dungeon entrance floor. There is no quarter to name then, and "You are here — Millbrook"
      * says less than "You are here".
      */
+    /* The floors of this dungeon that they know, to go to at once (`utils/FloorTravel.ts`). */
+    const floorsHere = (close: () => void) => (
+        <FloorsKnown
+            floors={knownFloors(session)}
+            refusal={partyDefeated ? 'Nobody is on their feet.' : beset || session?.turnState ? 'Not while somebody is after you.' : null}
+            onGo={id => {
+                const there = session && travelToFloor(session, id, templates);
+                if (!there) return;
+                void saveSession(there, session);
+                close();
+                goOn();
+            }}
+        />
+    );
     const quarterHere = (() => {
         const here = session ? getCurrentMap(session) : null;
         const place = session?.currentLocation?.name;
@@ -958,7 +976,8 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
             id: 'travel',
             label: 'Travel',
             count: fastTravelDestinations.length,
-            render: close => (
+            render: close => (<>
+                {floorsHere(close)}
                 <FastTravelPanel
                     destinations={fastTravelDestinations}
                     start={world?.origin}
@@ -967,7 +986,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
                     hereLabel={quarterHere}
                     cleared={clearedLocationIds}
                 />
-            )
+            </>)
         });
 
     }
@@ -1183,6 +1202,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
                     title={mapHere?.name ?? 'The Marches'}
                     open={bigMapOpen}
                     onOpen={setBigMapOpen}
+                    above={knownFloors(session).length > 0 ? floorsHere(() => setBigMapOpen(false)) : undefined}
                 />
             )}
             readout={readout}
