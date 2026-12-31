@@ -45,6 +45,8 @@ interface LiveLandProps {
     frosty: boolean;
     /** What they would sail, or null: it decides how the ship looks. */
     boat: string | null;
+    /** Why they cannot put to sea, where they cannot (`Conveyance.whyNoBoat`). */
+    noBoat?: string | null;
     /** Whose ship it is: its looks are theirs (`Lands.sailOrder`). */
     partyId: string;
     /** What it draws, as the engine's model: the party's wagon or cart. */
@@ -76,12 +78,12 @@ const tileOf = (at: Position): [number, number] => [at.x, at.y];
 let heading: number | null = null;
 
 /** Why nobody can go on there. */
-const edgeWords = (of: 'sea' | 'land', sailing: boolean, boat: boolean): string => {
+const edgeWords = (of: 'sea' | 'land', sailing: boolean, boat: boolean, noBoat?: string | null): string => {
     if (sailing) return 'The boat goes no further this way.';
     if (of === 'land') return 'There is no way on over there.';
     return boat
         ? 'Too far from the shore to swim. The boat would go on: press B to launch it.'
-        : 'Too far from the shore to swim. A boat would go on, and a town on the coast may sell one.';
+        : `Too far from the shore to swim. ${noBoat ?? 'A boat would go on, and a town on the coast may sell one.'}`;
 };
 
 /** Tiles the party has to put between itself and an ambush to be rid of it. */
@@ -89,7 +91,7 @@ const ESCAPE = 6;
 
 /** The country, live: chunks come and go around the party, and what waits on the road meets it there. */
 export const LiveLand: React.FC<LiveLandProps> = ({
-    position, members, items, foes, landAt, hour, day, weather, snowy, frosty, boat, partyId, mount, tows, chosen,
+    position, members, items, foes, landAt, hour, day, weather, snowy, frosty, boat, noBoat, partyId, mount, tows, chosen,
     onArrive, onChange, onSay, onDefeat, onEscaped, onEnter, onHarvest, onLead, castRef
 }) => {
     const [standing, setStanding] = useState(false);
@@ -111,8 +113,8 @@ export const LiveLand: React.FC<LiveLandProps> = ({
         return { hour, weather: shownWeather, snow: white ? 1 : 0, frost: shownFrost || shownWeather === 'snow' ? 1 : 0 };
     }, [hour, shownWeather, snowy, shownFrost]);
     const party = members.map(one => one.id);
-    const latest = useRef({ landAt, boat, partyId, onSay, position, sky, party, fights: foes.some(one => one.currentHealth > 0) });
-    latest.current = { landAt, boat, partyId, onSay, position, sky, party, fights: foes.some(one => one.currentHealth > 0) };
+    const latest = useRef({ landAt, boat, noBoat, partyId, onSay, position, sky, party, fights: foes.some(one => one.currentHealth > 0) });
+    latest.current = { landAt, boat, noBoat, partyId, onSay, position, sky, party, fights: foes.some(one => one.currentHealth > 0) };
 
     /* ---- The country ---- */
     const last = useRef<Position | null>(null);
@@ -225,11 +227,11 @@ export const LiveLand: React.FC<LiveLandProps> = ({
             }
             case 'use': todo({ kind: 'use', what: report.what }); break;
             /* An end one cannot see is only strange until somebody says what it is. */
-            case 'edge': latest.current.onSay(edgeWords(report.of, sails.current, latest.current.boat !== null), 'info'); break;
+            case 'edge': latest.current.onSay(edgeWords(report.of, sails.current, latest.current.boat !== null, latest.current.noBoat), 'info'); break;
             case 'sail':
                 if (!report.on && latest.current.fights) latest.current.onSay('Not while they are aboard.', 'info');
                 else if (!report.on || latest.current.boat) { asked.current = true; stage.tell(sailOrder(report.on, latest.current.partyId, latest.current.boat)); }
-                else latest.current.onSay('The party has no boat. A harbor town may sell one.', 'info');
+                else latest.current.onSay(latest.current.noBoat ?? 'The party has no boat. A harbor town may sell one.', 'info');
                 break;
             case 'sails':
                 sails.current = report.on;

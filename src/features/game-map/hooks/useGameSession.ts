@@ -3621,7 +3621,7 @@ export const useGameSession = (): GameSessionState => {
          * left after the mount, rather than adding to it, so the two together can never reach
          * all of it — a horse and a hood make a party hard to find, not impossible.
          */
-        const avoids = 1 - (1 - avoidanceFor(party.conveyances, biome === Biome.Ocean))
+        const avoids = 1 - (1 - avoidanceFor(party.conveyances, biome === Biome.Ocean, members.length))
             * (1 - stealthAvoidance(partyStealth(members, items)));
 
         /*

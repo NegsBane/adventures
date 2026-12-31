@@ -281,8 +281,9 @@ export const Workshop: React.FC<WorkshopProps> = ({
                                     <h4>Makes</h4>
                                     <p className="kitchen-makes">
                                         {conveyanceById(blueprint.conveyance)?.description}
-                                        {' '}The party’s, not anybody’s pack: it carries everybody
-                                        across water, a day at sea taking
+                                        {' '}The party’s, not anybody’s pack: it carries {conveyanceById(blueprint.conveyance)?.seats
+                                            ? `a party of up to ${conveyanceById(blueprint.conveyance)?.seats}` : 'everybody'}
+                                        {' '}across water, a day at sea taking
                                         {' '}{Math.round((conveyanceById(blueprint.conveyance)?.pace ?? 1) * 100)}% of the time.
                                     </p>
                                 </>

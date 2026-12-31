@@ -69,6 +69,14 @@ export interface Conveyance {
      * shipment carries (the base plan's *Ships between bases*).
      */
     hold?: number;
+    /** A small boat's: how many it holds. A larger party cannot sail in it. Absent, there is room for everybody. */
+    seats?: number;
+    /**
+     * There is nowhere in it to stand and fight, so nobody comes aboard: a party in a canoe is not
+     * worth a raider's while. Not `avoids`, which is never all of the danger (`Danger.ts`): on land
+     * a safe way would be the only way. Here it is paid for in days, in seats and in cargo.
+     */
+    noDeck?: boolean;
     /** A mount's: the weight it carries for a base's Couriers (`bases/utils/Vehicles.ts`). */
     load?: number;
     /**
@@ -195,7 +203,41 @@ CONVEYANCES.push({
     hold: 16
 });
 
-/** Made at the workbench and sold by nobody: carts, the unireme and the bireme. */
+/*
+ * And two that anybody can make from what they gather, for one or two people: no deck, no sail,
+ * and they row themselves. The slowest way over the water and the first one a party can have —
+ * the way off an island for somebody who cannot pay a boatwright.
+ */
+CONVEYANCES.push(
+    {
+        id: 'rowboat',
+        kind: 'boat',
+        name: 'Rowboat',
+        description: 'Planks, two benches and a pair of oars. Room for two and what they carry, '
+            + 'and one of them rows. Too small for anybody to bother with.',
+        pace: 1.4,
+        avoids: 0,
+        noDeck: true,
+        price: 0,
+        hold: 2,
+        seats: 2
+    },
+    {
+        id: 'canoe',
+        kind: 'boat',
+        name: 'Canoe',
+        description: 'Bark or thin boards over light ribs, and a paddle each for two. Quicker than '
+            + 'a rowboat, and holds next to nothing.',
+        pace: 1.2,
+        avoids: 0,
+        noDeck: true,
+        price: 0,
+        hold: 1,
+        seats: 2
+    }
+);
+
+/** Made at the workbench and sold by nobody: carts, the unireme, the bireme, the rowboat and the canoe. */
 export const isMadeOnly = (conveyance: Conveyance): boolean => conveyance.price === 0;
 
 export const conveyanceById = (id: string): Conveyance | undefined =>
@@ -210,15 +252,29 @@ export const conveyancesOwned = (ids: string[] | undefined): Conveyance[] =>
  *
  * "Best" is the fastest, which is the only axis they differ on — a party that owns two boats
  * sails the good one, and nobody wants to choose between them every time they reach water.
+ * Of those with a seat for everybody, where `people` says how many there are.
  */
 export const bestOfKind = (
     ids: string[] | undefined,
-    kind: ConveyanceKind
+    kind: ConveyanceKind,
+    people = 1
 ): Conveyance | null => {
-    const owned = conveyancesOwned(ids).filter(one => one.kind === kind);
+    const owned = conveyancesOwned(ids).filter(one => one.kind === kind && people <= (one.seats ?? Infinity));
     if (owned.length === 0) return null;
 
     return owned.reduce((best, one) => (one.pace < best.pace ? one : best));
+};
+
+const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+const counted = (people: number): string => COUNT[people] ?? String(people);
+
+/** Why a party this large cannot put to sea, or `null` if it can: it has no boat, or none with room for all. */
+export const whyNoBoat = (ids: string[] | undefined, people: number): string | null => {
+    if (bestOfKind(ids, 'boat', people)) return null;
+    const small = bestOfKind(ids, 'boat');
+    return small
+        ? `The ${small.name.toLowerCase()} holds ${counted(small.seats ?? 1)}, and there are ${counted(people)} of you.`
+        : 'The party has no boat. A harbor town may sell one, and a canoe or a rowboat can be made (Crafting, Tools & Gear).';
 };
 
 /**
@@ -229,9 +285,10 @@ export const bestOfKind = (
  */
 export const paceFor = (
     ids: string[] | undefined,
-    afloat: boolean
+    afloat: boolean,
+    people = 1
 ): number => {
-    const carrying = bestOfKind(ids, afloat ? 'boat' : 'mount');
+    const carrying = bestOfKind(ids, afloat ? 'boat' : 'mount', people);
     return carrying?.pace ?? 1;
 };
 
@@ -248,9 +305,10 @@ export const paceFor = (
  */
 export const avoidanceFor = (
     ids: string[] | undefined,
-    afloat: boolean
+    afloat: boolean,
+    people = 1
 ): number => {
-    const carrying = bestOfKind(ids, afloat ? 'boat' : 'mount');
+    const carrying = bestOfKind(ids, afloat ? 'boat' : 'mount', people);
     return carrying?.avoids ?? 0;
 };
 

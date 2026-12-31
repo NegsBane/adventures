@@ -9,7 +9,7 @@
 
 import { Position, Room } from '../../room-editor/types/Room';
 import { MapInstance } from '../../world/types/World';
-import { GameSession, getCurrentMap, updateMapInstance } from '../types/GameSession';
+import { GameSession, getCurrentMap, isOnOverworld, updateMapInstance } from '../types/GameSession';
 import { partOf } from './MapLabel';
 
 export interface KnownFloor { id: string; label: string; here: boolean }
@@ -17,9 +17,12 @@ export interface KnownFloor { id: string; label: string; here: boolean }
 const roomOf = (map: MapInstance): string => map.rooms[0]?.roomTemplateId ?? '';
 const wasSeen = (map: MapInstance): boolean => map.rooms.some(room => (room.exploredCells?.length ?? 0) > 0);
 
-/** The floors of the dungeon they are in that they know, from the top down; none where there is no other to go to. */
+/**
+ * The floors of the dungeon they are in that they know, from the top down; none where there is no other to go to.
+ * Outside there are none: the last floor stays the current map after they have left.
+ */
 export const knownFloors = (session: GameSession | null): KnownFloor[] => {
-    const here = session ? getCurrentMap(session) : null;
+    const here = session && !isOnOverworld(session) ? getCurrentMap(session) : null;
     if (!session || !here || !here.locationId.startsWith('loc_') || here.locationId.startsWith('loc_city')) return [];
     const floors = session.mapInstances
         .filter(map => map.locationId === here.locationId && map.rooms.length === 1 && (map.id === here.id || wasSeen(map)))

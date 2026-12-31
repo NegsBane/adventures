@@ -33,7 +33,7 @@ import { DEFAULT_COLS, DEFAULT_ROWS } from '../utils/Viewport';
 import { advanceTrail, conformTrail } from '../utils/PartyFormation';
 import { liveNodeAt, ResourceNode, withRemoved } from '../../gathering/utils/Nodes';
 import {
-    bestOfKind, paceFor
+    bestOfKind, paceFor, whyNoBoat
 } from '../../party/types/Conveyance';
 import { quarryNear } from '../../quests/utils/Quarry';
 
@@ -144,6 +144,8 @@ export interface OverworldState {
     landAt: (position: Position) => { tile: TerrainTile; location: WorldLocation | null; node: ResourceNode | null };
     /** What the party owns to go by, whether or not it is any use here. */
     boat: { id: string; name: string } | null;
+    /** Why the party cannot put to sea, or null. */
+    noBoat: string | null;
     mount: { id: string; name: string } | null;
     /** No passable neighbour — the run would otherwise be stuck. */
     stranded: boolean;
@@ -252,7 +254,14 @@ export const useOverworld = (options: {
      * The fastest of each, because that is the only axis they differ on — a party owning
      * two boats sails the good one rather than being asked every time they reach water.
      */
-    const boat = useMemo(() => bestOfKind(conveyances, 'boat'), [conveyances]);
+    const people = followerCount + 1;
+    /* At sea with one more than there are seats, somebody hired in a harbor: they squeeze in. Nobody is stranded. */
+    const atSea = manager.biomeAt(partyPosition) === Biome.Ocean;
+    const boat = useMemo(
+        () => bestOfKind(conveyances, 'boat', people) ?? (atSea ? bestOfKind(conveyances, 'boat') : null),
+        [conveyances, people, atSea]
+    );
+    const noBoat = useMemo(() => whyNoBoat(conveyances, people), [conveyances, people]);
     const mount = useMemo(() => bestOfKind(conveyances, 'mount'), [conveyances]);
 
     /* What has been taken from the nodes, so a used-up one is not drawn. */
@@ -453,7 +462,7 @@ export const useOverworld = (options: {
          * to be felt; a single tile is too small a unit to hold half a day in.
          */
         const sailing = destinationBiome === Biome.Ocean || riverSailing;
-        const cost = Math.max(0.5, baseCost * (alongRoad ? ROAD_TRAVEL : 1) * paceFor(conveyances, sailing))
+        const cost = Math.max(0.5, baseCost * (alongRoad ? ROAD_TRAVEL : 1) * paceFor(conveyances, sailing, people))
             + (fording ? RIVER_CROSSING : 0);
         const progress = counter(session.travelProgress) + cost;
 
@@ -518,7 +527,9 @@ export const useOverworld = (options: {
         /* A tile walked, whatever it leads to — the step was taken out of a fight. */
         onStep?.();
 
-        if (crossedThreshold && onEncounter && session.encountersOff !== true) {
+        /* At sea and on a river, nobody comes aboard where there is no deck to fight on. */
+        const unnoticed = sailing && boat?.noDeck === true;
+        if (crossedThreshold && onEncounter && session.encountersOff !== true && !unnoticed) {
             // The encounter handler owns the commit, building on the travelled session so
             // the move and the encounter compose into one update instead of racing.
             onEncounter(
@@ -531,7 +542,7 @@ export const useOverworld = (options: {
             onSessionChange(travelled);
         }
     }, [session, world, dayNumber, followerCount, manager, onSessionChange,
-        onDiscover, onEncounter, onStep, partyPosition, viewWidth, viewHeight, conveyances, boat]);
+        onDiscover, onEncounter, onStep, partyPosition, viewWidth, viewHeight, conveyances, boat, people]);
 
     const travelTo = useCallback((position: Position) => {
         if (canTravelTo(position)) arriveAt(position);
@@ -660,6 +671,7 @@ export const useOverworld = (options: {
         arriveAt,
         landAt,
         boat,
+        noBoat,
         mount
     };
 };

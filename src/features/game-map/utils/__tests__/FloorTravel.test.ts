@@ -40,6 +40,10 @@ describe('the floors one can go to at once', () => {
         ]);
         expect(knownFloors(on(mapOf(1), [mapOf(1)]))).toEqual([]);
         expect(knownFloors(null)).toEqual([]);
+        /* Out on the road again: the game still knows which floor they were on last. */
+        const outside = on(mapOf(3), seenAll, { currentLocationId: null });
+        expect(knownFloors(outside)).toEqual([]);
+        expect(travelToFloor(outside, mapOf(1).id, templates)).toBeNull();
     });
 
     it('takes all of them, whoever is down as well, and leaves the foes where they are', () => {

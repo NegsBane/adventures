@@ -115,6 +115,26 @@ const COVERED_WAGON = svg(`
     <line x1="27" y1="19" x2="30" y2="21" stroke="#5c3a1e" stroke-width="1.2"/>
 `);
 
+/* Planks, two benches and a pair of crossed oars. */
+const ROWBOAT = svg(`
+    <path d="M2 25 Q6 23 10 25 T18 25 T26 25 T30 25" stroke="#3d7fb8" stroke-width="1.6" fill="none"/>
+    <path d="M4 14.5 Q7 17 10 17.2 L24.5 17.2 L27 16 L25 23.5 L9 23.5 Q5 20.5 4 14.5 Z" fill="#7a5232" stroke="#3b2412" stroke-width="0.8"/>
+    <path d="M4 14.5 Q7 17 10 17.2 L24.5 17.2 L27 16" stroke="#2f6a8a" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <path d="M8 20.2 L25.6 20.2" stroke="#4e3018" stroke-width="0.6"/>
+    <path d="M10 9 L20.6 24.6 M20 9 L9.8 24.6" stroke="#c8a165" stroke-width="1.2" stroke-linecap="round"/>
+    <path d="M19.4 22.8 L21.4 25.8 M11 22.8 L9 25.8" stroke="#c8a165" stroke-width="2.4" stroke-linecap="round"/>
+`);
+
+/* Bark sewn over ribs, turned up at both ends, and a paddle. */
+const CANOE = svg(`
+    <path d="M2 25 Q6 23 10 25 T18 25 T26 25 T30 25" stroke="#3d7fb8" stroke-width="1.6" fill="none"/>
+    <path d="M1.6 13 Q4 17 8.5 17.6 L21.5 17.6 Q26 17 28.4 13 Q28.8 20.6 24.4 23.6 L5.6 23.6 Q1.2 20.6 1.6 13 Z" fill="#dcd3bd" stroke="#5c3a1e" stroke-width="0.8"/>
+    <path d="M9.6 17.8 L8.8 23.4 M15 17.8 L15 23.4 M20.4 17.8 L21.2 23.4" stroke="#4e3018" stroke-width="0.8"/>
+    <path d="M1.6 13 Q4 17 8.5 17.6 L21.5 17.6 Q26 17 28.4 13" stroke="#8b5a2b" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    <path d="M20 6 L12.4 19.4" stroke="#8b5a2b" stroke-width="1.2" stroke-linecap="round"/>
+    <path d="M12.6 19 L10.6 22.6" stroke="#8b5a2b" stroke-width="2.6" stroke-linecap="round"/>
+`);
+
 const BY_ID: Record<string, string> = {
     hand_cart: HAND_CART,
     covered_wagon: COVERED_WAGON,
@@ -123,7 +143,9 @@ const BY_ID: Record<string, string> = {
     fishing_boat: FISHING_BOAT,
     coastal_cog: COASTAL_COG,
     unireme: UNIREME,
-    bireme: BIREME
+    bireme: BIREME,
+    rowboat: ROWBOAT,
+    canoe: CANOE
 };
 
 /**

@@ -253,13 +253,53 @@ const BIREME: ConveyanceLook = {
     over: `${wake(43.6, 33)}${water(35)}`
 };
 
+/** Planks and a pair of oars, for one or two. Whoever rows sits low in it, so its hull hides them to the hips. */
+const ROWBOAT: ConveyanceLook = {
+    id: 'rowboat',
+    family: 'boat',
+    pivot: [24, 34],
+    seat: { x: 23.5, y: 26.9, pose: 'saddle' },
+    under: '',
+    body: `
+        <path d="M9 29.6 L39 29.6" stroke="#4e3018" stroke-width="2.4" stroke-linecap="round"/>`,
+    front: `
+        <path d="M6.6 26.4 Q9.6 28.6 13 29 L37.4 29 L40.6 27.4 L39.4 36.4 L12.4 36.4 Q8 33 6.6 26.4 Z" fill="#7a5232"/>
+        <path d="M7.4 29.2 Q10 31.2 13.4 31.4 L40.2 31.2 M9.6 33.4 L39.8 33.6" stroke="#4e3018" stroke-width="0.5" fill="none"/>
+        <path d="M6.6 26.4 Q9.6 28.6 13 29 L37.4 29 L40.6 27.4" stroke="#2f6a8a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        <path d="M22.6 27.6 L31 36.8" stroke="#c8a165" stroke-width="1" stroke-linecap="round"/>
+        <path d="M30 35.2 L32.4 38.2" stroke="#c8a165" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="24.6" cy="29.4" r="0.8" fill="none" stroke="#3b2412" stroke-width="0.6"/>`,
+    over: `${wake(40.4, 35.4)}${water(36.8)}`
+};
+
+/** Bark over light ribs, both its ends turned up, and a paddle down at the side. */
+const CANOE: ConveyanceLook = {
+    id: 'canoe',
+    family: 'boat',
+    pivot: [24, 34],
+    seat: { x: 27, y: 27.4, pose: 'saddle' },
+    under: '',
+    body: `
+        <path d="M8 30.4 L40 30.4" stroke="#5c3a1e" stroke-width="2" stroke-linecap="round"/>`,
+    front: `
+        <path d="M2.8 25.4 Q6 29.4 12 30 L36 30 Q42 29.4 45.2 25.4 Q45.4 33 39.6 36.4 L8.4 36.4 Q2.6 33 2.8 25.4 Z" fill="#dcd3bd"/>
+        <path d="M14.4 30 L13.2 36.4 M24 30 L24 36.4 M33.6 30 L34.8 36.4" stroke="#4e3018" stroke-width="0.7"/>
+        <path d="M7.4 32.4 L10 32.4 M17 33.4 L20 33.4 M27 32.4 L30.4 32.4 M37 33.6 L39.4 33.6" stroke="#8a7d5f" stroke-width="0.5"/>
+        <path d="M2.8 25.4 Q6 29.4 12 30 L36 30 Q42 29.4 45.2 25.4" stroke="#8b5a2b" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+        <path d="M24.4 22.4 L20.2 33.4" stroke="#8b5a2b" stroke-width="1" stroke-linecap="round"/>
+        <path d="M20.4 33 L18.8 37.4" stroke="#8b5a2b" stroke-width="2.2" stroke-linecap="round"/>`,
+    over: `${wake(43.4, 35.4)}${water(36.8)}`
+};
+
 const LOOKS: ConveyanceLook[] = [
     beast('riding_horse', { coat: '#8b5a2b', dark: '#5c3a1e', mane: '#2e1c0e', hoof: '#2a1c12', blanket: '#9c2b2b' }),
     beast('pack_mules', { coat: '#8a7f71', dark: '#5f574d', mane: '#3a332b', hoof: '#2e2924', blanket: '#5a6b3b', mule: true }),
     FISHING_BOAT,
     COASTAL_COG,
     UNIREME,
-    BIREME
+    BIREME,
+    ROWBOAT,
+    CANOE
 ];
 
 /**

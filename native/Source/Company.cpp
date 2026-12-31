@@ -291,7 +291,7 @@ void Stage::company(f32 dt) {
         while (index < m_roster.size() && !(m_roster[index] == one.id)) ++index;
         return static_cast<void>(comesNear(*a, index));
     }
-    if (m_calm < kCalm) return;
+    if (m_calm < kCalm || m_voyage.seated()) return; // nobody gets out of a rowboat at sea
     // It is over. They go where nobody looks, or after a while in a puff of dust; never in the middle of something
     for (const String& id : m_roster) {
         Actor* const a = find(id.view());

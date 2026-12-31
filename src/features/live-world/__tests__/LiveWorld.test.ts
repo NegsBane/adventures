@@ -418,7 +418,7 @@ describe('country', () => {
     it('says which boat it is, so that the world does not show a fishing boat as a great ship', () => {
         /* These are the words that `boatOf` in native/Source/Stage.cpp knows: a new boat needs one there too. */
         const boats = CONVEYANCES.filter(one => one.kind === 'boat').map(one => one.id);
-        expect(boats).toEqual(['fishing_boat', 'coastal_cog', 'unireme', 'bireme']);
+        expect(boats).toEqual(['fishing_boat', 'coastal_cog', 'unireme', 'bireme', 'rowboat', 'canoe']);
         boats.forEach(id => expect(sailOrder(true, 'party', id).ship).toBe(id));
         expect(sailOrder(true, 'party', null)).not.toHaveProperty('ship');
         expect(sailOrder(false, 'party', 'bireme')).not.toHaveProperty('ship');

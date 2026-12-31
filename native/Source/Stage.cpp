@@ -891,7 +891,7 @@ void Stage::party(const JsonValue& m) {
 // The app's boats, by their ids (src/features/party/types/Conveyance.ts)
 seafaring::ShipKind Stage::boatOf(StringView id) {
     using seafaring::ShipKind;
-    return id == "fishing_boat" ? ShipKind::FishingBoat : id == "coastal_cog" ? ShipKind::Cog : id == "unireme" ? ShipKind::Unireme : id == "bireme" ? ShipKind::Bireme : ShipKind::GreatShip;
+    return id == "fishing_boat" ? ShipKind::FishingBoat : id == "coastal_cog" ? ShipKind::Cog : id == "unireme" ? ShipKind::Unireme : id == "bireme" ? ShipKind::Bireme : id == "rowboat" ? ShipKind::RowBoat : id == "canoe" ? ShipKind::Canoe : ShipKind::GreatShip;
 }
 
 // To sea, where there is some near; or ashore again
@@ -914,6 +914,10 @@ void Stage::sail(bool out, u32 luck, seafaring::ShipKind kind) {
         const seafaring::ShipLook look = seafaring::vesselLook(kind, luck);
         m_voyage.create(*m_engine, *m_shipKit, at + Vec3{0, 0.1f, 0}, yaw, look);
         m_voyage.wind = 14.0f;
+        // In a boat for two both are seen: the other one takes the second seat
+        for (u32 i = 0; m_voyage.seated() && i < m_roster.size() && m_party.size() < m_voyage.seats(); ++i) {
+            if (Actor* const a = find(m_roster[i].view()); a && a->away && a->health > 0.0f) comes(*a, m_voyage.freePost(), yaw);
+        }
         m_voyage.board(m_fray, m_party);
         m_leader.room = m_shipKit->plan.room, m_leader.camera.angles.yaw = yaw, m_yawKnown = false;
     } else {

@@ -14,10 +14,11 @@
 
 import { renderHook, act } from '@testing-library/react';
 import { useOverworld, ENCOUNTER_THRESHOLD } from '../useOverworld';
-import { createWorld, findSpawnTile, isPassableAtWorld } from '../../../world/utils/ChunkGeneration';
+import { createWorld, findSpawnTile, isPassableAtWorld, tileAtWorld } from '../../../world/utils/ChunkGeneration';
 import { buildStarterSession } from '../../data/StarterMaps';
 import { GameSession } from '../../types/GameSession';
 import { World } from '../../../world/types/World';
+import { Biome } from '../../../world/types/Biome';
 import { Position } from '../../../room-editor/types/Room';
 
 const setup = (travelProgress = 0) => {
@@ -465,5 +466,45 @@ describe('useOverworld steps', () => {
         /* Three tiles away is not a step. */
         act(() => result.current.travelTo({ x: world.origin.x + 3, y: world.origin.y }));
         expect(onStep).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('useOverworld in a small boat', () => {
+    /** Land with the sea beside it, and more of the sea beyond that. */
+    const shore = (world: World): { land: Position; sea: Position; out: Position } => {
+        const wet = (x: number, y: number) => tileAtWorld(x, y, world.seed).biome === Biome.Ocean;
+        for (let r = 0; r < 200; r++) {
+            for (let y = -r; y <= r; y++) {
+                const x = world.origin.x + r, row = world.origin.y + y;
+                if (isPassableAtWorld(x, row, world.seed) && wet(x + 1, row) && wet(x + 2, row)) {
+                    return { land: { x, y: row }, sea: { x: x + 1, y: row }, out: { x: x + 2, y: row } };
+                }
+            }
+        }
+        throw new Error('no shore');
+    };
+    const sail = (conveyances: string[], people: number, from: 'land' | 'sea' = 'land') => {
+        const { world, session } = setup(ENCOUNTER_THRESHOLD);
+        const at = shore(world);
+        const [onSessionChange, onEncounter] = [jest.fn(), jest.fn()];
+        const { result } = renderHook(() => useOverworld({
+            world, session: { ...session, worldPosition: at[from] }, onSessionChange, onDiscover: jest.fn(), onEncounter, conveyances, followerCount: people - 1
+        }));
+        act(() => result.current.travelTo(from === 'land' ? at.sea : at.out));
+        return { went: onSessionChange.mock.calls.length + onEncounter.mock.calls.length > 0, met: onEncounter.mock.calls.length > 0, noBoat: result.current.noBoat };
+    };
+
+    it('takes two out to sea, where nobody comes aboard; with a deck somebody does', () => {
+        ['rowboat', 'canoe'].forEach(id => expect(sail([id], 2)).toMatchObject({ went: true, met: false, noBoat: null }));
+        expect(sail(['fishing_boat'], 2)).toMatchObject({ went: true, met: true });
+    });
+
+    it('stays ashore with three, and says why', () => {
+        expect(sail(['canoe'], 3)).toMatchObject({ went: false, noBoat: 'The canoe holds two, and there are three of you.' });
+        expect(sail(['canoe', 'fishing_boat'], 3)).toMatchObject({ went: true, noBoat: null });
+    });
+
+    it('strands nobody who is out there with one too many', () => {
+        expect(sail(['canoe'], 3, 'sea').went).toBe(true);
     });
 });

@@ -229,6 +229,12 @@ export const GEAR: Blueprint[] = [
 
     // === BOATS ===
     /*
+     * For one or two, and the first a party can make: all of it is gathered, and the crude tools do.
+     * The canoe is ribs and a skin, tight with fat; the rowboat is planks, and wants nails.
+     */
+    { ...gear('Canoe', 'crafting', [['Timber', 4], ['Raw Hide', 2], ['Lard', 1]], ['carpentry']), conveyance: 'canoe' },
+    { ...gear('Rowboat', 'crafting', [['Timber', 6], ['Nails or iron spikes', 2], [ROPE, 1], ['Lard', 1]], ['carpentry', 'saw', 'hammer']), conveyance: 'rowboat' },
+    /*
      * Owned by the party like a cart, and sailed like a bought boat (`Conveyance.ts`). Planks
      * and nails for the hull, rope for the rigging and the oar-tholes, wool for the sail, lard
      * for the caulking, and iron for the ram.

@@ -1342,6 +1342,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
                     snowy={snowLies(seasonForDay(session.dayNumber), undefined)}
                     frosty={snowyHere}
                     boat={overworld.boat?.id ?? null}
+                    noBoat={overworld.noBoat}
                     partyId={session.partyId}
                     mount={overworld.mount}
                     tows={conveyances.includes('covered_wagon') ? 'Works/Wagon' : conveyances.includes('hand_cart') ? 'Works/Cart' : null}
