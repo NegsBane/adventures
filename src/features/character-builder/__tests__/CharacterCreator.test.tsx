@@ -129,6 +129,10 @@ describe('the character creator', () => {
         expect(chosen('Race')[0].closest('label')!.textContent).toContain(race.name);
         fireEvent.click(next());
 
+        /* Their looks: good as they are. */
+        expect(title()).toBe('Choose their looks');
+        fireEvent.click(next());
+
         /* A class brings the profession and the background that suit it. */
         expect(title()).toBe('Choose a class');
         const characterClass = CLASSES[2];

@@ -5,6 +5,12 @@ What changed in each version of Adventures, newest first. Downloads are on the
 
 ## Not released yet
 
+- **Make your character look the way you want.**
+  - **A new step in the creator.** About 400 adjustments of body, face, hair, skin, eyes, teeth, makeup, tattoos and piercings, with a large picture beside them that you can turn and come close to. It can be as simple as one press: starting points and "Surprise me" are at the top, and everybody looks good as they are.
+  - **Eight races with bodies of their own.** Dwarves are short and broad, elves tall and slender, orcs massive, gnomes and halflings small. Cinderscales are covered with many small scales and have a dragon's head, horns and a tail; fenhorns have horns, hooves and a tail if you like, and start blue-gray with blue eyes. Orcs are a muted green. Some have wings, fur, feathers, glowing marks or an aura.
+  - **Help while you choose.** Undo and redo, search, locks, and chance for everything, one tab or one section. Keep looks of your own and send them to friends as text.
+  - **The mirror** on everybody's sheet changes their looks at any time.
+  - **Everybody is somebody.** Companions, sellswords, recruits and townspeople each have a body and a face of their own, and the small figures on the map show skin, hair, horns and build. Hair, tails and wings swing as they walk, and long hair falls out from under a helmet.
 - **Found while playing for two hours, and mended.**
   - **At sea.** Whoever comes aboard fights you on your own ship, among its masts and guns, and not on a bare raft. A harbor town stands in the real sea, with waves and depth. You can put out from it and land there again. A ship that has run aground is rowed off with S. From the saddle you go aboard your ship, and no longer hang in the air beside it. The camera at the wheel looks over the flag.
   - **Your wagon and your animals are there.** A cart or a covered wagon rolls behind your horse, and waits with it at your base. Hens, sheep, cattle and pigs walk about their coops and pens.

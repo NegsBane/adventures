@@ -18,7 +18,11 @@ import {
     Draft, NAME_LIMIT, StepId, Summary, attributeChanges, characterOf, fromReadyMade, raceGifts, suitedTo, summaryOf
 } from '../utils/Creation';
 import { Button } from '../../../shared';
-import { FlatFigure } from './CreatorPreview';
+import { FlatFigure } from './looks/LooksPreview';
+import { LooksEditor } from './looks/LooksEditor';
+import type { Sight } from './looks/Sight';
+import { KeptEditor, useEditorFor } from './looks/useLooks';
+import { usualLooks } from '../utils/Appearances';
 
 /** Shown at the head of every step: what the choice decides, and whether it can be changed later. */
 const Lead: React.FC<{ title: string; children: React.ReactNode; headingRef: React.Ref<HTMLHeadingElement> }> = ({ title, children, headingRef }) => (
@@ -109,6 +113,9 @@ export interface StepProps {
     onReadyMade: (made: ReadyMade) => void;
     onSurprise: () => void;
     onGo: (step: StepId) => void;
+    /** Where the editor of their looks is kept while other steps are open. */
+    looksKeeper: React.MutableRefObject<KeptEditor | null>;
+    onSight: (sight: Sight) => void;
 }
 
 /** What each ready-made character looks like: made once, they never change. */
@@ -162,7 +169,7 @@ const Start: React.FC<StepProps> = ({ draft, problem, nameNote, headingRef, name
 const RaceStep: React.FC<StepProps> = ({ draft, headingRef, onChoose }) => {
     const { classId, professionId, backgroundId, sex } = draft;
     const figures = useMemo(
-        () => new Map(RACES.map(race => [race.id, characterOf({ ...draft, name: '', raceId: race.id })])),
+        () => new Map(RACES.map(race => [race.id, characterOf({ ...draft, name: '', raceId: race.id, appearance: usualLooks() })])),
         // eslint-disable-next-line react-hooks/exhaustive-deps -- the figures change with the gear and the cut, not with the name
         [classId, professionId, backgroundId, sex]);
     return (
@@ -189,8 +196,21 @@ const RaceStep: React.FC<StepProps> = ({ draft, headingRef, onChoose }) => {
     );
 };
 
+const LooksStep: React.FC<StepProps> = ({ draft, headingRef, onChoose, looksKeeper, onSight }) => {
+    const editor = useEditorFor(looksKeeper, draft.raceId, draft.sex, draft.appearance, (appearance, sex) => onChoose({ appearance, sex }));
+    return (
+        <>
+            <Lead title="Choose their looks" headingRef={headingRef}>
+                They look good as they are, so you can press <em>Next</em> at any time. A starting point below or <em>Surprise
+                me</em> gives them a face of their own, and you can change it later, at the mirror on their sheet.
+            </Lead>
+            <LooksEditor editor={editor} onSight={onSight} />
+        </>
+    );
+};
+
 const ClassStep: React.FC<StepProps> = ({ draft, headingRef, onChoose }) => {
-    const { raceId, sex } = draft;
+    const { raceId, sex, appearance } = draft;
     const made = useMemo(
         () => new Map(CLASSES.map(one => {
             const suited = suitedTo(one.id);
@@ -198,7 +218,7 @@ const ClassStep: React.FC<StepProps> = ({ draft, headingRef, onChoose }) => {
             return [one.id, { character, summary: summaryOf(character) }];
         })),
         // eslint-disable-next-line react-hooks/exhaustive-deps -- a class is shown with the profession and background that suit it
-        [raceId, sex]);
+        [raceId, sex, appearance]);
     return (
         <>
             <Lead title="Choose a class" headingRef={headingRef}>
@@ -283,6 +303,7 @@ const Review: React.FC<StepProps> = ({ draft, summary, problem, nameNote, headin
     const of = <T extends { id: string; name: string }>(list: T[], id: string) => list.find(one => one.id === id)?.name ?? id;
     const choices: Array<[step: StepId, label: string, value: string]> = [
         ['race', 'Race', of(RACES, draft.raceId)],
+        ['looks', 'Appearance', Object.keys(draft.appearance.set).length > 0 ? 'Their own' : 'Usual for their people'],
         ['class', 'Class', of(CLASSES, draft.classId)],
         ['profession', 'Profession', of(PROFESSIONS, draft.professionId)],
         ['background', 'Background', of(BACKGROUNDS, draft.backgroundId)]
@@ -341,7 +362,7 @@ const Review: React.FC<StepProps> = ({ draft, summary, problem, nameNote, headin
             </ul>
 
             <p className="creator-note">
-                <strong>You can change later:</strong> the name, the figure, and where the attribute points you
+                <strong>You can change later:</strong> the name, their looks, and where the attribute points you
                 earn go. <strong>For good:</strong> race, class, profession and background.
             </p>
         </>
@@ -349,7 +370,7 @@ const Review: React.FC<StepProps> = ({ draft, summary, problem, nameNote, headin
 };
 
 const PANELS: Record<StepId, React.FC<StepProps>> = {
-    start: Start, race: RaceStep, class: ClassStep, profession: ProfessionStep, background: BackgroundStep, review: Review
+    start: Start, race: RaceStep, looks: LooksStep, class: ClassStep, profession: ProfessionStep, background: BackgroundStep, review: Review
 };
 
 export const CreatorStep: React.FC<StepProps> = props => {

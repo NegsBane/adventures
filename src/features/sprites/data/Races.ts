@@ -23,16 +23,24 @@ export interface RaceDesign {
     shade: string;
     ears: Ears;
     eyes: string;
+    /** The left eye, where it is another color than the right one. */
+    leftEye?: string;
     /** Bigger eyes, for the small folk. */
     bigEyes?: boolean;
     /** Eyes all one colour, with no white and no pupil. */
     solidEyes?: boolean;
     hair: Record<SpriteSex, { style: Hair; colour: string; shine: string }>;
-    beard?: { colour: string; size: 'full' | 'small' };
+    /** Drawn on men only, as the race has it; `anyone`: they chose it themselves. */
+    beard?: { colour: string; size: 'full' | 'small'; anyone?: boolean };
     tusks?: boolean;
     horns?: string;
+    /** Horns of another kind than the race's own (`utils/Likeness.ts`). */
+    hornShape?: 'short' | 'single' | 'antlers';
+    freckles?: boolean;
+    /** The color of the mouth, painted or not. */
+    mouth?: string;
     /** Scales by sex — a dragon's colour runs in families rather than with the race. */
-    dragon?: Record<SpriteSex, { scales: string; shade: string; belly: string }> & { horns: string };
+    dragon?: Record<SpriteSex, { scales: string; shade: string; belly: string }> & { horns: string; hornless?: boolean };
     build: { height: number; width: number };
 }
 
@@ -116,6 +124,9 @@ export const RACE_DESIGNS: RaceDesign[] = [
 
 const MOUTH = '#9a4a3a';
 const BLUSH = '#ee9d93';
+
+const FRECKLES = `<g fill="#8a4a2a" opacity="0.55">${[[11.6, 14.6], [12.6, 14.9], [13.4, 14.5], [12.2, 15.6], [18.6, 14.5], [19.4, 14.9], [20.4, 14.6], [19.8, 15.6]]
+    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="0.24"/>`).join('')}</g>`;
 
 const ears = (kind: Ears, skin: string, shade: string): string => {
     switch (kind) {
@@ -207,12 +218,12 @@ const hairFront = (style: Hair, colour: string, shine: string): string => {
 };
 
 const beard = (kind: RaceDesign['beard'], sex: SpriteSex): string => {
-    if (!kind || sex === 'female') return '';
+    if (!kind || (sex === 'female' && !kind.anyone)) return '';
     return kind.size === 'full' ? `
         <path d="M9.8 13.6 C9.6 19.6 12 24.4 16 25.4 C20 24.4 22.4 19.6 22.2 13.6 C21 16.6 19.4 17.2 18.2 16.4
                  Q16 15.6 13.8 16.4 C12.6 17.2 11 16.6 9.8 13.6 Z" fill="${kind.colour}"/>
         <path d="M13.6 16.2 Q16 14.8 18.4 16.2 Q16 16.6 13.6 16.2 Z" fill="${kind.colour}"/>
-        <path d="M13.4 20 Q14 23 16 24.4 M18.6 20 Q18 23 16 24.4" stroke="#a8623a" stroke-width="0.5" fill="none"/>
+        <path d="M13.4 20 Q14 23 16 24.4 M18.6 20 Q18 23 16 24.4" stroke="${kind.anyone ? tint(kind.colour, 0.2) : '#a8623a'}" stroke-width="0.5" fill="none"/>
         <path d="M15.2 17.2 Q16 17.6 16.8 17.2" stroke="${MOUTH}" stroke-width="0.5" fill="none"/>` : `
         <path d="M13 17.4 Q16 22.8 19 17.4 Q16 18.6 13 17.4 Z" fill="${kind.colour}"/>
         <path d="M12.4 16.2 Q14.2 15 16 16.2 Q17.8 15 19.6 16.2 Q17.8 17.2 16 16.6 Q14.2 17.2 12.4 16.2 Z" fill="${kind.colour}"/>`;
@@ -221,21 +232,22 @@ const beard = (kind: RaceDesign['beard'], sex: SpriteSex): string => {
 const eyes = (design: RaceDesign, female: boolean): string => {
     const rx = design.bigEyes ? 1.2 : 0.95;
     const ry = design.bigEyes ? 1.5 : 1.25;
+    const left = design.leftEye ?? design.eyes;
     if (design.dragon) {
-        return [13.4, 18.6].map(x => `
-            <ellipse cx="${x}" cy="12.4" rx="1.15" ry="1" fill="${design.eyes}"/>
+        return [13.4, 18.6].map((x, side) => `
+            <ellipse cx="${x}" cy="12.4" rx="1.15" ry="1" fill="${side === 1 ? left : design.eyes}"/>
             <ellipse cx="${x}" cy="12.4" rx="0.3" ry="0.9" fill="#1a1008"/>`).join('')
             + (female ? `<g stroke="#2a1608" stroke-width="0.4" stroke-linecap="round">
                 <line x1="12.3" y1="12" x2="11.7" y2="11.6"/><line x1="19.7" y1="12" x2="20.3" y2="11.6"/></g>` : '');
     }
     if (design.solidEyes) {
-        return [13.5, 18.5].map(x => `<ellipse cx="${x}" cy="12.9" rx="${rx}" ry="${ry}" fill="${design.eyes}"/>`).join('')
+        return [13.5, 18.5].map((x, side) => `<ellipse cx="${x}" cy="12.9" rx="${rx}" ry="${ry}" fill="${side === 1 ? left : design.eyes}"/>`).join('')
             + (female ? `<g stroke="#2a1018" stroke-width="0.4" stroke-linecap="round">
                 <line x1="12.65" y1="12.45" x2="12.1" y2="12.15"/><line x1="19.35" y1="12.45" x2="19.9" y2="12.15"/></g>` : '');
     }
     return `
         <ellipse cx="13.5" cy="12.9" rx="${rx}" ry="${ry}" fill="${design.eyes}"/>
-        <ellipse cx="18.5" cy="12.9" rx="${rx}" ry="${ry}" fill="${design.eyes}"/>
+        <ellipse cx="18.5" cy="12.9" rx="${rx}" ry="${ry}" fill="${left}"/>
         <circle cx="13.85" cy="12.4" r="0.38" fill="#ffffff"/>
         <circle cx="18.85" cy="12.4" r="0.38" fill="#ffffff"/>
         ${female ? `<g stroke="${design.eyes}" stroke-width="0.4" stroke-linecap="round">
@@ -244,7 +256,22 @@ const eyes = (design: RaceDesign, female: boolean): string => {
         </g>` : ''}`;
 };
 
-const horns = (colour: string, sex: SpriteSex): string => sex === 'female' ? `
+const horns = (colour: string, sex: SpriteSex, shape?: RaceDesign['hornShape']): string => {
+    switch (shape) {
+        case 'short': return `
+            <path d="M11.8 7.4 L10.8 4.4 L13.4 6.4 Z" fill="${colour}"/>
+            <path d="M20.2 7.4 L21.2 4.4 L18.6 6.4 Z" fill="${colour}"/>`;
+        case 'single': return `<path d="M14.9 6.6 L16 0.8 L17.1 6.6 Z" fill="${colour}"/>`;
+        case 'antlers': return `
+            <g stroke="${colour}" stroke-width="0.9" stroke-linecap="round" fill="none">
+                <path d="M12.4 6.8 Q9.6 5 9 1.2 M10.6 5 L7.4 4.2 M9.4 3 L11.2 1.2"/>
+                <path d="M19.6 6.8 Q22.4 5 23 1.2 M21.4 5 L24.6 4.2 M22.6 3 L20.8 1.2"/>
+            </g>`;
+        default: return raceHorns(colour, sex);
+    }
+};
+
+const raceHorns = (colour: string, sex: SpriteSex): string => sex === 'female' ? `
     <path d="M11.6 7.6 Q9.6 4.2 11.2 1.8 Q11 4.6 13.2 6.6 Z" fill="${colour}"/>
     <path d="M20.4 7.6 Q22.4 4.2 20.8 1.8 Q21 4.6 18.8 6.6 Z" fill="${colour}"/>` : `
     <path d="M11.4 8 Q7.4 6.4 8 2.4 Q9.6 4.8 13 6.4 Z" fill="${colour}"/>
@@ -261,8 +288,8 @@ const dragonHead = (design: RaceDesign, sex: SpriteSex): string => {
     const horn = female ? 0.9 : 1.3;
     return `
         <rect x="14.4" y="16.4" width="3.2" height="3.8" rx="0.8" fill="${shade}"/>
-        <path d="M10.4 9.6 Q${10.4 - horn * 3} ${7 - horn} ${12 - horn * 2.4} 1.8 Q${11.6} ${5.4} 13.4 7.4 Z" fill="${d.horns}"/>
-        <path d="M21.6 9.6 Q${21.6 + horn * 3} ${7 - horn} ${20 + horn * 2.4} 1.8 Q${20.4} ${5.4} 18.6 7.4 Z" fill="${d.horns}"/>
+        ${d.hornless ? '' : `<path d="M10.4 9.6 Q${10.4 - horn * 3} ${7 - horn} ${12 - horn * 2.4} 1.8 Q${11.6} ${5.4} 13.4 7.4 Z" fill="${d.horns}"/>`}
+        ${d.hornless ? '' : `<path d="M21.6 9.6 Q${21.6 + horn * 3} ${7 - horn} ${20 + horn * 2.4} 1.8 Q${20.4} ${5.4} 18.6 7.4 Z" fill="${d.horns}"/>`}
         <path d="M10 11.6 L${female ? 6.2 : 7.2} 12.6 L9.6 13.8 L${female ? 6.6 : 7.6} 15.4 L10.2 15.6 L${female ? 7.8 : 8.6} 17.6 L11.2 16.8 Z" fill="${shade}"/>
         <path d="M22 11.6 L${female ? 25.8 : 24.8} 12.6 L22.4 13.8 L${female ? 25.4 : 24.4} 15.4 L21.8 15.6 L${female ? 24.2 : 23.4} 17.6 L20.8 16.8 Z" fill="${shade}"/>
         <ellipse cx="16" cy="11.4" rx="6" ry="5.6" fill="${scales}"/>
@@ -287,6 +314,7 @@ const headFor = (design: RaceDesign, sex: SpriteSex): Partial<Record<LayerId, st
 
     const female = sex === 'female';
     const hair = design.hair[sex];
+    const mouth = design.mouth ?? MOUTH;
     const face = `
         <rect x="14.6" y="17.2" width="2.8" height="3" rx="0.8" fill="${design.shade}"/>
         ${ears(design.ears, design.skin, design.shade)}
@@ -295,18 +323,19 @@ const headFor = (design: RaceDesign, sex: SpriteSex): Partial<Record<LayerId, st
         ${female ? `
             <ellipse cx="12.3" cy="15.1" rx="1.15" ry="0.6" fill="${BLUSH}" opacity="0.5"/>
             <ellipse cx="19.7" cy="15.1" rx="1.15" ry="0.6" fill="${BLUSH}" opacity="0.5"/>
-            <path d="M15 16.6 Q16 17.3 17 16.6" stroke="${MOUTH}" stroke-width="0.6" fill="none" stroke-linecap="round"/>`
+            <path d="M15 16.6 Q16 17.3 17 16.6" stroke="${mouth}" stroke-width="0.6" fill="none" stroke-linecap="round"/>`
         : `
             <g stroke="${hair.colour || design.shade}" stroke-width="0.7" stroke-linecap="round">
                 <line x1="12.4" y1="11" x2="14.4" y2="10.8"/>
                 <line x1="17.6" y1="10.8" x2="19.6" y2="11"/>
             </g>
-            <path d="M15.1 16.7 Q16 17.1 16.9 16.7" stroke="${MOUTH}" stroke-width="0.6" fill="none" stroke-linecap="round"/>`}
+            <path d="M15.1 16.7 Q16 17.1 16.9 16.7" stroke="${mouth}" stroke-width="0.6" fill="none" stroke-linecap="round"/>`}
+        ${design.freckles ? FRECKLES : ''}
         ${design.tusks ? `
             <path d="M14 17.4 L14.3 15.6 L15 17.2 Z" fill="#f4ecd8"/>
             <path d="M18 17.4 L17.7 15.6 L17 17.2 Z" fill="#f4ecd8"/>` : ''}
         ${hairFront(hair.style, hair.colour, hair.shine)}
-        ${design.horns ? horns(design.horns, sex) : ''}
+        ${design.horns ? horns(design.horns, sex, design.hornShape) : ''}
         ${beard(design.beard, sex)}
     `;
     return {
@@ -372,8 +401,8 @@ const dragonFromBehind = (design: RaceDesign, sex: SpriteSex): string => {
         <path d="M10 11.6 L${female ? 6.2 : 7.2} 12.6 L9.6 13.8 L${female ? 6.6 : 7.6} 15.4 L10.2 15.6 Z" fill="${shade}"/>
         <path d="M22 11.6 L${female ? 25.8 : 24.8} 12.6 L22.4 13.8 L${female ? 25.4 : 24.4} 15.4 L21.8 15.6 Z" fill="${shade}"/>
         <ellipse cx="16" cy="11.6" rx="6" ry="5.8" fill="${scales}"/>
-        <path d="M10.4 9.6 Q${10.4 - horn * 3} ${7 - horn} ${12 - horn * 2.4} 1.8 Q11.6 5.4 13.4 7.4 Z" fill="${d.horns}"/>
-        <path d="M21.6 9.6 Q${21.6 + horn * 3} ${7 - horn} ${20 + horn * 2.4} 1.8 Q20.4 5.4 18.6 7.4 Z" fill="${d.horns}"/>
+        ${d.hornless ? '' : `<path d="M10.4 9.6 Q${10.4 - horn * 3} ${7 - horn} ${12 - horn * 2.4} 1.8 Q11.6 5.4 13.4 7.4 Z" fill="${d.horns}"/>`}
+        ${d.hornless ? '' : `<path d="M21.6 9.6 Q${21.6 + horn * 3} ${7 - horn} ${20 + horn * 2.4} 1.8 Q20.4 5.4 18.6 7.4 Z" fill="${d.horns}"/>`}
         <path d="M16 6 L15 7.6 L16 8.4 L15 10 L16 10.8 L15 12.4 L16 13.2 L15 14.8 L16 16.8 L17 14.8 L16 13.2 L17 12.4
                  L16 10.8 L17 10 L16 8.4 L17 7.6 Z" fill="${shade}"/>`;
 };
@@ -387,7 +416,7 @@ const headFromBehind = (design: RaceDesign, sex: SpriteSex): Partial<Record<Laye
             ${ears(design.ears, design.skin, design.shade)}
             <circle cx="16" cy="12.6" r="6.6" fill="${design.skin}"/>
             ${hairFromBehind(hair.style, hair.colour, hair.shine)}
-            ${design.horns ? horns(design.horns, sex) : ''}`,
+            ${design.horns ? horns(design.horns, sex, design.hornShape) : ''}`,
         hairBack: overTheBack(hair.style, hair.colour, hair.shine)
     };
 };
@@ -466,7 +495,7 @@ const dragonInProfile = (design: RaceDesign, sex: SpriteSex): string => {
     return `
         <rect x="15.2" y="16.4" width="3.2" height="3.8" rx="0.8" fill="${shade}"/>
         <path d="M18.6 12 L${female ? 23.4 : 22.6} 13 L19.4 14.2 L${female ? 23 : 22.2} 15.8 L18.6 16.4 Z" fill="${shade}"/>
-        <path d="M17.4 8 Q${female ? '20.6 4.4 24.4 3.6' : '21 3 25.6 2.2'} Q${female ? '21.4 6' : '21.6 5.6'} 19.4 9.4 Z" fill="${d.horns}"/>
+        ${d.hornless ? '' : `<path d="M17.4 8 Q${female ? '20.6 4.4 24.4 3.6' : '21 3 25.6 2.2'} Q${female ? '21.4 6' : '21.6 5.6'} 19.4 9.4 Z" fill="${d.horns}"/>`}
         <circle cx="16.4" cy="11.6" r="5.8" fill="${scales}"/>
         <path d="M12 9.8 L6.4 12.6 Q5.4 14.8 6.8 16.4 L12.8 17.8 Z" fill="${scales}"/>
         <path d="M6.8 16.4 L12.8 17.8 L13.8 15.6 Q10 16.2 6.4 15 Z" fill="${belly}"/>
@@ -476,13 +505,23 @@ const dragonInProfile = (design: RaceDesign, sex: SpriteSex): string => {
         <path d="M16.6 5.8 L18.4 5.4 L18.2 7 L20 7.2 L19.4 8.6 L21 9.4" stroke="${shade}" stroke-width="0.6" fill="none"/>`;
 };
 
+const hornInProfile = (colour: string, female: boolean, shape: RaceDesign['hornShape']): string => {
+    switch (shape) {
+        case 'short': return `<path d="M14.4 6.4 L15.8 3.4 L16.8 6.8 Z" fill="${colour}"/>`;
+        case 'single': return `<path d="M11 7.4 L8.4 2.4 L12.8 6 Z" fill="${colour}"/>`;
+        case 'antlers': return `<path d="M15.4 6.6 Q17.2 4 17 0.8 M16.8 4 L19.8 2.8 M17 2.6 L15 1.2" stroke="${colour}" stroke-width="0.9"
+            stroke-linecap="round" fill="none"/>`;
+        default: return `<path d="${female ? 'M14.6 6.2 Q17.4 2.6 20.6 2.8 Q17.6 4.2 16.6 7 Z' : 'M14.2 6.4 Q17.6 1.6 22 2.4 Q17.8 4 16.8 7.4 Z'}" fill="${colour}"/>`;
+    }
+};
+
 const headInProfile = (design: RaceDesign, sex: SpriteSex): Partial<Record<LayerId, string>> => {
     const female = sex === 'female';
     if (design.dragon) return { head: dragonInProfile(design, sex), eyes: eyeInProfile(design, female) };
     const hair = design.hair[sex];
     const longHair = hair.style === 'long' || hair.style === 'bob';
     const ear = earInProfile(design.ears, design.skin, design.shade);
-    const beard = design.beard && !female
+    const beard = design.beard && (!female || design.beard.anyone)
         ? design.beard.size === 'full'
             ? `<path d="M15.4 13.4 C16 18 15.4 22.4 12.6 24.6 C10.4 22.4 9.4 19 9.6 16 Q12 17.4 14 15.6 Z" fill="${design.beard.colour}"/>
                <path d="M9.4 15.6 Q11 14.8 12.6 15.8 Q11 16.6 9.4 15.6 Z" fill="${design.beard.colour}"/>`
@@ -498,11 +537,11 @@ const headInProfile = (design: RaceDesign, sex: SpriteSex): Partial<Record<Layer
             <path d="M10.4 16 Q15 20.4 21 15.4 Q15 19.2 10.4 16 Z" fill="${design.shade}" opacity="0.45"/>
             ${female ? `<ellipse cx="12.4" cy="15.2" rx="1" ry="0.55" fill="${BLUSH}" opacity="0.5"/>`
                 : `<line x1="10.6" y1="11" x2="12.6" y2="10.8" stroke="${hair.colour || design.shade}" stroke-width="0.7" stroke-linecap="round"/>`}
-            <path d="M9.8 16.6 Q10.6 17 11.4 16.6" stroke="${MOUTH}" stroke-width="0.55" fill="none" stroke-linecap="round"/>
+            <path d="M9.8 16.6 Q10.6 17 11.4 16.6" stroke="${design.mouth ?? MOUTH}" stroke-width="0.55" fill="none" stroke-linecap="round"/>
             ${design.tusks ? '<path d="M10.6 17.4 L10.9 15.6 L11.6 17.2 Z" fill="#f4ecd8"/>' : ''}
             ${longHair ? '' : ear}
             ${hairInProfile(hair.style, hair.colour, hair.shine)}
-            ${design.horns ? `<path d="${female ? 'M14.6 6.2 Q17.4 2.6 20.6 2.8 Q17.6 4.2 16.6 7 Z' : 'M14.2 6.4 Q17.6 1.6 22 2.4 Q17.8 4 16.8 7.4 Z'}" fill="${design.horns}"/>` : ''}
+            ${design.horns ? hornInProfile(design.horns, female, design.hornShape) : ''}
             ${beard}`,
         eyes: eyeInProfile(design, female)
     };

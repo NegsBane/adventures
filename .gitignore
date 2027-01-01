@@ -19,6 +19,7 @@ playtest-state.txt
 # The plan and the questions of the work going on
 /PLAN.md
 /blockers.md
+/char-cust-plan.md
 # Assistants' own settings, instructions and working files
 .claude/
 CLAUDE.md

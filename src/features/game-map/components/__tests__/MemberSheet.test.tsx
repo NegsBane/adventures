@@ -44,6 +44,31 @@ const renderSheet = (
     )
 });
 
+describe('MemberSheet, to the mirror', () => {
+    it('gives the stage to the mirror, saves the looks, and gives the stage back', () => {
+        const onMirror = jest.fn();
+        const onCharacterChange = jest.fn();
+        const me = bram();
+        const view = render(<MemberSheet member={me} party={[me]} items={items} onCharacterChange={onCharacterChange} onMirror={onMirror} onClose={jest.fn()} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Mirror…' }));
+        expect(onMirror).toHaveBeenLastCalledWith(true);
+        fireEvent.click(screen.getByRole('button', { name: 'Tall' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+        expect(onCharacterChange.mock.calls[0][0].appearance.set['body.height']).toBeGreaterThan(0);
+        expect(onMirror).toHaveBeenLastCalledWith(false);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Mirror…' }));
+        view.unmount();
+        expect(onMirror).toHaveBeenLastCalledWith(false);
+    });
+
+    it('is not for the middle of a fight', () => {
+        const me = bram();
+        render(<MemberSheet member={me} party={[me]} items={items} inCombat onCharacterChange={jest.fn()} onClose={jest.fn()} />);
+        expect((screen.getByRole('button', { name: 'Mirror…' }) as HTMLButtonElement).disabled).toBe(true);
+    });
+});
+
 /*
  * Asked for 2026-10-30: a slot offers what fits from **everybody's** pack, saying whose, and the
  * Meal and Drink lines open the meals and drinks in everybody's pack. What the others are

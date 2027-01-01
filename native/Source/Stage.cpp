@@ -23,6 +23,7 @@ using platform::GamepadButton;
 using platform::Key;
 
 namespace {
+constexpr f32 kPortraitLens = 0.45f; // radians from top to bottom, for looking at somebody
 constexpr StringView kSaddle = "saddle"; // what E is for beside a horse
 enum Button : u32 { Attack, Heavy, Block, Dodge, Jump, Crouch, Sprint, Cast, Use, Next, Before, Whistle, Sail, Thrust };
 constexpr f32 kHolds = 11.0f; // m from their post: so far those who defend a place go for a foe
@@ -152,6 +153,7 @@ void Stage::clearStage() {
         if (!a->wagon.isNull() && m_engine->world().alive(a->wagon)) m_engine->world().destroyRecursive(a->wagon);
     }
     m_actors.clear(), m_party.clear(), m_motions.clear(), m_roster.clear(), m_calm = 0.0f;
+    m_redress = 0, m_redressed = nullptr, forgetLooks();
     while (!m_spots.empty()) unspot(String(m_spots.back().id).view());
     m_wildlife.clear(), m_cover.clear();
     m_backdrop.clear(), m_place.clear(), m_land.clear();
@@ -162,7 +164,7 @@ void Stage::clearStage() {
     m_fray.frozen = !m_scripted; // whoever waits outside does not strike while nobody can see them
     m_left = 0, m_settled = 0; // the new place says at once how much of it is on its way
     if (m_scripted) NT_LOG_INFO("Stage", "Another place in frame %u", m_frame);
-    m_leader.room = 3.4f, m_portrait = false;
+    m_leader.room = 3.4f, m_portrait = false, m_portraitOf = {}, m_portraitNow = {};
 }
 
 void Stage::onStop(Engine&) {
@@ -361,6 +363,21 @@ void Stage::obey(StringView text) {
     } else if (what == "portrait") { // somebody to look at, as when a character is made: nobody steers them
         m_portrait = m["on"].asBool(true), m_portraitTurn = number(m, "turn", m_portraitTurn), m_portraitFar = number(m, "far", m_portraitFar);
         if (m["angle"].isNumber()) m_portraitAngle = number(m, "angle", 0);
+        m_portraitOf = String(m["of"].asString()), m_portraitZoom = clamp(number(m, "zoom", 1.0f), 0.3f, 4.0f), m_portraitTilt = clamp(number(m, "tilt", 0.0f), -1.2f, 1.2f);
+    } else if (what == "catalog") { // what this game turns off and adds, before anybody comes (the engine's Customization)
+        String own;
+        JsonWriter writer(own);
+        writeJson(writer, m["own"]);
+        m_wardrobe.extend(own.view());
+    } else if (what == "redress") { // somebody changes where they stand: clothes, face or body
+        Actor* const a = find(m["id"].asString());
+        if (!a || !a->look || !a->look->folk) return;
+        Look& look = *a->look;
+        look.asFolk = {}, look.asFolk.detail = 2.0f;
+        readFolk(m["folk"], look.asFolk), configure(look, m["custom"]);
+        look.key = String(m["look"].asString());
+        make(look);
+        m_redress = static_cast<u32>(whole(m, "n")), m_redressed = &look;
     } else if (what == "act") { // for scripts: what a player would do
         m_scriptMove = {number(m, "x", 0), number(m, "y", 0)}, m_scriptLook = {number(m, "turn", 0), number(m, "tilt", 0)};
         m_scriptAttack = m["attack"].asBool(), m_high = m["high"].asBool(m_high);
@@ -584,24 +601,49 @@ void Stage::chunk(const JsonValue& m) {
 
 // --- Who is there --------------------------------------------------------------------------------------------------------------------
 
-Stage::Look& Stage::lookOf(const JsonValue& m) {
+Stage::Look& Stage::lookOf(const JsonValue& m, bool ofParty) {
     const StringView key = m["look"].asString();
-    const u32 version = m["crowd"].isNumber() ? static_cast<u32>(whole(m, "crowd")) % 4 : 0u;
+    const JsonValue& custom = m["custom"];
+    const u32 version = m["crowd"].isNumber() && !custom.isObject() ? static_cast<u32>(whole(m, "crowd")) % 4 : 0u; // somebody in particular looks like nobody else
     for (UniquePtr<Look>& look : m_looks) {
-        if (look->key == key && look->version == version) return *look;
+        if (look->key == key && look->version == version) return look->used = ++m_looksUsed, *look;
     }
     m_looks.push(makeUnique<Look>());
     Look& look = *m_looks.back();
-    look.key = String(key), look.version = version, look.folk = !m["creature"].isObject();
+    look.key = String(key), look.version = version, look.folk = !m["creature"].isObject(), look.used = ++m_looksUsed;
     look.asFolk.detail = 1.25f, look.asCreature.detail = 1.35f; // coarser than in films: there are many
     if (look.folk) readFolk(m["folk"], look.asFolk);
     else readCreature(m["creature"], look.asCreature);
+    configure(look, custom);
+    // How finely skin and hair are made: the party is always near, and the others are seen from some steps away
+    if (!look.config.empty()) look.asFolk.detail = ofParty ? 2.0f : 1.0f;
     return look;
 }
 
+void Stage::configure(Look& look, const JsonValue& custom) {
+    look.config = {}, look.seed = static_cast<u32>(custom["seed"].asInt());
+    if (!custom.isObject() || !look.folk) return;
+    JsonWriter writer(look.config);
+    writeJson(writer, custom);
+}
+
+// The bodies of a place stay for the next one, where many of them are wanted again; but not those of everybody who was ever met
+void Stage::forgetLooks() {
+    constexpr u32 kKept = 48;
+    while (m_looks.size() > kKept) {
+        u32 oldest = 0;
+        for (u32 i = 1; i < m_looks.size(); ++i) {
+            if (m_looks[i]->used < m_looks[oldest]->used) oldest = i;
+        }
+        m_wardrobe.release(m_looks[oldest]->person), m_wardrobe.forget(&m_looks[oldest]->creature);
+        m_looks.removeAt(oldest);
+    }
+}
+
 void Stage::make(Look& look) {
-    const u32 luck = packs::models::mixLuck(static_cast<u32>(fnv1a64(look.key.cStr(), look.key.size())), look.version);
-    if (look.folk) m_wardrobe.dress(look.asFolk, luck, look.person);
+    const u32 luck = look.config.empty() ? packs::models::mixLuck(static_cast<u32>(fnv1a64(look.key.cStr(), look.key.size())), look.version) : packs::models::mixLuck(look.seed, 0xC107);
+    if (look.folk && !look.config.empty()) m_wardrobe.dress(look.asFolk, luck, look.person, look.config.view());
+    else if (look.folk) m_wardrobe.dress(look.asFolk, luck, look.person);
     else m_wardrobe.dress(look.asCreature, luck, look.creature);
     look.made = true;
 }
@@ -736,12 +778,12 @@ void Stage::dress(Actor& actor, const JsonValue& m) {
 
 bool Stage::bring(const JsonValue& m, bool ofParty, Vec3 at, f32 yaw) {
     remove(m["id"].asString());
-    Look& look = lookOf(m);
+    Look& look = lookOf(m, ofParty);
     if (!look.made) make(look);
     m_actors.push(makeUnique<Actor>());
     Actor& actor = *m_actors.back();
     actor.id = String(m["id"].asString()), actor.look = &look;
-    f32 size = number(m, "size", 1.0f);
+    f32 size = look.folk && look.person.size > 0.0f ? look.person.size : number(m, "size", 1.0f); // whose body is their own knows it better
     // Under a ceiling nobody is larger than the room: a giant fills it, and does not stand in the rock from the chest up
     if (m_where == Where::Place && (m_place.plan().inside || m_place.roofed(at))) {
         const f32 high = (look.folk ? 1.9f * look.asFolk.height : look.creature.rig.height) * size;
@@ -1207,7 +1249,14 @@ void Stage::onUpdate(Engine& engine, f64 delta) {
         m_waiting.resize(m_waiting.size() - done);
     }
 
+    // What the wind does to hair and tails: a breeze outside that comes and goes, more of it at sea, none under a roof
+    m_breeze += dt;
+    const f32 blows = m_where == Where::Place && m_place.plan().inside ? 0.0f : (m_voyage.sails() ? 4.0f : 1.4f) * (0.7f + 0.3f * sin(m_breeze * 0.7f) + 0.25f * sin(m_breeze * 1.9f));
+    for (const UniquePtr<Actor>& a : m_actors) {
+        if (a->human()) a->fighter.person.wind = Vec3{0.8f, 0.0f, 0.6f} * blows;
+    }
     m_wardrobe.update();
+    if (m_redressed && m_wardrobe.waiting() == 0) say("{\"say\":\"dressed\",\"n\":%u}", m_redress), m_redressed = nullptr;
     // A weapon whose file has come is in the hand from now on
     if (m_armory.update()) {
         for (UniquePtr<Actor>& a : m_actors) {
@@ -1343,10 +1392,43 @@ void Stage::follow(f32 dt) {
     if (m_portrait) { // before them, far enough for all of them to be in the picture, and slowly around
         m_portraitAngle += m_portraitTurn * dt;
         const FrayMember& who = *leading();
+        if (who.fighter) who.fighter->person.atEase = true;
         const Vec3 ahead = who.facing();
-        const Quat around = Quat::fromAxisAngle({0, 1, 0}, atan2(ahead.x, ahead.z) + m_portraitAngle);
+        m_portraitSeen = m_portraitNow.y > 0.0f ? m_portraitSeen + wrapAngle(m_portraitAngle - m_portraitSeen) * (1.0f - exp(-14.0f * dt)) : m_portraitAngle;
+        const Quat around = Quat::fromAxisAngle({0, 1, 0}, atan2(ahead.x, ahead.z) + m_portraitSeen);
         eye.value = Transform{who.feet() + Vec3{0, 0.45f * who.tall(), 0} + around.rotate({0, 0, m_portraitFar * who.tall()}), around, Vec3{1.0f}};
+        if (!m_portraitOf.empty()) lookAtPart(eye.value, who, dt);
     }
+    // From further away and enlarged: a face from very near has a nose that is too large
+    CameraView& lens = *m_engine->world().getMut<CameraView>(m_eye);
+    const bool looks = m_portrait && !m_portraitOf.empty();
+    if (looks) m_engine->seeThrough({}, 0.0f); // in play whoever is that near to the camera is not drawn; here they are what it is for
+    lens.lens.fovY = looks ? kPortraitLens : render::Camera{}.fovY, lens.lens.nearPlane = looks ? 0.03f : render::Camera{}.nearPlane;
+}
+
+// One part of somebody, so that it fills the picture: a creator looks at what is being changed
+void Stage::lookAtPart(Transform& eye, const FrayMember& who, f32 dt) {
+    struct Part {
+        const char* name;
+        f32 middle, tall; // shares of the body from the feet to the neck; or, with `head`, of the head from the neck up
+        bool head;
+    };
+    static constexpr Part kParts[] = {{"body", 0.60f, 1.45f, false}, {"back", 0.60f, 1.45f, false}, {"upper", 0.92f, 0.72f, false}, {"arms", 0.70f, 0.80f, false}, {"lower", 0.32f, 0.78f, false}, {"feet", 0.06f, 0.28f, false},
+                                      {"head", 0.55f, 2.1f, true}, {"side", 0.55f, 1.9f, true}, {"face", 0.46f, 1.45f, true}, {"eyes", 0.49f, 0.62f, true}, {"mouth", 0.24f, 0.62f, true}};
+    const Part* part = &kParts[0];
+    for (const Part& one : kParts) {
+        if (m_portraitOf == one.name) part = &one;
+    }
+    f32 neck = 0.86f * who.tall();
+    if (who.fighter && who.fighter->person.joints().size() > characters::kHead) neck = who.fighter->person.joints()[characters::kHead].translation.y * who.fighter->person.size();
+    const f32 head = max(who.tall() - neck, 0.05f);
+    const Vec3 wanted{part->head ? neck + part->middle * head : part->middle * neck, (part->head ? part->tall * head : part->tall * neck) / m_portraitZoom, m_portraitTilt};
+    m_portraitNow = m_portraitNow.y > 0.0f ? lerp(wanted, m_portraitNow, exp(-7.0f * dt)) : wanted;
+    const f32 far = m_portraitNow.y * 0.5f / tan(kPortraitLens * 0.5f);
+    const Quat turned = eye.rotation * Quat::fromAxisAngle({1, 0, 0}, -m_portraitNow.z);
+    // A head is as deep as it is high: near things are seen from before its face, and not from its middle
+    eye = Transform{who.feet() + Vec3{0, m_portraitNow.x, 0} + turned.rotate({0, 0, far + 0.7f * head}), turned, Vec3{1.0f}};
+    eye.translation.y = max(eye.translation.y, who.feet().y + 0.05f); // not from under the ground
 }
 
 void Stage::onUi(Engine& engine, ui::Context& ui) {

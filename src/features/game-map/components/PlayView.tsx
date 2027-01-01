@@ -322,6 +322,8 @@ interface PlayViewProps {
     siege?: Siege | null;
     /** The place is played live, in three dimensions (`features/live-world`): no turns, no grid. */
     live?: boolean;
+    /** The stage is needed elsewhere for a while (the mirror): the live place is taken down, and set up again after it. */
+    away?: boolean;
     /** The spell each member throws in the live world, by character, and choosing one. */
     chosenSpells?: Record<string, string>;
     onChooseSpell?: (characterId: string, spellId: string) => void;
@@ -485,6 +487,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
     town,
     siege,
     live = false,
+    away = false,
     chosenSpells = NO_SPELLS,
     onChooseSpell,
     townClock,
@@ -2226,7 +2229,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                         Your companions are acting…
                     </div>
                 )}
-                {live ? (
+                {live && away ? <div className="live-world" /> : live ? (
                     <LivePlace
                         play={play}
                         map={play.map}

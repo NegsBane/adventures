@@ -12,6 +12,7 @@
  */
 
 import { AVATARS } from '../../character-builder/data/Avatars';
+import { soundAppearance } from '../../character-builder/utils/Looks';
 import { Backup, BackupError, Shelf, ShelfName, SHELVES, Stored } from './Format';
 import { isSettingKey } from './Vault';
 
@@ -119,6 +120,11 @@ const makeHarmless = (value: unknown): void => {
     if ('crest' in record) {
         const crest = record.crest as { colour?: unknown; secondary?: unknown } | null | undefined;
         if (!crest || !COLOR.test(String(crest.colour)) || !COLOR.test(String(crest.secondary))) delete record.crest;
+    }
+    if ('appearance' in record) {
+        const sound = soundAppearance(record.appearance);
+        if (sound) record.appearance = sound;
+        else delete record.appearance;
     }
     Object.values(record).forEach(makeHarmless);
 };

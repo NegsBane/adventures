@@ -1,0 +1,981 @@
+/*
+ * Changing how somebody looks: the step of the creator and the mirror. The picture has half of the
+ * dialog; the controls beside it have their own head (chance, back, search, tabs) that stays, and a
+ * body that scrolls. On a narrow screen the picture is above, a third of the height.
+ */
+
+.character-creator-modal.looks-wide {
+    width: min(1480px, 97vw);
+    height: min(980px, 96vh);
+    height: min(980px, 96dvh);
+}
+
+.creator-body.looks-step {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.looks-step .creator-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0.9rem 0 0;
+    overflow: hidden;
+}
+
+.looks-step .creator-panel > .creator-step-title,
+.looks-step .creator-panel > .creator-step-lead,
+.looks-step .creator-panel > .creator-resumed {
+    margin-inline: 1.25rem;
+}
+
+.looks-step .creator-panel > .creator-step-lead {
+    max-width: none;
+    margin-bottom: 0.6rem;
+    font-size: 0.9rem;
+}
+
+/* The picture takes what height there is. */
+.looks-step .creator-preview {
+    min-height: 0;
+    padding: 0.75rem;
+    overflow: hidden;
+}
+
+.looks-step .creator-preview-figure,
+.looks-step .looks-preview,
+.looks-step .live-figure {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.looks-step .looks-preview {
+    gap: 0.4rem;
+}
+
+.looks-step .live-figure-picture,
+.looks-step .creator-preview-flat {
+    flex: 1;
+    min-height: 0;
+    aspect-ratio: auto;
+}
+
+.looks-step .creator-preview-words {
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+}
+
+.looks-step .creator-preview-kind {
+    margin: 0;
+}
+
+.looks-step .creator-cut {
+    margin-left: auto;
+}
+
+.looks-dressed {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    font-size: 0.88rem;
+    cursor: pointer;
+}
+
+/* --- The head: chance, back, search, tabs ----------------------------------------------------- */
+
+.looks {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.looks-head {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0 1.25rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.looks-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.looks-find input[type="search"] {
+    flex: 1 1 11rem;
+    min-width: 0;
+}
+
+.looks-find label {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.looks input[type="search"],
+.looks input[type="text"],
+.looks textarea,
+.looks-select {
+    padding: 0.35rem 0.55rem;
+    border: 1px solid var(--color-border-light);
+    border-radius: 6px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 0.9rem;
+}
+
+.looks textarea {
+    width: 100%;
+    resize: vertical;
+    font-family: ui-monospace, monospace;
+    font-size: 0.8rem;
+}
+
+.looks-button {
+    padding: 0.32rem 0.75rem;
+    border: 1px solid var(--color-border-light);
+    border-radius: 6px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: 0.88rem;
+    cursor: pointer;
+}
+
+.looks-button.small {
+    padding: 0.2rem 0.6rem;
+    font-size: 0.8rem;
+}
+
+.looks-button:hover:not(:disabled) {
+    border-color: var(--color-primary);
+}
+
+.looks-button.main {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-text-on-primary);
+    font-weight: 600;
+}
+
+.looks-button.main:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+}
+
+.looks-button.danger {
+    border-color: var(--color-error);
+    color: var(--color-error);
+}
+
+.looks-more {
+    display: none;
+}
+
+.looks-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.1rem;
+}
+
+.looks-tab {
+    flex: none;
+    position: relative;
+    padding: 0.4rem 0.55rem;
+    border: none;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: var(--color-text-secondary);
+    font-size: 0.88rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.looks-tab:hover {
+    color: var(--color-text);
+}
+
+.looks-tab.active {
+    border-bottom-color: var(--color-primary);
+    color: var(--color-primary-text);
+}
+
+.looks-dot {
+    display: inline-block;
+    width: 0.4rem;
+    height: 0.4rem;
+    margin-left: 0.3rem;
+    border-radius: 50%;
+    background: var(--color-primary-text);
+    vertical-align: middle;
+}
+
+/* What a rule has changed besides, in one line that comes and goes. */
+.looks-news {
+    flex: none;
+    margin: 0;
+}
+
+.looks-news.said {
+    padding: 0.35rem 1.25rem;
+    background: var(--color-primary-bg);
+    font-size: 0.85rem;
+}
+
+/* --- The body: sections and rows --------------------------------------------------------------- */
+
+.looks-body {
+    flex: 1;
+    min-height: 0;
+    padding: 0.6rem 1.25rem 1.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.looks-tab-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    margin-bottom: 0.4rem;
+}
+
+.looks-tab-head .looks-hint {
+    flex: 1 1 12rem;
+}
+
+.looks-hint {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: 0.8rem;
+    font-weight: 400;
+    line-height: 1.35;
+}
+
+.looks-problem {
+    margin: 0;
+    color: var(--color-error);
+    font-size: 0.85rem;
+}
+
+.looks-section {
+    margin-bottom: 0.45rem;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-surface);
+}
+
+.looks-section-head {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding-right: 0.5rem;
+}
+
+.looks-section-head h4 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 0.95rem;
+}
+
+.looks-section-head h4 button {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.looks-arrow {
+    color: var(--color-text-secondary);
+    font-size: 0.8rem;
+}
+
+.looks-section.open .looks-arrow {
+    transform: rotate(90deg);
+}
+
+.looks-count {
+    padding: 0 0.45rem;
+    border-radius: 999px;
+    background: var(--color-primary-bg);
+    color: var(--color-primary-text);
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.looks-section-body {
+    padding: 0 0.75rem 0.6rem;
+}
+
+.looks-section-body > .looks-hint {
+    padding-bottom: 0.35rem;
+}
+
+.looks-row {
+    display: grid;
+    grid-template-columns: minmax(7rem, 10.5rem) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    padding: 0.3rem 0;
+}
+
+.looks-row + .looks-row {
+    border-top: 1px solid var(--color-border);
+}
+
+.looks-name {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.88rem;
+    line-height: 1.25;
+}
+
+.looks-row.changed > .looks-name {
+    font-weight: 600;
+}
+
+.looks-control {
+    min-width: 0;
+}
+
+/* Layers have rows of their own inside, and want the whole width. */
+.looks-row.kind-layers {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+}
+
+.looks-row.kind-layers > .looks-control {
+    grid-column: 1 / -1;
+    grid-row: 2;
+}
+
+.looks-row.presets {
+    grid-template-columns: minmax(5rem, 7rem) minmax(0, 1fr);
+}
+
+/* Beside many choices the name stands with the first ones. */
+.looks-row.kind-choice {
+    align-items: start;
+}
+
+.looks-row.kind-choice > .looks-name {
+    padding-top: 0.25rem;
+}
+
+.looks-row.missing {
+    opacity: 0.75;
+}
+
+.looks-where {
+    display: block;
+    margin: 0.7rem 0 0.1rem;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-primary-text);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.looks-where:hover {
+    text-decoration: underline;
+}
+
+/* --- What can be done with a row ----------------------------------------------------------------- */
+
+.looks-tools {
+    display: flex;
+    gap: 0.1rem;
+}
+
+.looks-tool {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--color-text-secondary);
+    font-size: 0.95rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.looks-tool:hover:not(:disabled) {
+    background: var(--color-primary-bg);
+    color: var(--color-text);
+}
+
+.looks-tool:disabled {
+    opacity: 0.3;
+}
+
+/* Nothing to put back: the place stays, the sign goes. */
+.looks-tool.back:disabled {
+    visibility: hidden;
+}
+
+.looks-row .looks-tool.lock:not(.on) {
+    opacity: 0;
+}
+
+.looks-row:hover .looks-tool.lock,
+.looks-row:focus-within .looks-tool.lock,
+.looks-tool.lock.on {
+    opacity: 1;
+}
+
+.looks-tool.lock.on {
+    color: var(--color-primary-text);
+}
+
+@media (hover: none) {
+    .looks-row .looks-tool.lock:not(.on) {
+        opacity: 0.45;
+    }
+}
+
+/* --- The controls ---------------------------------------------------------------------------------- */
+
+.looks-slider {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 4.2rem;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.looks-slider-line {
+    position: relative;
+    display: block;
+}
+
+/* A small mark where the usual is. The knob is 16 pixels wide and stops half of that before the ends. */
+.looks-slider-line::before {
+    content: '';
+    position: absolute;
+    top: 0.1rem;
+    left: calc(8px + (100% - 16px) * var(--usual));
+    width: 2px;
+    height: 1.3rem;
+    transform: translateX(-1px);
+    border-radius: 1px;
+    background: var(--color-border-light);
+}
+
+.looks-slider input[type="range"] {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 1.5rem;
+    margin: 0;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+    touch-action: pan-y;
+}
+
+.looks-ends {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: -0.2rem;
+    color: var(--color-text-secondary);
+    font-size: 0.7rem;
+    line-height: 1.2;
+}
+
+.looks-value {
+    overflow: hidden;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+    text-align: right;
+}
+
+.looks-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+}
+
+.looks-pills.many {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+}
+
+.looks-pill {
+    position: relative;
+    padding: 0.22rem 0.65rem;
+    border: 1px solid var(--color-border-light);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: 0.83rem;
+    line-height: 1.35;
+    text-align: center;
+    cursor: pointer;
+}
+
+.looks-pills.many .looks-pill {
+    border-radius: 6px;
+}
+
+.looks-pill:hover {
+    border-color: var(--color-primary);
+}
+
+.looks-pill.selected {
+    border-color: var(--color-primary);
+    background: var(--color-primary-bg);
+    color: var(--color-primary-text);
+    font-weight: 600;
+}
+
+.looks-select {
+    max-width: 100%;
+}
+
+.looks-color {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.6rem;
+}
+
+.looks-color-own {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.looks-color-own input[type="color"] {
+    width: 2.2rem;
+    height: 1.9rem;
+    padding: 0.1rem;
+    border: 1px solid var(--color-border-light);
+    border-radius: 6px;
+    background: var(--color-surface);
+    cursor: pointer;
+}
+
+.looks .looks-color-own input[type="text"] {
+    width: 5.6rem;
+    padding: 0.25rem 0.4rem;
+    font-family: ui-monospace, monospace;
+    font-size: 0.8rem;
+}
+
+.looks-color-own input[aria-invalid="true"] {
+    border-color: var(--color-warning);
+}
+
+.looks-swatches {
+    display: flex;
+    flex: 1 1 12rem;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.looks-swatch {
+    width: 1.45rem;
+    height: 1.45rem;
+    padding: 0;
+    border: 1px solid var(--color-border-light);
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.looks-swatch.selected {
+    outline: 2px solid var(--color-primary-text);
+    outline-offset: 2px;
+}
+
+.looks-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.looks-switch input {
+    width: 1.05rem;
+    height: 1.05rem;
+    accent-color: var(--color-primary);
+}
+
+/* --- Marks over each other --------------------------------------------------------------------------- */
+
+.looks-layers {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+}
+
+.looks-layers ol {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.looks-layers li {
+    margin-bottom: 0.3rem;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+}
+
+.looks-layers li.open {
+    border-color: var(--color-primary);
+}
+
+.looks-layer-head {
+    display: flex;
+    align-items: center;
+    gap: 0.1rem;
+    padding-right: 0.25rem;
+}
+
+.looks-layer-name {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.4rem 0.6rem;
+    border: none;
+    background: none;
+    color: var(--color-text);
+    font-size: 0.88rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.looks-layer-dot {
+    flex: none;
+    width: 0.8rem;
+    height: 0.8rem;
+    border: 1px solid var(--color-border-light);
+    border-radius: 50%;
+}
+
+.looks-layer-fields {
+    display: block;
+    padding: 0.1rem 0.6rem 0.5rem;
+}
+
+.looks-field {
+    display: grid;
+    grid-template-columns: minmax(5.5rem, 8rem) minmax(0, 1fr);
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    padding: 0.2rem 0;
+}
+
+.looks-picture {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+/* Squares behind it, so that what is clear in it can be told from white. */
+.looks-picture img {
+    width: 3.5rem;
+    height: 3.5rem;
+    border: 1px solid var(--color-border-light);
+    border-radius: 6px;
+    background: repeating-conic-gradient(#b8b8b8 0 25%, #e8e8e8 0 50%) 0 0 / 14px 14px;
+    object-fit: contain;
+}
+
+/* --- Looks of one's own -------------------------------------------------------------------------------- */
+
+.looks-own {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.looks-own ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.looks-own li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0;
+}
+
+.looks-own li + li {
+    border-top: 1px solid var(--color-border);
+}
+
+.looks-own-name {
+    display: flex;
+    flex: 1 1 9rem;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.5rem;
+    padding: 0.3rem 0.4rem;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--color-text);
+    font-size: 0.9rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.looks-own-name:hover {
+    background: var(--color-primary-bg);
+}
+
+.looks-own-name span {
+    color: var(--color-text-secondary);
+    font-size: 0.78rem;
+}
+
+.looks-own-form {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.looks-own-form input[type="text"] {
+    flex: 1 1 10rem;
+    min-width: 0;
+}
+
+/* --- Who goes by the keyboard has to see where they are --------------------------------------------------- */
+
+.looks button:focus-visible,
+.looks input:focus-visible,
+.looks select:focus-visible,
+.looks textarea:focus-visible,
+.looks-pill:focus-within,
+.looks-dressed:focus-within {
+    outline: 3px solid var(--color-info);
+    outline-offset: 1px;
+}
+
+/* The outline of a tab and of a section would be cut off by what is around them. */
+.looks .looks-tab:focus-visible,
+.looks .looks-section-head h4 button:focus-visible {
+    outline-offset: -3px;
+}
+
+/* --- A narrow screen: the picture above ------------------------------------------------------------------- */
+
+@media (max-width: 760px) {
+    .character-creator-modal.looks-wide {
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+    }
+
+    .creator-body.looks-step {
+        overflow: hidden;
+    }
+
+    /* Every line that is not a control is one less to change something with. */
+    .looks-wide .character-creator-header {
+        padding: 0.3rem 0.9rem;
+    }
+
+    .looks-wide .character-creator-header h2 {
+        font-size: 1.05rem;
+    }
+
+    .looks-wide .creator-steps {
+        padding: 0.2rem 0.5rem;
+        scrollbar-width: none;
+    }
+
+    .looks-wide .character-creator-actions {
+        padding: 0.4rem 0.75rem;
+    }
+
+    .looks-step .creator-panel > .creator-resumed {
+        display: none;
+    }
+
+    .looks-step .creator-panel {
+        flex: 1;
+        padding-top: 0.4rem;
+        overflow: hidden;
+    }
+
+    .looks-step .creator-panel > .creator-step-title,
+    .looks-step .creator-panel > .creator-step-lead,
+    .looks-step .looks-preview > .looks-hint {
+        display: none;
+    }
+
+    .looks-step .creator-preview {
+        position: relative;
+        flex: 0 0 32vh;
+        flex-basis: 32dvh;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.2rem;
+        padding: 0.35rem 0.5rem;
+    }
+
+    .looks-step .creator-preview-figure {
+        flex: 1;
+        width: 100%;
+    }
+
+    .looks-step .creator-preview-flat .creator-flat-figure,
+    .looks-step .live-figure-meanwhile .creator-flat-figure {
+        transform: scale(0.6);
+    }
+
+    .looks-step .creator-preview-words {
+        flex: none;
+    }
+
+    .looks-step .creator-preview-kind {
+        display: none;
+    }
+
+    /* Over the picture, where there is room for it. */
+    .looks-step .looks-dressed {
+        position: absolute;
+        top: 0.7rem;
+        left: 0.9rem;
+        padding: 0.1rem 0.5rem;
+        border-radius: 999px;
+        background: var(--color-hud);
+        font-size: 0.78rem;
+    }
+
+    .looks-head,
+    .looks-body {
+        padding-inline: 0.75rem;
+    }
+
+    .looks-news.said {
+        padding-inline: 0.75rem;
+    }
+
+    .looks-head .looks-bar:first-child {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    /* One row that is pushed to the side, as fingers do. */
+    .looks-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .looks-bar .looks-button {
+        flex: none;
+        padding-inline: 0.55rem;
+        font-size: 0.82rem;
+    }
+
+    .looks-find input[type="search"] {
+        flex-basis: 100%;
+    }
+
+    .looks-more {
+        display: block;
+    }
+
+    .looks-find:not(.open) {
+        display: none;
+    }
+
+    /* The name and what can be done on one line, the control below on the whole width. */
+    .looks-row:not(.presets) {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .looks-row:not(.presets) > .looks-control {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .looks-row.presets {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .looks-tab-head .looks-hint {
+        display: none;
+    }
+
+    .looks-slider input[type="range"] {
+        height: 2rem;
+    }
+
+    .looks-slider-line::before {
+        top: 0.35rem;
+    }
+
+    .looks-pill {
+        padding-block: 0.4rem;
+    }
+
+    .looks-swatch {
+        width: 1.9rem;
+        height: 1.9rem;
+    }
+
+    .looks-tool {
+        width: 2.2rem;
+        height: 2.2rem;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .looks-arrow {
+        transition: transform 0.15s;
+    }
+}
+
+/* The sliders, lists and scroll bars that the browser draws: dark on a dark page. */
+:root[data-theme='dark'] .looks,
+:root[data-theme='dark'] .looks-dressed {
+    color-scheme: dark;
+}
+
+/* On a low screen the controls need the height more than the words over them do. */
+@media (max-height: 800px) {
+    .looks-step .creator-panel > .creator-step-lead {
+        display: none;
+    }
+}

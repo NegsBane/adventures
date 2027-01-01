@@ -18,6 +18,7 @@
  */
 
 import { Character } from '../../character-builder/types/Character';
+import { withOwnLooks } from '../../character-builder/utils/Appearances';
 import { CharacterStorage } from '../../character-builder/utils/CharacterStorage';
 import { advanceToLevel } from '../../character-builder/utils/ExperienceSystem';
 import { RACES } from '../../character-builder/data/Races';
@@ -129,6 +130,7 @@ export const recruitFor = (base: Base, visitorId: string): Character => {
         personName(rng.derive('name'), COMPANION_NAMES), 'ai', race.id, characterClass.id, profession.id, background.id, 'companion_default'
     );
     made.sex = sexOfName(made.name);
+    withOwnLooks(made, rng);
     advanceToLevel(made, Math.max(1, levelOf(base).level));
     withBestWeapon(made);
     /* The skill they lean to, theirs or newly: a few levels over what they had. */

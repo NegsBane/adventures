@@ -184,7 +184,7 @@ src/
 │   ├── game-map/         # The game: travel, maps, combat, turns
 │   ├── live-world/       # The 3D world: tells the engine what is there, hears what happens
 │   ├── world/            # Chunked generation, biomes, weather, danger
-│   ├── character-builder/  # The character domain, and the creator a new game uses
+│   ├── character-builder/  # The character domain, the creator a new game uses, and the mirror
 │   ├── items/
 │   ├── room-editor/        # `Room`, `RoomCell` and how a cell is drawn
 │   ├── party/
@@ -195,6 +195,7 @@ src/
 │   ├── lore/
 │   └── trade/
 ├── shared/               # Components, hooks and utils used across features
+│   └── customization/    # What can be changed about somebody's looks: copied from the engine (`npm run customization`)
 └── App.tsx
 native/                   # The 3D world itself, in C++
 public/world/             # ... built, as the page loads it

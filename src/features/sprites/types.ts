@@ -113,4 +113,6 @@ export interface RaceLook {
     heads: Record<SpriteSex, Record<View, Partial<Record<LayerId, string>>>>;
     /** Height and breadth against a human's, scaled from the feet. */
     build: { height: number; width: number };
+    /** Their skin, where it is their own: the hands belong to the body, and have to match the face (`Likeness.ts`). */
+    skin?: string;
 }

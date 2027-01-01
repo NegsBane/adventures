@@ -26,7 +26,7 @@
  * with the leader for the rest of the run.
  */
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Character, EquipmentSlot } from '../../character-builder/types/Character';
 import { Item, Price, formatPrice } from '../../items/types/Item';
 import { summariseItem } from '../../items/utils/Describe';
@@ -50,6 +50,8 @@ import { describeSpell, spellFacts } from '../../magic/utils/Describe';
 import { SKILLS } from '../../character-builder/types/Skills';
 import { useHoverTip } from '../../../shared/components/HoverTip/HoverTip';
 import { Attribute, attributeRules, baseJobsOf, nextPointGains, skillsOf } from '../utils/AttributeEffects';
+import { hasLooks, withSex } from '../../character-builder/utils/Appearances';
+import { Mirror } from '../../character-builder/components/looks/Mirror';
 import { calculateWeightLoad, getWeightLoadDisplay } from '../../character-builder/utils/WeightSystem';
 import { activeInjuries, scars, tallyScars } from '../../character-builder/utils/Injuries';
 import { canSwap, shootsNow } from '../../character-builder/utils/Hands';
@@ -131,6 +133,11 @@ interface MemberSheetProps {
     craftingStore?: { holder: Character; onChange: (holder: Character) => void };
     /** Writes how a piece of work went into the log, where it can still be read once this is closed. */
     onSay?: (text: string, succeeded: boolean) => void;
+    /**
+     * They have stepped to the mirror, or away from it. There is only one stage in the page: while the
+     * mirror shows them on it, the place around the party has to give it up (`GameMap`).
+     */
+    onMirror?: (open: boolean) => void;
 }
 
 const ATTRIBUTE_LABELS: Array<[keyof Character['attributes'], string]> = [
@@ -191,9 +198,19 @@ const TABS: Array<[Tab, string]> = [
 
 export const MemberSheet: React.FC<MemberSheetProps> = ({
     member, party, items, purse, onCharacterChange, onCoinFound, onClose, inCombat = false,
-    conveyances, onConveyance, trackedResource, onTrackResource, craftingStore, onSay
+    conveyances, onConveyance, trackedResource, onTrackResource, craftingStore, onSay, onMirror
 }) => {
     useEscape(onClose);
+    /** At the mirror, changing how they look. */
+    const [mirror, setMirror] = useState(false);
+    const stepTo = (open: boolean) => {
+        setMirror(open);
+        onMirror?.(open);
+    };
+    /* However the sheet is closed, the world around the party gets its stage back. */
+    const leaveMirror = useRef(onMirror);
+    leaveMirror.current = onMirror;
+    useEffect(() => () => leaveMirror.current?.(false), []);
     const [tab, setTab] = useState<Tab>('sheet');
     const [notice, setNotice] = useState<string | null>(null);
 
@@ -715,16 +732,29 @@ export const MemberSheet: React.FC<MemberSheetProps> = ({
                                         type="button"
                                         className={`member-figure-option${figureSexOf(member) === sex ? ' selected' : ''}`}
                                         aria-pressed={figureSexOf(member) === sex}
-                                        onClick={() => onCharacterChange({ ...member, sex })}
+                                        onClick={() => onCharacterChange(withSex(member, figureSexOf(member), sex))}
                                     >
                                         {sex === 'female' ? 'Female' : 'Male'}
                                     </button>
                                 ))}
+                                {hasLooks(member.race.id) && (
+                                    <button
+                                        type="button"
+                                        className="member-figure-option"
+                                        disabled={inCombat}
+                                        title={inCombat ? 'Not in the middle of a fight' : 'Change how they look: face, hair, body, tattoos and more'}
+                                        onClick={() => stepTo(true)}
+                                    >
+                                        Mirror…
+                                    </button>
+                                )}
                             </span>
                         )}
                     </div>
                     <Button variant="secondary" size="small" onClick={onClose}>Close</Button>
                 </header>
+
+                {mirror && <Mirror character={member} onSave={onCharacterChange} onClose={() => stepTo(false)} />}
 
                 <div className="context-tabs" role="tablist">
                     {TABS.map(([id, label]) => (

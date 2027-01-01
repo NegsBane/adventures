@@ -24,6 +24,7 @@
     "app": "vite build && electron .",
     "dist:win": "npm run build && electron-builder --win",
     "world": "node tools/world.cjs",
+    "customization": "node tools/customization.cjs",
     "build:web": "tsc && vite build --mode web && vite build --mode v1",
     "preview:web": "vite preview --mode web"
   },

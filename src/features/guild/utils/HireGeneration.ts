@@ -18,6 +18,7 @@
  */
 
 import { Character, LifeEvent } from '../../character-builder/types/Character';
+import { withOwnLooks } from '../../character-builder/utils/Appearances';
 import { CharacterStorage } from '../../character-builder/utils/CharacterStorage';
 import { advanceToLevel } from '../../character-builder/utils/ExperienceSystem';
 import { RACES } from '../../character-builder/data/Races';
@@ -108,6 +109,7 @@ export const generateHire = (rng: Rng, level = 1): HireOffer => {
 
     /* Who is on the books is who comes along: the roster is built anew at every look, and an id with it. */
     character.sex = sexOfName(character.name);
+    withOwnLooks(character, rng);
 
     /* Levelled properly, not labelled — see `advanceToLevel`. */
     advanceToLevel(character, level);

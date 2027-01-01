@@ -42,6 +42,9 @@ private:
         String key;
         u32 version = 0; // of a crowd: they are not all the same
         bool folk = true, made = false;
+        String config;   // of somebody with a body of their own (the engine's Customization), as JSON; empty: nobody in particular
+        u32 seed = 0;    // for them: chance has the same say whatever they change
+        u32 used = 0;    // when somebody last came with it: those that nobody has had for long go
         characters::FolkLook asFolk;
         characters::CreatureLook asCreature;
         characters::PersonKit person;
@@ -110,7 +113,8 @@ private:
     Vec3 aroundLeader(u32 index, f32 far);
     bool roomAt(Vec3 ground) const;
     bool seenFrom(Vec3 from, Vec3 ground) const;
-    Look& lookOf(const JsonValue& m);
+    Look& lookOf(const JsonValue& m, bool ofParty = false);
+    static void configure(Look& look, const JsonValue& custom);
     void make(Look& look);
     void unspot(StringView id);
 
@@ -281,6 +285,16 @@ private:
     Vec3 m_view{};               // not 0: the eye of a script, from the feet of the one who is led
     bool m_portrait = false;     // somebody to look at: the camera stands before the one who is led, and goes around them
     f32 m_portraitAngle = 0.0f, m_portraitTurn = 0.0f, m_portraitFar = 1.15f; // radians, 0 in front; a second; in their heights
+    // What of them is looked at. Goes over smoothly from one to the next: the middle, how much is seen, and from how high
+    String m_portraitOf;
+    f32 m_portraitZoom = 1.0f, m_portraitTilt = 0.0f, m_portraitSeen = 0.0f; // the last: the angle, as it follows
+    Vec3 m_portraitNow{}; // meters over the feet, meters from top to bottom, radians
+    void lookAtPart(Transform& eye, const characters::FrayMember& who, f32 dt);
+    u32 m_redress = 0; // the last change of clothes or body that was asked for, until it is seen
+    const Look* m_redressed = nullptr;
+    u32 m_looksUsed = 0;
+    f32 m_breeze = 0.0f; // seconds
+    void forgetLooks();
 };
 
 } // namespace adventures

@@ -3,7 +3,7 @@
  *
  * Two ways through, on one screen. Somebody who only wants to play takes a ready-made character,
  * or a surprise, looks them over and is done in three presses. Somebody who wants to tune goes
- * step by step: race, class, profession, background, each with what it means in play. Either
+ * step by step: race, looks, class, profession, background, each with what it means in play. Either
  * way the character is shown whole from the first moment, beside every step, as they will look in
  * the world; every step has an answer already, so *Next* never waits; and what was begun is still
  * there if the page is left (`utils/Creation.ts` has the reasons, and all of the logic).
@@ -25,6 +25,9 @@ import { Button, useEscape } from '../../../shared';
 import { useLiveWorld } from '../../live-world/hooks/useLiveWorld';
 import { CreatorPreview } from './CreatorPreview';
 import { CreatorStep } from './CreatorSteps';
+import { keepTabInside } from './looks/Focus';
+import { WHOLE } from './looks/Sight';
+import type { KeptEditor } from './looks/useLooks';
 import './CharacterCreator.css';
 
 interface CharacterCreatorProps {
@@ -38,7 +41,8 @@ const begun = (draft: Draft, step: number): boolean =>
 
 const nameOf = (list: Array<{ id: string; name: string }>, id: string): string => list.find(one => one.id === id)?.name ?? '';
 
-const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
+/** So long after the last change of their looks they are written down: a slider that is dragged changes them at every pixel. */
+const KEEP_AFTER = 400;
 
 export const CharacterCreator: React.FC<CharacterCreatorProps> = ({ onCharacterCreated, onClose }) => {
     const kept = useMemo(keptDraft, []);
@@ -58,19 +62,40 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({ onCharacterC
     const heading = useRef<HTMLHeadingElement>(null);
     const nameInput = useRef<HTMLInputElement>(null);
 
-    const { raceId, classId, professionId, backgroundId, sex } = draft;
-    /* Their body and gear: made anew only when one of these changes, not with every letter of the name. */
-    const body = useMemo(
+    const { raceId, classId, professionId, backgroundId, sex, appearance } = draft;
+    /* Who they are and their gear: made anew only when one of these changes, not with every letter of the name. */
+    const made = useMemo(
         () => characterOf({ ...draft, name: '' }),
         // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
-        [raceId, classId, professionId, backgroundId, sex]);
-    const summary = useMemo(() => summaryOf(body), [body]);
+        [raceId, classId, professionId, backgroundId]);
+    const summary = useMemo(() => summaryOf(made), [made]);
+    const body = useMemo(() => ({ ...made, sex, appearance }), [made, sex, appearance]);
+
+    /* While their looks are chosen: the editor, kept while other steps are open, and what the picture looks at. */
+    const looksKeeper = useRef<KeptEditor | null>(null);
+    const [sight, setSight] = useState(WHOLE);
+    const [undressed, setUndressed] = useState<boolean | null>(null);
+    const choosingLooks = STEPS[step].id === 'looks';
 
     /* What was begun is kept, wherever they leave it. */
+    const lastLooks = useRef(appearance);
+    const toKeep = useRef<(() => void) | null>(null);
     useEffect(() => {
-        if (begun(draft, step)) keepDraft({ draft, step });
-        else forgetDraft();
-    }, [draft, step]);
+        const keep = () => {
+            toKeep.current = null;
+            if (begun(draft, step)) keepDraft({ draft, step });
+            else forgetDraft();
+        };
+        if (lastLooks.current === appearance) {
+            keep();
+            return undefined;
+        }
+        lastLooks.current = appearance;
+        toKeep.current = keep;
+        const timer = setTimeout(keep, KEEP_AFTER);
+        return () => clearTimeout(timer);
+    }, [draft, step, appearance]);
+    useEffect(() => () => toKeep.current?.(), []);
 
     /* A new step is said to whoever cannot see it, and the keyboard starts at its top. */
     const first = useRef(true);
@@ -143,6 +168,7 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({ onCharacterC
         try {
             const character = characterOf(draft);
             await CharacterStorage.saveCharacter(character);
+            toKeep.current = null;
             forgetDraft();
             onCharacterCreated(character);
             onClose();
@@ -155,20 +181,13 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({ onCharacterC
 
     /* Escape closes; Tab stays inside the dialog. */
     useEscape(onClose);
-    const onKeyDown = (event: React.KeyboardEvent) => {
-        if (event.key !== 'Tab' || !modal.current) return;
-        const stops = [...modal.current.querySelectorAll<HTMLElement>(FOCUSABLE)]
-            .filter(one => !one.closest('[inert]') && (one.offsetParent !== null || one === document.activeElement));
-        if (stops.length === 0) return;
-        const at = stops.indexOf(document.activeElement as HTMLElement);
-        if (event.shiftKey && at <= 0) event.preventDefault(), stops[stops.length - 1].focus();
-        else if (!event.shiftKey && at === stops.length - 1) event.preventDefault(), stops[0].focus();
-    };
+    const onKeyDown = (event: React.KeyboardEvent) => keepTabInside(event, modal.current);
 
     /** What each step holds now, under its name in the row of steps. */
     const held: Record<StepId, string> = {
         start: draft.name.trim(),
         race: nameOf(RACES, raceId),
+        looks: Object.keys(appearance.set).length > 0 ? 'Their own' : 'Usual',
         class: nameOf(CLASSES, classId),
         profession: nameOf(PROFESSIONS, professionId),
         background: nameOf(BACKGROUNDS, backgroundId),
@@ -178,7 +197,7 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({ onCharacterC
 
     return (
         <div className="character-creator-overlay" onKeyDown={onKeyDown}>
-            <div className="character-creator-modal" role="dialog" aria-modal="true" aria-labelledby="creator-title" tabIndex={-1} ref={modal}>
+            <div className={`character-creator-modal${choosingLooks ? ' looks-wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby="creator-title" tabIndex={-1} ref={modal}>
                 <div className="character-creator-header">
                     <h2 id="creator-title">Create your character</h2>
                     <button type="button" className="close-button" onClick={onClose} aria-label="Close" title="Close. What you have begun is kept.">✕</button>
@@ -202,7 +221,7 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({ onCharacterC
                 </nav>
                 <p className="creator-hidden" role="status">Step {step + 1} of {STEPS.length}: {now.label}</p>
 
-                <div className="creator-body">
+                <div className={`creator-body${choosingLooks ? ' looks-step' : ''}`}>
                     <section className="creator-panel" aria-label={now.label}>
                         {resumed && (
                             <p className="creator-note creator-resumed">
@@ -214,10 +233,12 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({ onCharacterC
                             step={now.id} draft={draft} summary={summary} problem={problem} nameNote={nameNote}
                             headingRef={heading} nameRef={nameInput}
                             onChoose={change} onSuggest={suggest} onReadyMade={takeReadyMade} onSurprise={takeSurprise} onGo={goTo}
+                            looksKeeper={looksKeeper} onSight={setSight}
                         />
                     </section>
 
-                    <CreatorPreview body={body} name={draft.name} summary={summary} sex={sex} live={live} onSex={cut => change({ sex: cut })} />
+                    <CreatorPreview body={body} name={draft.name} summary={summary} sex={sex} live={live} onSex={cut => change({ sex: cut })}
+                        looks={choosingLooks ? { sight, undressed, onUndressed: setUndressed } : undefined} />
                 </div>
 
                 <div className="character-creator-actions">

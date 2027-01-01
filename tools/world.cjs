@@ -11,10 +11,14 @@
 const { execFileSync } = require('node:child_process');
 const { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } = require('node:fs');
 const { join } = require('node:path');
+const { copyCustomization } = require('./customization.cjs');
 
 const PRESET = 'web-shipping';
 const native = join(__dirname, '..', 'native');
 const target = join(__dirname, '..', 'public', 'world');
+
+/* What can be changed about people is known to the world and to the screens: both from the same day. */
+copyCustomization();
 
 if (!process.argv.includes('--copy')) {
     const cmake = (...args) => execFileSync('cmake', args, { cwd: native, stdio: 'inherit' });

@@ -13,6 +13,7 @@
 
 import { Position, Room, PlacementType } from '../../room-editor/types/Room';
 import { Character, CharacterClass, Race } from '../../character-builder/types/Character';
+import { withOwnLooks } from '../../character-builder/utils/Appearances';
 import { CharacterStorage } from '../../character-builder/utils/CharacterStorage';
 import { advanceToLevel } from '../../character-builder/utils/ExperienceSystem';
 import { pickByThreat } from '../../world/utils/Threat';
@@ -148,6 +149,7 @@ export const createCompanion = (rng: Rng, level = 1): Character => {
 
     /* What their name says, and not what falls out of an id that is made anew each time (`figureSexOf`). */
     companion.sex = sexOfName(companion.name);
+    withOwnLooks(companion, rng);
 
     /* Levelled properly, not labelled — see `advanceToLevel`. */
     advanceToLevel(companion, level);

@@ -8,6 +8,9 @@
 
 import { Item } from '../../items/types/Item';
 import { Character } from '../../character-builder/types/Character';
+import { traitsOf } from '../../character-builder/data/Customization';
+import { chanceLooks } from '../../character-builder/utils/Appearances';
+import { BodyConfig, bodyOf } from '../../character-builder/utils/Looks';
 import { handsOf } from '../../character-builder/utils/Hands';
 import { ClassDesign, Held } from '../../sprites/data/Bodies';
 import { dressFrom } from '../../sprites/data/Outfits';
@@ -48,9 +51,10 @@ const MODELS: Record<string, string> = {
 const FEATHERED = ['harpy', 'siren', 'tengu', 'valkyrie', 'gorgon'];
 
 /** A look under a key of its own, without what is not there. */
-const lookOf = (kind: 'folk' | 'creature', words: Words, size: number): Look => {
+const lookOf = (kind: 'folk' | 'creature', words: Words, size: number, custom?: BodyConfig): Look => {
     const said = Object.fromEntries(Object.entries(words).filter(([, value]) => value !== undefined && value !== false));
-    return { look: `${kind}-${hashSeed(JSON.stringify(said)).toString(36)}`, [kind]: said, size };
+    const key = custom ? JSON.stringify([said, custom]) : JSON.stringify(said);
+    return { look: `${kind}-${hashSeed(key).toString(36)}`, [kind]: said, ...(custom ? { custom: custom as unknown as Look['custom'] } : {}), size };
 };
 
 /** What the engine's suit of armor is made of, by the outfit of the flat drawings (`sprites/data/Outfits.ts`). */
@@ -76,6 +80,17 @@ const armsWith = (weapon: string, other: string | undefined, main: Item | undefi
     const pair = !other && isPair(main);
     const [model, otherModel] = [modelOf(main), pair ? modelOf(main) : other === 'tome' ? undefined : modelOf(off)];
     return { weapon, other: pair ? 'dagger' : other ?? 'none', ...(model ? { model } : {}), ...(otherModel ? { otherModel } : {}), ...colors };
+};
+
+/** What the engine's people are modeled as, in centimeters: size 1. */
+const MODELED = 180;
+
+/** How large somebody is. The body itself knows (`custom`); this is for ceilings and for the camera, before it is there. */
+const tallness = (character: Character, usual: number): number => {
+    const { species, sex, seed, set } = bodyOf(character);
+    const traits = traitsOf(species, sex, character.appearance ?? { v: 1, seed, set });
+    const cm = traits?.number('body.height');
+    return cm ? Math.round(cm / MODELED * 1000) / 1000 : usual;
 };
 
 /** Somebody of the party, or anybody else of a playable race: their race's body in what they wear. */
@@ -128,7 +143,7 @@ const personLook = (character: Character): { look: Look; arms: Arms } => {
         wears: wearsOf(worn)
     };
     return {
-        look: lookOf('folk', words, race.build.height),
+        look: lookOf('folk', words, tallness(character, race.build.height), bodyOf(character)),
         arms: armsWith(weaponWord(wear.held, main?.name), wear.offhand, main, wornItem(hands.off), { shield: colours.trim })
     };
 };
@@ -248,6 +263,38 @@ export const lookOfCharacter = (character: Character): { look: Look; arms?: Arms
     return personLook(character);
 };
 
+/** The drawn hairstyles as those of the catalog, where they have another name there. */
+const STYLES: Record<string, string> = { curly: 'curls' };
+
+/**
+ * The body of a townsperson: somebody by chance, by their name, with the skin, the hair and the
+ * beard that their portrait has. Worked out once for each name: a town asks for the same people
+ * again and again.
+ */
+const townBodies = new Map<string, BodyConfig>();
+const townBody = (person: { name: string; title?: string; role?: string }): BodyConfig => {
+    const { looks, sex, hair } = npcMakings(person);
+    const key = `${person.name}|${sex}|${looks.skin}|${looks.hair}|${hair}`;
+    const known = townBodies.get(key);
+    if (known) return known;
+    const seed = hashSeed(`body:${person.name}`) % 0x7fffffff;
+    const chance = chanceLooks({ raceId: 'human', sex }, seed);
+    const bearded = sex === 'male' && looks.beard;
+    const body: BodyConfig = {
+        v: 1, species: 'human', sex, seed,
+        set: {
+            ...chance.set,
+            'skin.tone': looks.skin,
+            'hair.color': looks.hair,
+            'hair.style': STYLES[hair] ?? hair,
+            'hair.beard': !bearded ? 'none' : hashSeed(`beard:${person.name}`) % 2 === 0 ? 'full' : 'short',
+            ...(bearded ? { 'hair.goatee': 'none' } : { 'hair.mustache': 'none', 'hair.goatee': 'none' })
+        }
+    };
+    townBodies.set(key, body);
+    return body;
+};
+
 /** A townsperson: the face of their portrait, in the clothes of their trade. */
 export const lookOfTownsperson = (person: { name: string; title?: string; role?: string }): { look: Look; arms: Arms } => {
     const { looks, sex, dress, hair } = npcMakings(person);
@@ -270,7 +317,7 @@ export const lookOfTownsperson = (person: { name: string; title?: string; role?:
         fists: dress.held !== 'none'
     };
     return {
-        look: lookOf('folk', words, 0.95 + (seed % 9) * 0.0125),
+        look: lookOf('folk', words, 0.95 + (seed % 9) * 0.0125, townBody(person)),
         arms: { weapon: weaponWord(dress.held), other: dress.offhand ?? 'none' }
     };
 };

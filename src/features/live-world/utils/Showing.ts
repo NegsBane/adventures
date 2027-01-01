@@ -47,16 +47,47 @@ export const showPlace = (): Order => {
     };
 };
 
+/** What of somebody the picture shows. The creator looks at what is being changed (the catalog's `focus`). */
+export type Part = 'body' | 'back' | 'upper' | 'arms' | 'lower' | 'feet' | 'head' | 'side' | 'face' | 'eyes' | 'mouth';
+
+export interface Sight {
+    part: Part;
+    /** 2 shows everything twice as large. */
+    zoom: number;
+    /** From how high it is seen, radians; under 0 from below. */
+    tilt: number;
+}
+
 /** The camera in front of them, going around at `turn` radians a second (`native/README.md`, `portrait`). */
-export const showCamera = (turn: number, angle?: number): Order =>
-    ({ do: 'portrait', on: true, turn, far: 1.3, ...(angle === undefined ? {} : { angle }) });
+export const showCamera = (turn: number, angle?: number, sight?: Sight): Order => ({
+    do: 'portrait', on: true, turn, far: 1.3,
+    ...(angle === undefined ? {} : { angle }),
+    ...(sight ? { of: sight.part, zoom: sight.zoom, tilt: sight.tilt } : {})
+});
 
 /** Back to the camera of the game. */
 export const showOver = (): Order => ({ do: 'portrait', on: false });
 
-/** The party of one: them, as they are dressed now. Told again, it changes them where they stand. */
-export const showParty = (character: Character): Order => {
+/** What of a look is only worn. */
+const WORN = ['suit', 'headgear', 'hat', 'hatTrim', 'legPlates', 'plates', 'handwear', 'hands', 'cape', 'wears', 'boots'];
+
+/**
+ * How they are shown. `undressed`: in their underclothes and with empty hands, to see what a slider does to
+ * the body. It is only for the picture: what they wear stays theirs.
+ */
+const shown = (character: Character, undressed: boolean): ReturnType<typeof lookOfCharacter> => {
     const { look, arms } = lookOfCharacter(character);
+    if (!undressed || !look.folk) return { look, arms };
+    const body = Object.fromEntries(Object.entries(look.folk).filter(([word]) => !WORN.includes(word)));
+    return {
+        look: { ...look, look: `${look.look}-bare`, folk: { ...body, garment: 'none', footwear: 'bare', undressed: true } },
+        arms: { weapon: 'fists', other: 'none' }
+    };
+};
+
+/** The party of one: them, as they are dressed now. Told again, it changes them where they stand. */
+export const showParty = (character: Character, undressed = false): Order => {
+    const { look, arms } = shown(character, undressed);
     const { size, ...body } = look;
     return {
         do: 'party',
@@ -65,5 +96,17 @@ export const showParty = (character: Character): Order => {
     };
 };
 
+/**
+ * They look different now, where they stand: a slider that is being dragged. The world answers `dressed` with the same number
+ * when it can be seen, and wants no other before that.
+ */
+export const showChange = (character: Character, n: number, undressed = false): Order => {
+    const { size, ...body } = shown(character, undressed).look;
+    return { do: 'redress', id: SHOWN, ...body, size, n };
+};
+
+/** What is in their hands: with something else in them they are put there anew. */
+export const armsKey = (character: Character, undressed = false): string => JSON.stringify(shown(character, undressed).arms);
+
 /** The same for the same body and gear: whether anything has to be told again. */
-export const showKey = (character: Character): string => JSON.stringify(lookOfCharacter(character));
+export const showKey = (character: Character, undressed = false): string => JSON.stringify(shown(character, undressed));

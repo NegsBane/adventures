@@ -410,6 +410,8 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
     /* ---- The live world: three dimensions, no turns (`features/live-world`) ---- */
     const { live, able: liveAble, settings: liveSettings, setSettings: setLiveSettings } = useLiveWorld();
     const beset = useBeset(live);
+    /* Somebody of the party looks into the mirror, on the one stage there is: the world around them waits, and is set up again after it. */
+    const [atMirror, setAtMirror] = useState(false);
     useEffect(() => { liveRoad.current = live; }, [live, liveRoad]);
     const [chosenSpells, setChosenSpells] = useRemembered<Record<string, string>>('adventures.live.spells', NO_SPELLS);
     const chooseSpell = useCallback((characterId: string, spellId: string) => {
@@ -1329,7 +1331,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
 
     const stage = session && world && onOverworld ? (
         <OverworldView
-            live={live && !partyDefeated ? (
+            live={live && !partyDefeated ? atMirror ? <div className="live-world" /> : (
                 <LiveLand
                     position={overworld.partyPosition}
                     members={members}
@@ -1453,6 +1455,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
 
             <PlayView
                 live={live}
+                away={atMirror}
                 chosenSpells={chosenSpells}
                 onChooseSpell={chooseSpell}
                 townClock={townStreet || baseYard
@@ -1782,6 +1785,7 @@ export const GameMap: React.FC<GameMapProps> = ({ onOpenHelp, startAtTitle = fal
                     onTrackResource={onOverworld ? setTrackedResource : undefined}
                     craftingStore={craftingStore ?? undefined}
                     onSay={(text, succeeded) => noteInLog(text, succeeded ? 'success' : 'info')}
+                    onMirror={setAtMirror}
                     onClose={() => setOpenMemberId(null)}
                 />
             )}

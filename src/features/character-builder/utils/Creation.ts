@@ -18,8 +18,14 @@
  * A class has a profession and a background that go with it (`Guidance.CLASS_GUIDES`): a ranger
  * who was a hunter from the woods. While the player has not picked their own, changing the class
  * brings these along, so the suggestion always suits. Once picked, a choice stays.
+ *
+ * ## The looks follow the race and the figure
+ *
+ * A draft has an appearance from the start: the usual one. What was changed about it is carried over
+ * when the race or the figure is changed (`Appearances.carriedOver`), as far as it means something there.
  */
 
+import { Appearance } from '../types/Appearance';
 import { Character, CharacterAttributes, Race } from '../types/Character';
 import { SKILLS } from '../types/Skills';
 import { RACES } from '../data/Races';
@@ -29,6 +35,7 @@ import { BACKGROUNDS } from '../data/Backgrounds';
 import { ATTRIBUTE_GUIDES, ATTRIBUTE_ORDER, CLASS_GUIDES } from '../data/Guidance';
 import { namesFor } from '../data/Names';
 import { READY_MADE, ReadyMade } from '../data/ReadyMade';
+import { carriedOver, chanceLooks, looksFor, usualLooks } from './Appearances';
 import { CharacterStorage } from './CharacterStorage';
 import { traitsFrom } from './Abilities';
 import { spellById } from '../../magic/data/Spellbook';
@@ -48,6 +55,8 @@ export interface Draft {
     backgroundId: string;
     /** The figure they are drawn as — `Character.sex`. */
     sex: FigureCut;
+    /** How they look, as far as it is not the usual of their race. */
+    appearance: Appearance;
     /** The player picked the profession themselves: it no longer follows the class. */
     ownProfession: boolean;
     /** The same, for the background. */
@@ -58,6 +67,7 @@ export interface Draft {
 export const STEPS = [
     { id: 'start', label: 'Start' },
     { id: 'race', label: 'Race' },
+    { id: 'looks', label: 'Appearance' },
     { id: 'class', label: 'Class' },
     { id: 'profession', label: 'Profession' },
     { id: 'background', label: 'Background' },
@@ -87,17 +97,19 @@ export const firstDraft = (): Draft => ({
     classId: CLASSES[0].id,
     ...suitedTo(CLASSES[0].id),
     sex: 'female',
+    appearance: usualLooks(),
     ownProfession: false,
     ownBackground: false
 });
 
-export type Choice = Partial<Pick<Draft, 'name' | 'raceId' | 'classId' | 'professionId' | 'backgroundId' | 'sex'>>;
+export type Choice = Partial<Pick<Draft, 'name' | 'raceId' | 'classId' | 'professionId' | 'backgroundId' | 'sex' | 'appearance'>>;
 
 /** A draft with something chosen. What was not chosen by hand follows the class. */
 export const choose = (draft: Draft, choice: Choice): Draft => {
     const next: Draft = { ...draft, ...choice };
     if (choice.professionId !== undefined) next.ownProfession = true;
     if (choice.backgroundId !== undefined) next.ownBackground = true;
+    if (!choice.appearance) next.appearance = carriedOver(draft.appearance, draft, next);
     if (choice.classId !== undefined && choice.classId !== draft.classId) {
         const suited = suitedTo(choice.classId);
         if (!next.ownProfession) next.professionId = suited.professionId;
@@ -112,13 +124,15 @@ export const soundDraft = (value: unknown): Draft | null => {
     const one = value as Partial<Draft>;
     if (!has(RACES, one.raceId) || !has(CLASSES, one.classId)
         || !has(PROFESSIONS, one.professionId) || !has(BACKGROUNDS, one.backgroundId)) return null;
+    const sex = one.sex === 'male' ? 'male' : 'female';
     return {
         name: typeof one.name === 'string' ? one.name.slice(0, NAME_LIMIT) : '',
         raceId: one.raceId,
         classId: one.classId,
         professionId: one.professionId,
         backgroundId: one.backgroundId,
-        sex: one.sex === 'male' ? 'male' : 'female',
+        sex,
+        appearance: looksFor({ raceId: one.raceId, sex }, one.appearance) ?? usualLooks(),
         ownProfession: one.ownProfession === true,
         ownBackground: one.ownBackground === true
     };
@@ -162,6 +176,8 @@ export const fromReadyMade = (made: ReadyMade, name: string, luck: number): Draf
     professionId: made.professionId,
     backgroundId: made.backgroundId,
     sex: made.sex,
+    /* Read like any others: the engine's catalog may have moved a limit since they were written. */
+    appearance: looksFor(made, made.looks) ?? usualLooks(made.looks.seed),
     ownProfession: false,
     ownBackground: false
 }, luck);
@@ -176,9 +192,10 @@ export const surprise = (roll: () => number, name = ''): Draft => {
     const pick = <T>(list: T[]): T => list[Math.min(list.length - 1, Math.floor(roll() * list.length))];
     const classId = pick(CLASSES).id;
     const suited = suitedTo(classId);
-    const draft: Draft = {
+    const raceId = pick(RACES).id;
+    const draft: Omit<Draft, 'appearance'> = {
         name,
-        raceId: pick(RACES).id,
+        raceId,
         classId,
         professionId: roll() < 2 / 3 ? suited.professionId : pick(PROFESSIONS).id,
         backgroundId: roll() < 2 / 3 ? suited.backgroundId : pick(BACKGROUNDS).id,
@@ -186,7 +203,8 @@ export const surprise = (roll: () => number, name = ''): Draft => {
         ownProfession: false,
         ownBackground: false
     };
-    return named(draft, roll() * 1000);
+    const luck = roll() * 1000;
+    return named({ ...draft, appearance: chanceLooks(draft, roll() * 0x7fffffff) }, luck);
 };
 
 /** The ready-made character a draft still is, if nothing about it was changed. */
@@ -207,6 +225,7 @@ export const characterOf = (draft: Draft): Character => {
     const character = CharacterStorage.createBaseCharacter(
         draft.name.trim() || NAMELESS, 'user', draft.raceId, draft.classId, draft.professionId, draft.backgroundId, '');
     character.sex = draft.sex;
+    character.appearance = draft.appearance;
     return character;
 };
 

@@ -87,6 +87,18 @@
     background: #12161c;
 }
 
+/* Over the picture: a hand on it turns the figure. The picture itself takes no clicks. */
+.live-figure-touch {
+    position: absolute;
+    inset: 0;
+    cursor: grab;
+    touch-action: none;
+}
+
+.live-figure-touch:active {
+    cursor: grabbing;
+}
+
 .live-figure-meanwhile {
     position: absolute;
     inset: 0;

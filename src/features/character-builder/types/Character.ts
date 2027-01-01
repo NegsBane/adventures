@@ -1,3 +1,4 @@
+import { Appearance } from './Appearance';
 import { CharacterSkills } from './Skills';
 import { ActiveCondition } from '../../magic/types/Condition';
 import { Price } from '../../items/types/Item';
@@ -337,6 +338,12 @@ export interface Character {
      * one that stays the same for them (`sprites/utils/Figures.figureSexOf`) until it is chosen.
      */
     sex?: 'female' | 'male';
+
+    /**
+     * How they look, where it differs from the usual of their race: `Appearance.ts`. Chosen when they are made, and later
+     * at the mirror. Absent for anyone made before there was a choice, who have the usual looks (`utils/Looks.bodyOf`).
+     */
+    appearance?: Appearance;
 
     /**
      * Backstory hook on a found or hired companion — "exiled from Oakhaven". The quest

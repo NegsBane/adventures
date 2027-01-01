@@ -55,7 +55,7 @@ void Stage::stays(const JsonValue& member) {
     const StringView id = member["id"].asString();
     Actor* actor = find(id);
     if (!actor) m_actors.push(makeUnique<Actor>()), actor = m_actors.back().get(), actor->id = String(id);
-    Look& look = lookOf(member);
+    Look& look = lookOf(member, true);
     if (!look.made) make(look);
     if (!actor->away) say("{\"say\":\"away\",\"id\":\"%s\",\"on\":true}", quoted(actor->id.view()).cStr()); // the app hears who is not there
     actor->look = &look, actor->away = true, actor->tool = false, actor->member = 0, actor->x = -9999;
@@ -83,10 +83,10 @@ FrayMember* Stage::comes(Actor& a, Vec3 at, f32 yaw) {
     JsonDocument document;
     if (!a.away || !document.parse(a.words.view())) return nullptr;
     const JsonValue& m = document.root();
-    Look& look = lookOf(m);
+    Look& look = lookOf(m, true);
     if (!look.made) make(look);
     a.look = &look;
-    const f32 size = number(m, "size", 1.0f);
+    const f32 size = look.folk && look.person.size > 0.0f ? look.person.size : number(m, "size", 1.0f);
     if (look.folk) {
         const JsonValue& arms = m["arms"];
         a.fighter.create(*m_engine, look.person, m_armory.arms(heldIn(arms)), at + Vec3{0, 0.05f, 0}, yaw, size);

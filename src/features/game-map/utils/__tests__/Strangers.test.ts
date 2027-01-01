@@ -43,6 +43,11 @@ it('gives them the sex their name says, whatever id they are given later', () =>
     });
 });
 
+it('gives each of them a face of their own', () => {
+    const faces = willing.map(one => JSON.stringify(personAt({ seed: 9, map: map(), marker: one }).companion!.appearance));
+    expect(new Set(faces).size).toBe(faces.length);
+});
+
 it('says of them that they are passing through, and of nobody else', () => {
     expect(personAt({ seed: 9, map: map(), marker: willing[0] }).title).toBe(STRANGER);
     const other = personAt({ seed: 9, map: map([willing[0].id]), marker: willing[0] });

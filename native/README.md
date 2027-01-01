@@ -76,7 +76,9 @@ One JSON object for each message, obeyed in order. `do` says what it is.
 | `float` | `text at[x,y] id color still wait` | Words that rise where the party has gained something ("+3 Iron ore"): over the cell or tile `at`, over somebody (`id`), or over whoever is led with neither. They stay at their place in the world as the camera turns, as large on the screen however far away, rise a little and are gone after two seconds. Several over the same thing, or so near in the picture that they would lie on each other, stand above each other and come a quarter of a second apart. `still`: they do not rise, for those who want little motion. `wait`: so many seconds until they appear |
 | `pause` | `on mouse` | Holds everything still; `mouse` takes it again |
 | `options` | `quality style sensitivity inverted volume free[left,top,right,bottom]` | `style`: `realistic`, `anime` or `pixelArt`, how everything is drawn. `free`: the part of the picture that no panel of the app covers, from 0 to 1 from the upper left corner: the arrow of `guide` stays within it (0.07, 0.16, 0.93, 0.55). Only what is named changes |
-| `portrait` | `on turn angle far` | Somebody to look at, as when a character is made: the camera stands in front of the one who is led, with all of them in the picture, and nobody steers them. `turn`: how fast it goes around them, in radians a second. `angle`: where it stands now, 0 in front. `far`: how far away, in their heights (1.15). The next `place` or `land` ends it |
+| `portrait` | `on turn angle far` | Somebody to look at, as when a character is made: the camera stands in front of the one who is led, with all of them in the picture, and nobody steers them. `turn`: how fast it goes around them, in radians a second. `angle`: where it stands now, 0 in front. `far`: how far away, in their heights (1.15). The next `place` or `land` ends it. With `of` one part of them fills the picture, and the camera goes over to it smoothly: `body`, `back`, `upper`, `arms`, `lower`, `feet`, `head`, `side`, `face`, `eyes` or `mouth` (from which side it is seen is for `angle` to say); `zoom`: 2 shows it twice as large; `tilt`: from how high, in radians |
+| `catalog` | `own` | What this game turns off, changes and adds of what can be chosen about people, as the engine's module Customization reads it. Once, before anybody comes |
+| `redress` | `id look folk custom n` | Somebody changes where they stand: clothes, face or body. When it can be seen the world says `dressed` with the same `n` |
 | `rules` | `own cover wild animals light` | For scenes without an app: blows do damage by themselves. `cover`: how thick the plants between the trees stand (1), `wild`: animals appear so much nearer (1), `animals`: how many of them (1; 0: none). `light`: the log gets a line `[Light]` for each frame with the exposure (EV100), how many stops the picture is too bright (`over`, below 0 too dark), how far its bright part stands out, and how much the leader is under a roof |
 | `act` | `x y turn tilt attack every heavy thrust high view crouch sprint walk block jump cast dodge mount camera to aboard door` | For scenes: plays the one who is led. `attack` strikes every `every` frames (34); `view[x,y,z]` puts the eye there, in meters from their feet |
 | `motion` | `id clip file in out speed` | For looking at recorded motion: somebody does a clip by its name (the engine's `Packs/Models/Motions/clips.txt`), once, or on and on if it goes round; no `clip` ends it. `file`: another file of motions than the pack's, such as `video.cjs --try=` of the engine writes for a clip made from a video. `in`, `out`: seconds in which it comes and goes (0.1, 0.2), `speed`: 1 as recorded |
@@ -87,6 +89,9 @@ One JSON object for each message, obeyed in order. `do` says what it is.
 `kin` the head and the build of a person (elf, dwarf, giantkin …), `feathered` the kind of wings, and `model` the animal or
 monster by its name in the engine's pack Models (`Horse`). Which version of it comes is up to chance, and stays the same for
 the same `id`.
+
+`custom` beside `folk` is a body of somebody's own: a configuration of the engine's module Customization, as
+`{species, sex, seed, set}`. `folk` then only says what they wear, and how large they are is in the configuration.
 
 Members have `id name look folk size arms{weapon other magic shield} spell{key color speed blast own kind} health skill
 sight keeps swift pace`: how well they fight, how far they see, how far they stay from a foe, their speed in m/s and
@@ -102,6 +107,7 @@ at the hand, to fly and to land, in the spell's `color`: lightning is there at o
 | `say` | Fields | |
 |---|---|---|
 | `loading` | `left` | How much of a new place is still on its way: models, pictures, ground and plants, the party. Said in the frame in which `place` or `land` is obeyed, always first with more than 0, and whenever it changes; 0: all of it is there. The app shows a curtain from its order until then, see "The curtain" |
+| `dressed` | `n` | What `redress` asked for is there |
 | `ready` `stands` | | The engine is up; the place is up and wants its people |
 | `chunk` | `x y` | Wants the ground of a chunk |
 | `cell` | `id x y led` | Somebody set foot on another cell. Whoever is in the air has not |

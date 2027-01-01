@@ -126,6 +126,8 @@ export default [
             'node_modules/**',
             'public/world/**',
             'native/**',
+            // Copied from the engine as it is (tools/customization.cjs).
+            'src/shared/customization/**',
             'tools/playtest/node_modules/**',
             'build/**',
             '*.config.js',

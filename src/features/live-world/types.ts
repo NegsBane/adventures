@@ -18,6 +18,8 @@ export interface Look {
     look: string;
     folk?: { [key: string]: Json };
     creature?: { [key: string]: Json };
+    /** A body of their own (`character-builder/utils/Looks.bodyOf`). `folk` then only says what they wear. */
+    custom?: { [key: string]: Json };
     /** How large, beside a grown human or a usual animal of the kind. */
     size: number;
 }
@@ -52,6 +54,8 @@ export type Report =
     /** How many models of a new place are still on their way; 0: all are there. */
     | { say: 'loading'; left: number }
     | { say: 'stands' }
+    /** What `redress` asked for is seen now; `n` is the number it had. */
+    | { say: 'dressed'; n: number }
     | { say: 'chunk'; x: number; y: number }
     | { say: 'cell'; id: string; x: number; y: number; led: boolean }
     | { say: 'pose'; x: number; y: number; yaw: number; pitch?: number; wind: number; fight: boolean; rides: boolean; wet: number }

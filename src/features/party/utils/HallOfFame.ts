@@ -48,7 +48,7 @@ export interface RunStats {
 
 /** Enough of a character to draw them — see `CharacterPortrait`, which reads no more. */
 export type HeroLikeness = Pick<Character,
-    'id' | 'name' | 'level' | 'controlType' | 'race' | 'characterClass' | 'sex' | 'avatar'>;
+    'id' | 'name' | 'level' | 'controlType' | 'race' | 'characterClass' | 'sex' | 'appearance' | 'avatar'>;
 
 export interface ScoreEntry {
     /** The party's id: one entry per run. */
@@ -135,6 +135,7 @@ export const likenessOf = (hero: Character): HeroLikeness => ({
     race: hero.race,
     characterClass: hero.characterClass,
     sex: hero.sex,
+    ...(hero.appearance ? { appearance: hero.appearance } : {}),
     avatar: hero.avatar
 });
 

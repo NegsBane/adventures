@@ -161,16 +161,20 @@ export const dressedDesign = (design: ClassDesign, wear: Wear): ClassDesign => {
 const FOCI: Held[] = ['orb', 'flame', 'staff', 'leafstaff'];
 
 const built = new Map<string, ClassLook>();
+const MOST_BUILT = 600;
 
 /** A class's body in what is worn, for one sex — drawn once for each set of clothes and kept. */
-export const dressedLook = (classId: string, wear: Wear, sex: SpriteSex): ClassLook => {
+export const dressedLook = (classId: string, wear: Wear, sex: SpriteSex, skin?: string): ClassLook => {
     const worn = [wear.outfit.id, wear.cape ?? '', wear.head?.id ?? '', wear.feet.id,
-        wear.legs?.id ?? '', wear.hands?.id ?? '', wear.held ?? '', wear.offhand ?? ''].join('|');
+        wear.legs?.id ?? '', wear.hands?.id ?? '', wear.held ?? '', wear.offhand ?? '', skin ?? ''].join('|');
     const key = `${classId}:${worn}:${sex}`;
     let look = built.get(key);
     if (!look) {
         const design = CLASS_DESIGNS.find(one => one.id === classId) ?? CLASS_DESIGNS[0];
-        look = bodyFor(dressedDesign(design, wear), sex);
+        const dressed = dressedDesign(design, wear);
+        look = bodyFor(skin ? { ...dressed, colours: { ...dressed.colours, skin } } : dressed, sex);
+        /* A skin tone that is dragged along its slider makes one for each pixel. */
+        if (built.size >= MOST_BUILT) built.delete(built.keys().next().value!);
         built.set(key, look);
     }
     return look;

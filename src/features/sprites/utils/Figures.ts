@@ -5,8 +5,8 @@
  * For the eight playable races in the twelve classes, and every monster in the roster
  * (`data/Monsters.ts`), which is drawn as itself whatever class it was handed. Anyone else — a
  * recruit of some race with no head drawn yet — keeps the token they had, and `figureOf` says so
- * by returning null. Townsfolk are not characters, and have figures of their own
- * (`game-map/utils/NpcFigures.ts`).
+ * by returning null. Whoever has looks of their own is drawn in them (`Likeness.ts`). Townsfolk are
+ * not characters, and have figures of their own (`game-map/utils/NpcFigures.ts`).
  */
 
 import { Character } from '../../character-builder/types/Character';
@@ -19,6 +19,7 @@ import { dressFrom, heldForItem } from '../data/Outfits';
 import { ALL_ITEMS } from '../../items/data';
 import { Item } from '../../items/types/Item';
 import { monsterFigure } from '../data/Monsters';
+import { ownLook } from './Likeness';
 
 /**
  * The cut they are drawn in: what was chosen, or for someone made before it could be, one worked
@@ -62,7 +63,8 @@ export const figureOf = (character: Character): Figure | null => {
         feet: slot('feet'), legs: slot('legs'), hands: slot('hands'),
         mainHand: wornItem(hands.main), offHand: wornItem(hands.off)
     });
-    return { race, look: dressedLook(design.id, wear, sex), sex };
+    const own = ownLook(character, sex);
+    return { race: own ?? race, look: dressedLook(design.id, wear, sex, own?.skin), sex };
 };
 
 const CATALOGUE = new Map(ALL_ITEMS.map(item => [item.id, item]));

@@ -63,8 +63,8 @@ export default defineConfig(({ mode }) => ({
           handler: 'CacheFirst',
           options: { cacheName: 'world-parts', cacheableResponse: { statuses: [200] } }
         }],
-        /* The room catalogue alone is four megabytes; the default ceiling is two. */
-        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024
+        /* The room catalogue alone is four megabytes, and the engine eight; the default ceiling is two. */
+        maximumFileSizeToCacheInBytes: 12 * 1024 * 1024
       }
     })] : [])
   ],

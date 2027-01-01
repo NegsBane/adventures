@@ -5,20 +5,15 @@
  * Where the live world can be shown, the figure is the one that will walk about in it, in their
  * gear, turning slowly (`live-world/components/LiveFigure`). Elsewhere — version 1, a browser
  * without the means, the live world switched off — it is their figure from the flat map.
+ *
+ * While their looks are chosen the picture has half of the dialog, and looks at what is being changed.
  */
 
 import React from 'react';
 import { Character } from '../types/Character';
-import { CharacterFigure } from '../../sprites/components/CharacterFigure';
-import { LiveFigure } from '../../live-world/components/LiveFigure';
 import { FigureCut, Summary } from '../utils/Creation';
-
-/** A figure from the flat map, standing in a box of its own size. */
-export const FlatFigure: React.FC<{ character: Character; tile: number }> = ({ character, tile }) => (
-    <span className="creator-flat-figure" style={{ width: tile, height: tile, marginTop: tile * 0.3 }} aria-hidden="true">
-        <CharacterFigure character={character} tile={tile} />
-    </span>
-);
+import type { Sight } from './looks/Sight';
+import { LooksPreview } from './looks/LooksPreview';
 
 interface CreatorPreviewProps {
     /** The character without their name: the same until something about their body or gear changes. */
@@ -29,14 +24,14 @@ interface CreatorPreviewProps {
     /** Whether the live world can be shown here. */
     live: boolean;
     onSex: (sex: FigureCut) => void;
+    /** While their looks are chosen: what of them is looked at, and whether in their clothes. */
+    looks?: { sight: Sight; undressed: boolean | null; onUndressed: (undressed: boolean) => void };
 }
 
-export const CreatorPreview: React.FC<CreatorPreviewProps> = ({ body, name, summary, sex, live, onSex }) => (
+export const CreatorPreview: React.FC<CreatorPreviewProps> = ({ body, name, summary, sex, live, onSex, looks }) => (
     <aside className="creator-preview" aria-label="Your character so far">
         <div className="creator-preview-figure">
-            {live
-                ? <LiveFigure character={body}><FlatFigure character={body} tile={128} /></LiveFigure>
-                : <div className="creator-preview-flat"><FlatFigure character={body} tile={128} /></div>}
+            <LooksPreview character={body} live={live} {...looks} />
         </div>
 
         <div className="creator-preview-words">
@@ -52,19 +47,19 @@ export const CreatorPreview: React.FC<CreatorPreviewProps> = ({ body, name, summ
                 ))}
             </div>
 
-            <ul className="creator-preview-facts">
+            {!looks && <ul className="creator-preview-facts">
                 <li><span>Health</span> <strong>{summary.health}</strong></li>
                 <li><span>Focus</span> <strong>{summary.focus}</strong></li>
                 <li><span>Gold</span> <strong>{summary.gold}</strong></li>
-            </ul>
+            </ul>}
 
-            <ul className="creator-preview-attributes">
+            {!looks && <ul className="creator-preview-attributes">
                 {summary.attributes.map(line => (
                     <li key={line.key} title={`${line.name}: ${line.use} (${line.from.join(', ')})`}>
                         <abbr title={line.name}>{line.name.slice(0, 3)}</abbr> <strong>{line.value}</strong>
                     </li>
                 ))}
-            </ul>
+            </ul>}
         </div>
     </aside>
 );

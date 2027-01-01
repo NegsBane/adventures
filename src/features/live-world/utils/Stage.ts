@@ -7,6 +7,7 @@
  */
 
 import { Order, Report } from '../types';
+import { GAME_CUSTOMIZATION } from '../../character-builder/data/Customization';
 import { createCurtain } from './Curtain';
 
 interface EngineModule {
@@ -178,6 +179,8 @@ class Stage {
             if (ended !== undefined && ended !== 0) throw new Error(`The world ended with ${ended}`);
             this.module = module;
             void module.exited.then(code => { if (code !== 0) this.fail(new Error(`The world ended with ${code}`)); });
+            /* Before anybody comes: what this game wants otherwise in how people can look. */
+            if (Object.keys(GAME_CUSTOMIZATION).length > 0) module.post(JSON.stringify({ do: 'catalog', own: GAME_CUSTOMIZATION }));
             this.waiting.splice(0).forEach(text => module.post(text));
             this.become('ready');
         } catch (error) {
